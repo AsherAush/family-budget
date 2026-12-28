@@ -192,12 +192,58 @@ async def import_bank(file: UploadFile = File(...), user: User = Depends(current
     s.commit()
     return {"created": created, "skipped": skipped}
 
+def extract_invoice_text(filename: str, data: bytes) -> str:
+    name = filename.lower()
+    try:
+        if name.endswith(".pdf"):
+            from pypdf import PdfReader
+            return "\n".join((page.extract_text() or "") for page in PdfReader(io.BytesIO(data)).pages)
+        if name.endswith((".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff")):
+            import pytesseract
+            from PIL import Image
+            img = Image.open(io.BytesIO(data))
+            try:
+                return pytesseract.image_to_string(img, lang="heb+eng")
+            except Exception:
+                return pytesseract.image_to_string(img)
+        return data.decode("utf-8", errors="replace")
+    except Exception:
+        return ""
+
+def invoice_amount(text: str):
+    # Prefer a number next to total keywords, else the largest money-like number.
+    for kw in ["סה\"כ לתשלום", "סך הכל", "סה\"כ", "total", "לתשלום"]:
+        m = re.search(re.escape(kw) + r"[^\d]{0,20}([\d,]+(?:\.\d{1,2})?)", text, re.I)
+        if m:
+            v = parse_amount(m.group(1))
+            if v: return v
+    nums = [parse_amount(n) for n in re.findall(r"[\d,]+\.\d{2}|[\d,]{2,}", text)]
+    nums = [n for n in nums if n and 1 <= n <= 1000000]
+    return max(nums) if nums else None
+
+def invoice_date(text: str):
+    for pat in [r"\d{4}-\d{2}-\d{2}", r"\d{1,2}/\d{1,2}/\d{4}", r"\d{1,2}\.\d{1,2}\.\d{4}"]:
+        m = re.search(pat, text)
+        if m:
+            d = parse_date(m.group(0))
+            if d: return d
+    return date.today()
+
 @app.post("/import/invoice")
-async def import_invoice(file: UploadFile = File(...), user: User = Depends(current_user)):
+async def import_invoice(file: UploadFile = File(...), user: User = Depends(current_user), s: Session = Depends(db)):
+    data = await file.read()
     dest = UPLOAD_DIR / f"{user.id}-{datetime.utcnow():%Y%m%d%H%M%S}-{file.filename}"
-    with dest.open("wb") as f: shutil.copyfileobj(file.file, f)
-    tx_type, category = categorize(file.filename or "", -1)
-    # OCR/AI extraction plugs in here: read amount+date from the invoice,
-    # then return a draft transaction for the user to confirm.
-    return {"saved_as": dest.name, "suggested_type": tx_type, "suggested_category": category,
-            "status": "needs_confirmation"}
+    dest.write_bytes(data)
+    text = extract_invoice_text(file.filename or "", data)
+    amount = invoice_amount(text)
+    tx_type, category = categorize((file.filename or "") + " " + text, -(amount or 1))
+    if tx_type == "income":
+        tx_type, category = "expense", category if category != "משכורת" else "אחרות / חריגות"
+    if not amount:
+        return {"saved_as": dest.name, "status": "needs_confirmation",
+                "suggested_type": tx_type, "suggested_category": category,
+                "message": "לא הצלחתי לקרוא סכום מהחשבונית. הוסף אותה ידנית למעלה."}
+    t = Transaction(user_id=user.id, type=tx_type, category=category, amount=amount,
+                    note=f"חשבונית: {file.filename}", date=invoice_date(text), source="invoice")
+    s.add(t); s.commit(); s.refresh(t)
+    return {"status": "created", "transaction": tx_out(t)}

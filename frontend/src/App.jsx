@@ -66,7 +66,10 @@ export default function App(){
   const upload = async (path,file) => {
     const fd = new FormData(); fd.append('file',file)
     const res = await api(path,{method:'POST',body:fd})
-    alert(JSON.stringify(res)); load()
+    if(res.status==='created') alert('נוספה תנועה: '+res.transaction.category+' '+fmt(res.transaction.amount))
+    else if(res.message) alert(res.message)
+    else alert('נוצרו '+res.created+' תנועות, דולגו '+res.skipped)
+    load()
   }
 
   return (<>
