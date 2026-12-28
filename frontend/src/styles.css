@@ -167,3 +167,67 @@ button.del:hover { color: #fff; background: rgba(251,113,133,.35); }
   .cat-grid { grid-template-columns: 1fr; }
   .kpi strong { font-size: 23px; }
 }
+
+/* tabs */
+.tabs { display: flex; gap: 6px; background: rgba(0,0,0,.3); padding: 5px; border-radius: 14px; border: 1px solid var(--border); }
+.tab { border: none; background: transparent; color: var(--muted); font-weight: 700; padding: 9px 18px; border-radius: 10px; white-space: nowrap; }
+.tab:hover { color: var(--text); background: rgba(255,255,255,.07); transform: none; }
+.tab.active { color: #fff; background: linear-gradient(135deg, #6366f1, #a855f7); box-shadow: 0 6px 18px rgba(124,58,237,.45); }
+.credit { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 0 4px; opacity: .8; }
+.year-nav { justify-content: center; }
+.year-nav input { width: 96px; text-align: center; }
+
+/* annual */
+.bar-chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; height: 240px; padding-top: 10px; }
+.bar-col { display: grid; grid-template-rows: 1fr auto; gap: 8px; text-align: center; }
+.bar-col span { color: var(--muted); font-size: 12.5px; }
+.bars { display: flex; align-items: flex-end; justify-content: center; gap: 4px; height: 100%;
+  border-bottom: 1px solid var(--border); }
+.bar { width: 42%; max-width: 26px; min-height: 2px; border-radius: 6px 6px 0 0; transition: height .6s ease; }
+.bar.income { background: linear-gradient(180deg, #6ee7b7, #059669); box-shadow: 0 0 14px rgba(52,211,153,.35); }
+.bar.expense { background: linear-gradient(180deg, #fda4af, #e11d48); box-shadow: 0 0 14px rgba(251,113,133,.3); }
+.chart-legend { margin-top: 12px; color: var(--muted); font-size: 13.5px; text-align: center; }
+.table-scroll { overflow-x: auto; }
+.annual-table { min-width: 760px; }
+.annual-table td, .annual-table th { white-space: nowrap; }
+.pos { color: var(--green); } .neg { color: var(--red); }
+.bar-cell { width: 34%; }
+.pct-bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+.pct-bar i { display: block; height: 100%; border-radius: 99px; transition: width .6s ease; }
+
+/* balance */
+.net-worth { text-align: center; padding: 30px 22px; border-radius: 24px;
+  background: linear-gradient(135deg, rgba(99,102,241,.22), rgba(168,85,247,.14), rgba(56,189,248,.12));
+  border: 1px solid rgba(129,140,248,.4); backdrop-filter: blur(14px); box-shadow: 0 20px 50px rgba(0,0,0,.4);
+  display: grid; gap: 6px; justify-items: center; }
+.net-worth span { color: var(--muted); font-size: 16px; }
+.net-worth strong { font-size: 52px; letter-spacing: .5px;
+  background: linear-gradient(90deg, #a5b4fc, #6ee7b7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.net-worth strong.neg { background: linear-gradient(90deg, #fda4af, #fb7185); -webkit-background-clip: text; background-clip: text; }
+.net-worth small { color: var(--muted); }
+.ratio-bar { display: flex; width: min(560px, 100%); height: 14px; border-radius: 99px; overflow: hidden;
+  background: rgba(255,255,255,.08); margin-top: 10px; }
+.ratio-bar i { display: block; height: 100%; transition: width .6s ease; }
+.ratio-assets { background: linear-gradient(90deg, #059669, #34d399); }
+.ratio-liab { background: linear-gradient(90deg, #fb7185, #e11d48); }
+.balance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .balance-grid { grid-template-columns: 1fr; } }
+.balance-card h2 { display: flex; justify-content: space-between; align-items: center; }
+.balance-card.asset h2 span { color: var(--green); }
+.balance-card.liability h2 span { color: var(--red); }
+.balance-card .amt-cell { text-align: left; font-weight: 700; white-space: nowrap; }
+.balance-card .del-cell { width: 44px; text-align: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0 12px; }
+.chip { padding: 6px 13px; border-radius: 99px; font-size: 13.5px; color: var(--muted);
+  border-style: dashed; background: transparent; }
+.chip:hover { color: var(--text); border-color: var(--violet); background: rgba(129,140,248,.12); }
+.bal-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.bal-form input:first-child { flex: 1; min-width: 140px; }
+.bal-form input[type="number"] { width: 130px; }
+@media (max-width: 640px) {
+  .tabs { order: 3; width: 100%; justify-content: center; }
+  .tab { padding: 8px 12px; font-size: 14px; }
+  .bar-chart { gap: 3px; height: 190px; }
+  .bar-col span { font-size: 10.5px; }
+  .net-worth strong { font-size: 40px; }
+}

@@ -92,6 +92,11 @@ export default function App() {
   const [customSubs, setCustomSubs] = useState({})
   const [newSub, setNewSub] = useState({})
   const [uploadMsg, setUploadMsg] = useState(''); const [busy, setBusy] = useState('')
+  const [tab, setTab] = useState('monthly')
+  const [year, setYear] = useState(new Date().getFullYear())
+  const [annual, setAnnual] = useState(null)
+  const [balance, setBalance] = useState(null)
+  const [balForm, setBalForm] = useState({ asset: { name: '', amount: '' }, liability: { name: '', amount: '' } })
 
   const api = async (path, opts = {}) => {
     const r = await fetch('/api' + path, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + token } })
@@ -105,6 +110,14 @@ export default function App() {
     setTxs(t); setSummary(s)
   }
   useEffect(() => { load().catch(e => setErr(e.message)) }, [token, month])
+  useEffect(() => {
+    if (!token || tab !== 'annual') return
+    api('/annual/' + year).then(setAnnual).catch(e => setErr(e.message))
+  }, [token, tab, year])
+  useEffect(() => {
+    if (!token || tab !== 'balance') return
+    api('/balance').then(setBalance).catch(e => setErr(e.message))
+  }, [token, tab])
   useEffect(() => {
     if (!token) return
     api('/structure').then(st => { if (st && st.expense) setStructure(st) }).catch(() => {})
@@ -186,6 +199,21 @@ export default function App() {
     } catch (e) { setUploadMsg('❌ ' + e.message) } finally { setBusy('') }
   }
 
+  const addBalance = async kind => {
+    const f = balForm[kind]
+    if (!f.name.trim() || !f.amount) return
+    try {
+      await api('/balance', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind, name: f.name.trim(), amount: Number(f.amount) }) })
+      setBalForm({ ...balForm, [kind]: { name: '', amount: '' } })
+      setBalance(await api('/balance'))
+    } catch (e) { setErr(e.message) }
+  }
+  const delBalance = async id => {
+    try { await api('/balance/' + id, { method: 'DELETE' }); setBalance(await api('/balance')) }
+    catch (e) { setErr(e.message) }
+  }
+
   const renderCategory = (type, category, subs, colorIdx) => {
     const color = PALETTE[colorIdx % PALETTE.length]
     const extra = customSubs[type + '|' + category] || []
@@ -254,17 +282,23 @@ export default function App() {
   return (<>
     <header className="topbar">
       <div className="brand"><span className="logo small">🏡</span><h1>התקציב שלנו</h1></div>
-      <div className="month-nav">
+      <nav className="tabs">
+        {[['monthly', '📅 חודשי'], ['annual', '📊 סיכום שנתי'], ['balance', '⚖️ המאזן שלי']].map(([k, label]) => (
+          <button key={k} className={tab === k ? 'tab active' : 'tab'} onClick={() => setTab(k)}>{label}</button>
+        ))}
+      </nav>
+      {tab === 'monthly' && <div className="month-nav">
         <button onClick={() => setMonth(shiftMonth(month, -1))} title="חודש קודם">‹</button>
         <strong>{monthLabel(month)}</strong>
         <input type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} />
         <button onClick={() => setMonth(shiftMonth(month, 1))} title="חודש הבא">›</button>
-      </div>
+      </div>}
       <button className="ghost" onClick={() => { localStorage.removeItem('token'); setToken('') }}>יציאה</button>
     </header>
 
     <main>
       {err && <p className="err banner">{err}</p>}
+      {tab === 'monthly' && <>
       {summary && (
         <section className="kpis">
           <div className="kpi income"><span>💰 הכנסות</span><strong>{fmt(summary.income)}</strong></div>
@@ -354,6 +388,146 @@ export default function App() {
           </tbody>
         </table>
       </section>
+      </>}
+
+      {tab === 'annual' && (
+        <>
+          <div className="month-nav year-nav">
+            <button onClick={() => setYear(year - 1)} title="שנה קודמת">‹</button>
+            <strong>סיכום שנתי {year}</strong>
+            <input type="number" value={year} min="2000" max="2100"
+                   onChange={e => e.target.value && setYear(Number(e.target.value))} />
+            <button onClick={() => setYear(year + 1)} title="שנה הבאה">›</button>
+          </div>
+          {!annual && <p className="muted center">טוען…</p>}
+          {annual && <>
+            <section className="kpis">
+              <div className="kpi income"><span>💰 הכנסות השנה</span><strong>{fmt(annual.total_income)}</strong></div>
+              <div className="kpi expense"><span>🛒 הוצאות השנה</span><strong>{fmt(annual.total_expense)}</strong></div>
+              <div className="kpi saving"><span>📈 השקעות וחסכונות</span><strong>{fmt(annual.total_saving)}</strong></div>
+              <div className={'kpi balance' + (annual.total_income - annual.total_expense - annual.total_saving < 0 ? ' negative' : '')}>
+                <span>⚖️ נטו שנתי</span><strong>{fmt(annual.total_income - annual.total_expense - annual.total_saving)}</strong>
+              </div>
+            </section>
+            <section className="panel">
+              <h2>הכנסות מול הוצאות לפי חודש</h2>
+              <div className="bar-chart">
+                {annual.months.map((m, i) => {
+                  const max = Math.max(1, ...annual.months.map(x => Math.max(x.income, x.expense)))
+                  return (
+                    <div key={i} className="bar-col" title={`${MONTHS[i]}: הכנסות ${fmt(m.income)}, הוצאות ${fmt(m.expense)}`}>
+                      <div className="bars">
+                        <i className="bar income" style={{ height: (m.income / max * 100) + '%' }} />
+                        <i className="bar expense" style={{ height: (m.expense / max * 100) + '%' }} />
+                      </div>
+                      <span>{MONTHS[i]}</span>
+                    </div>
+                  )
+                })}
+              </div>
+              <p className="chart-legend"><i className="dot" style={{ background: 'var(--green)' }} /> הכנסות
+                <i className="dot" style={{ background: 'var(--red)', marginInlineStart: 16 }} /> הוצאות</p>
+            </section>
+            <section className="panel table-scroll">
+              <h2>טבלת סיכום שנתי</h2>
+              <table className="summary-table annual-table">
+                <thead><tr><th>חודש</th><th>הכנסות</th><th>הוצאות</th><th>נטו</th><th>השקעות</th>
+                  <th>השקעות מצטבר</th><th>אחוז השקעה</th><th>נטו מצטבר</th></tr></thead>
+                <tbody>
+                  {annual.months.map((m, i) => (
+                    <tr key={i}>
+                      <td>{MONTHS[i]}</td><td className="pos">{fmt(m.income)}</td>
+                      <td className="neg">{fmt(m.expense)}</td>
+                      <td className={m.net < 0 ? 'neg' : 'pos'}>{fmt(m.net)}</td>
+                      <td>{fmt(m.saving)}</td><td>{fmt(m.cumulative_saving)}</td>
+                      <td>{m.saving_rate}%</td>
+                      <td className={m.cumulative_net < 0 ? 'neg' : 'pos'}>{fmt(m.cumulative_net)}</td>
+                    </tr>
+                  ))}
+                  <tr className="total-row"><td>סך הכל</td><td>{fmt(annual.total_income)}</td>
+                    <td>{fmt(annual.total_expense)}</td>
+                    <td>{fmt(annual.total_income - annual.total_expense)}</td>
+                    <td>{fmt(annual.total_saving)}</td><td colSpan="3"></td></tr>
+                </tbody>
+              </table>
+            </section>
+            <section className="panel">
+              <h2>הוצאות לפי קטגוריה, כל השנה</h2>
+              <table className="summary-table">
+                <thead><tr><th>קטגוריה</th><th>סכום</th><th>אחוז</th><th className="bar-cell"></th></tr></thead>
+                <tbody>
+                  {(annual.by_category || []).map(([c, v, pct], i) => (
+                    <tr key={c}>
+                      <td><i className="dot" style={{ background: PALETTE[i % PALETTE.length] }} />{CAT_ICONS[c] || ''} {c}</td>
+                      <td>{fmt(v)}</td><td>{Number(pct).toFixed(1)}%</td>
+                      <td className="bar-cell"><div className="pct-bar">
+                        <i style={{ width: Math.min(pct, 100) + '%', background: PALETTE[i % PALETTE.length] }} /></div></td>
+                    </tr>
+                  ))}
+                  {!(annual.by_category || []).length && <tr><td colSpan="4" className="muted center">אין הוצאות בשנה זו עדיין</td></tr>}
+                </tbody>
+              </table>
+            </section>
+          </>}
+        </>
+      )}
+
+      {tab === 'balance' && (
+        <>
+          {!balance && <p className="muted center">טוען…</p>}
+          {balance && <>
+            <section className="net-worth">
+              <span>⚖️ שווי נקי</span>
+              <strong className={balance.net_worth < 0 ? 'neg' : ''}>{fmt(balance.net_worth)}</strong>
+              <small>נכסים {fmt(balance.total_assets)} − התחייבויות {fmt(balance.total_liabilities)}</small>
+              <div className="ratio-bar">
+                <i className="ratio-assets" style={{ width: (balance.total_assets + balance.total_liabilities
+                    ? balance.total_assets / (balance.total_assets + balance.total_liabilities) * 100 : 50) + '%' }} />
+                <i className="ratio-liab" style={{ width: (balance.total_assets + balance.total_liabilities
+                    ? balance.total_liabilities / (balance.total_assets + balance.total_liabilities) * 100 : 50) + '%' }} />
+              </div>
+              <p className="chart-legend"><i className="dot" style={{ background: 'var(--green)' }} /> נכסים
+                <i className="dot" style={{ background: 'var(--red)', marginInlineStart: 16 }} /> התחייבויות</p>
+            </section>
+            <section className="balance-grid">
+              {[
+                ['asset', 'נכסים 💎', balance.assets, balance.total_assets,
+                 ['סכום בעו"ש', 'קרן חירום', 'בית מגורים', 'רכב', 'קרן השתלמות', 'קרן פנסיה', 'קופת גמל להשקעה', 'תיק השקעות']],
+                ['liability', 'התחייבויות 🧾', balance.liabilities, balance.total_liabilities,
+                 ['משכנתא', 'הלוואה רכב', 'חוב לחברת אשראי', 'הלוואה מהבנק', 'חוב למשפחה']],
+              ].map(([kind, title, items, total, suggestions]) => (
+                <div key={kind} className={'panel balance-card ' + kind}>
+                  <h2>{title}<span>{fmt(total)}</span></h2>
+                  <table className="summary-table">
+                    <tbody>
+                      {items.map(it => (
+                        <tr key={it.id}><td>{it.name}</td><td className="amt-cell">{fmt(it.amount)}</td>
+                          <td className="del-cell"><button className="del" title="מחיקה" onClick={() => delBalance(it.id)}>✕</button></td></tr>
+                      ))}
+                      {!items.length && <tr><td className="muted center" colSpan="3">עדיין ריק, הוסף למטה</td></tr>}
+                      <tr className="total-row"><td>סך הכל</td><td className="amt-cell">{fmt(total)}</td><td></td></tr>
+                    </tbody>
+                  </table>
+                  <div className="chips">
+                    {suggestions.filter(n => !items.some(it => it.name === n)).map(n => (
+                      <button key={n} type="button" className="chip"
+                        onClick={() => setBalForm({ ...balForm, [kind]: { ...balForm[kind], name: n } })}>{n}</button>
+                    ))}
+                  </div>
+                  <form className="bal-form" onSubmit={e => { e.preventDefault(); addBalance(kind) }}>
+                    <input placeholder="שם" value={balForm[kind].name} required
+                           onChange={e => setBalForm({ ...balForm, [kind]: { ...balForm[kind], name: e.target.value } })} />
+                    <input type="number" min="0" step="0.01" placeholder="סכום ₪" value={balForm[kind].amount} required
+                           onChange={e => setBalForm({ ...balForm, [kind]: { ...balForm[kind], amount: e.target.value } })} />
+                    <button className="primary">הוסף</button>
+                  </form>
+                </div>
+              ))}
+            </section>
+          </>}
+        </>
+      )}
+      <footer className="credit">נבנה באהבה למשפחה 💙 · פיתוח ועיצוב: Muse</footer>
     </main>
   </>)
 }

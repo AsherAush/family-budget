@@ -30,6 +30,14 @@ class User(Base):
     password_hash = Column(String, nullable=False)
     transactions = relationship("Transaction", back_populates="user")
 
+class BalanceItem(Base):
+    __tablename__ = "balance_items"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    kind = Column(String, nullable=False)  # asset | liability
+    name = Column(String, nullable=False)
+    amount = Column(Float, nullable=False)
+
 class Transaction(Base):
     __tablename__ = "transactions"
     id = Column(Integer, primary_key=True)
@@ -306,3 +314,58 @@ async def import_invoice(file: UploadFile = File(...), user: User = Depends(curr
                     note=f"חשבונית: {file.filename}", date=invoice_date(text), source="invoice")
     s.add(t); s.commit(); s.refresh(t)
     return {"status": "created", "transaction": tx_out(t)}
+
+
+class BalanceIn(BaseModel):
+    kind: str
+    name: str
+    amount: float = Field(ge=0)
+
+@app.get("/balance")
+def get_balance(user: User = Depends(current_user), s: Session = Depends(db)):
+    items = s.query(BalanceItem).filter_by(user_id=user.id).all()
+    assets = [{"id": i.id, "name": i.name, "amount": i.amount} for i in items if i.kind == "asset"]
+    liabilities = [{"id": i.id, "name": i.name, "amount": i.amount} for i in items if i.kind == "liability"]
+    total_a = sum(i["amount"] for i in assets); total_l = sum(i["amount"] for i in liabilities)
+    return {"assets": assets, "liabilities": liabilities,
+            "total_assets": total_a, "total_liabilities": total_l, "net_worth": total_a - total_l}
+
+@app.post("/balance")
+def add_balance(body: BalanceIn, user: User = Depends(current_user), s: Session = Depends(db)):
+    if body.kind not in ("asset", "liability"):
+        raise HTTPException(400, "kind must be asset or liability")
+    item = BalanceItem(user_id=user.id, **body.model_dump())
+    s.add(item); s.commit(); s.refresh(item)
+    return {"id": item.id, "kind": item.kind, "name": item.name, "amount": item.amount}
+
+@app.delete("/balance/{item_id}")
+def delete_balance(item_id: int, user: User = Depends(current_user), s: Session = Depends(db)):
+    item = s.query(BalanceItem).filter_by(id=item_id, user_id=user.id).first()
+    if not item: raise HTTPException(404, "Not found")
+    s.delete(item); s.commit()
+    return {"ok": True}
+
+@app.get("/annual/{year}")
+def annual(year: int, user: User = Depends(current_user), s: Session = Depends(db)):
+    rows = [t for t in s.query(Transaction).filter_by(user_id=user.id).all() if t.date.year == year]
+    months, cum_saving, cum_net = [], 0, 0
+    for m in range(1, 13):
+        mr = [t for t in rows if t.date.month == m]
+        inc = sum(t.amount for t in mr if t.type == "income")
+        exp = sum(t.amount for t in mr if t.type == "expense")
+        sav = sum(t.amount for t in mr if t.type == "saving")
+        cum_saving += sav; cum_net += inc - exp - sav
+        months.append({"month": m, "income": inc, "expense": exp, "net": inc - exp,
+                       "saving": sav, "cumulative_saving": cum_saving,
+                       "saving_rate": round(sav / inc * 100) if inc else 0,
+                       "cumulative_net": cum_net})
+    by_cat = {}
+    for t in rows:
+        if t.type == "expense": by_cat[t.category] = by_cat.get(t.category, 0) + t.amount
+    total_exp = sum(by_cat.values())
+    return {"year": year, "months": months,
+            "by_category": [[c, v, round(v / total_exp * 100, 1) if total_exp else 0]
+                            for c, v in sorted(by_cat.items(), key=lambda x: -x[1])],
+            "total_income": sum(m["income"] for m in months),
+            "total_expense": total_exp,
+            "total_saving": sum(m["saving"] for m in months)}
