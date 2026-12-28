@@ -2,7 +2,7 @@
 routers never query directly (dependency inversion: they depend on these
 small interfaces, easy to fake in tests)."""
 from sqlalchemy.orm import Session
-from ..domain.models import BalanceItem, Budget, RecurringRule, Transaction, User
+from ..domain.models import BalanceItem, Budget, Goal, RecurringRule, Transaction, User
 
 class UserRepository:
     def __init__(self, session: Session): self.session = session
@@ -85,3 +85,20 @@ class RecurringRepository:
         row = self.session.query(RecurringRule).filter_by(id=rule_id, user_id=user_id).first()
         if not row: return False
         self.session.delete(row); self.session.commit(); return True
+
+
+class GoalRepository:
+    def __init__(self, session: Session): self.session = session
+    def list_for_user(self, user_id):
+        return self.session.query(Goal).filter_by(user_id=user_id).all()
+    def add(self, goal):
+        self.session.add(goal); self.session.commit(); self.session.refresh(goal); return goal
+    def update_owned(self, goal_id, user_id, fields):
+        g = self.session.query(Goal).filter_by(id=goal_id, user_id=user_id).first()
+        if not g: return None
+        for k, v in fields.items(): setattr(g, k, v)
+        self.session.commit(); self.session.refresh(g); return g
+    def delete_owned(self, goal_id, user_id):
+        g = self.session.query(Goal).filter_by(id=goal_id, user_id=user_id).first()
+        if not g: return False
+        self.session.delete(g); self.session.commit(); return True

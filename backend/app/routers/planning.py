@@ -75,7 +75,12 @@ def delete_recurring(rule_id: int, user: User = Depends(current_user),
 def generate_recurring(month: str, user: User = Depends(current_user),
                        session: Session = Depends(get_db)):
     """Create this month's transactions from active recurring rules (idempotent)."""
-    year, mon = int(month[:4]), int(month[5:7])
+    try:
+        year, mon = int(month[:4]), int(month[5:7])
+        if len(month) != 7 or month[4] != "-" or not 1 <= mon <= 12:
+            raise ValueError
+    except (ValueError, IndexError):
+        raise HTTPException(422, "month must be YYYY-MM")
     tx_repo = TransactionRepository(session)
     created = 0
     for r in RecurringRepository(session).list_for_user(user.id):

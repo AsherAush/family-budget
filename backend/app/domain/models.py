@@ -55,3 +55,14 @@ class RecurringRule(Base):
     note = Column(String, default="")
     day_of_month = Column(Integer, default=1)
     active = Column(Integer, default=1)
+
+
+class Goal(Base):
+    """Savings goal with target amount and current saved amount."""
+    __tablename__ = "goals"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    name = Column(String, nullable=False)
+    target_amount = Column(Float, nullable=False)
+    saved_amount = Column(Float, default=0)
+    target_date = Column(Date, nullable=True)

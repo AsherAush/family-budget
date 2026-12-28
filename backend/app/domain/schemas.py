@@ -58,3 +58,16 @@ class ForgotPasswordIn(BaseModel):
 class ResetPasswordIn(BaseModel):
     token: str
     new_password: str = Field(min_length=8)
+
+
+class GoalIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    target_amount: float = Field(gt=0)
+    saved_amount: float = Field(default=0, ge=0)
+    target_date: date_type | None = None
+
+class GoalPatch(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    target_amount: float | None = Field(default=None, gt=0)
+    saved_amount: float | None = Field(default=None, ge=0)
+    target_date: date_type | None = None
