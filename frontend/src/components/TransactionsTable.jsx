@@ -4,15 +4,26 @@ import EditTransactionModal from './transactions/EditTransactionModal.jsx'
 import TransactionRow from './transactions/TransactionRow.jsx'
 import TransactionSearchBar from './transactions/TransactionSearchBar.jsx'
 import { useTransactionFilter } from './transactions/useTransactionFilter.js'
+import { today } from '../utils/format.js'
 import { Button } from './ui/Button.jsx'
 import { Empty, Panel, PanelHead, TableScroll, Title, TxTable } from './TransactionsTable.styles.js'
 
-/** Transactions with search, type filter, sorting, edit modal, delete. */
-export default function TransactionsTable({ id, transactions, structure, onDelete, onUpdate, onExport, notify, onError }) {
+/** Transactions with search, type filter, sorting, edit, duplicate, delete. */
+export default function TransactionsTable({ id, transactions, structure, onDelete, onUpdate, onDuplicate, onExport, notify, onError }) {
   const {
     query, setQuery, typeFilter, setTypeFilter, sort, setSort, visible, visibleTotal,
   } = useTransactionFilter(transactions)
   const [editing, setEditing] = useState(null)
+
+  const duplicate = async t => {
+    try {
+      await onDuplicate({
+        type: t.type, category: t.category, subcategory: t.subcategory || '',
+        amount: t.amount, note: t.note || '', date: today(),
+      })
+      notify('התנועה שוכפלה לתאריך היום')
+    } catch (e) { onError(e.message) }
+  }
   const searchRef = useRef(null)
 
   useEffect(() => {
@@ -48,7 +59,8 @@ export default function TransactionsTable({ id, transactions, structure, onDelet
           <thead><tr><th>תאריך</th><th>קטגוריה</th><th>הערה</th><th>סכום</th><th></th></tr></thead>
           <tbody>
             {visible.map(t => (
-              <TransactionRow key={t.id} t={t} onEdit={setEditing} onDelete={onDelete} />
+              <TransactionRow key={t.id} t={t} onEdit={setEditing} onDelete={onDelete}
+                            onDuplicate={onDuplicate ? duplicate : undefined} />
             ))}
           </tbody>
         </TxTable>

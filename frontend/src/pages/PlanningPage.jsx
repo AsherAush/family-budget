@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import BudgetsOverview from '../components/BudgetsOverview.jsx'
+import GoalsPanel from '../components/goals/GoalsPanel.jsx'
 import RecurringPanel from '../components/RecurringPanel.jsx'
 import Icon from '../components/icons/Icon.jsx'
 import { CAT_ICONS, PALETTE } from '../domain/constants.js'
@@ -9,11 +10,11 @@ import { PageStack } from '../components/ui/layout.js'
 import { Muted, EmptyState } from '../components/ui/text.js'
 import { Panel, BudgetForm, CategoryWrap, LimitInput } from './PlanningPage.styles.js'
 
-/** Planning page: recurring templates + budgets management. */
+/** Planning page: recurring templates, savings goals, budgets. */
 export default function PlanningPage({
   recurring, budgets, structure, month,
   onAddRecurring, onDeleteRecurring, onGenerateRecurring,
-  onSetBudget, notify, onError,
+  onSetBudget, goals, onAddGoal, onUpdateGoal, onDeleteGoal, notify, onError,
 }) {
   const expenseCats = useMemo(() => Object.keys(structure.expense || {}), [structure])
   const [form, setForm] = useState({ category: '', monthly_limit: '' })
@@ -40,6 +41,14 @@ export default function PlanningPage({
         onAdd={onAddRecurring}
         onDelete={onDeleteRecurring}
         onGenerate={onGenerateRecurring}
+        notify={notify}
+        onError={onError}
+      />
+      <GoalsPanel
+        goals={goals}
+        onAdd={onAddGoal}
+        onUpdate={onUpdateGoal}
+        onDelete={onDeleteGoal}
         notify={notify}
         onError={onError}
       />

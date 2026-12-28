@@ -78,9 +78,16 @@ export function createServices(client) {
     get: month => client.request('/insights/' + month),
   }
 
+  const goalService = {
+    list: () => client.request('/goals'),
+    create: goal => client.request('/goals', jsonPost(goal)),
+    update: (id, patch) => client.request('/goals/' + id, jsonPatch(patch)),
+    remove: id => client.request('/goals/' + id, { method: 'DELETE' }),
+  }
+
   const exportService = {
     downloadCsv: () => client.download('/export.csv', 'family-budget.csv'),
   }
 
-  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, exportService }
+  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, goalService, exportService }
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import BalanceHero from './home/BalanceHero.jsx'
 import BudgetAlerts from './home/BudgetAlerts.jsx'
+import GoalChip from './home/GoalChip.jsx'
 import Greeting from './home/Greeting.jsx'
 import HomeDonut from './home/HomeDonut.jsx'
 import InsightChips from './home/InsightChips.jsx'
@@ -17,7 +18,7 @@ import { Home, HomeGrid } from './HomePage.styles.js'
  * Everything is a doorway to its full page.
  */
 export default function HomePage({
-  summary, insights, budgets, transactions, structure, month, loading,
+  summary, insights, budgets, goals, transactions, structure, month, loading,
   onNavigate, onAddTransaction, onUpload, onGenerateRecurring, notify, onError,
 }) {
   const [quickOpen, setQuickOpen] = useState(false)
@@ -41,6 +42,7 @@ export default function HomePage({
         <QuickExpense structure={structure} onAdd={onAddTransaction} notify={notify}
                       onError={onError} onClose={() => setQuickOpen(false)} />
       )}
+      <GoalChip goals={goals} onNavigate={onNavigate} />
       <InsightChips insights={insights} summary={summary} onNavigate={onNavigate} />
       <BudgetAlerts budgets={budgets} onNavigate={onNavigate} />
       <HomeGrid>

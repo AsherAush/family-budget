@@ -25,6 +25,14 @@ export const EditButton = styled(ActionButton)`
   padding: 6px 12px; margin-inline-end: 6px;
   &:hover { color: #fff; background: ${({ theme }) => theme.accent}; }`
 
+export const DuplicateButton = styled(ActionButton)`
+  color: ${({ theme }) => theme.muted};
+  padding: 6px 10px; margin-inline-end: 6px;
+  &:hover { color: ${({ theme }) => theme.accent};
+    background: ${({ theme }) => theme.accentSoft};
+    border-color: color-mix(in srgb, ${({ theme }) => theme.accent} 40%, transparent); }
+  &:disabled { opacity: .55; cursor: wait; }`
+
 export const DeleteButton = styled(ActionButton)`
   color: ${({ theme }) => theme.red};
   border-color: color-mix(in srgb, ${({ theme }) => theme.red} 40%, transparent);

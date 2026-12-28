@@ -70,6 +70,7 @@ export default function MonthlyPage({
               structure={structure}
               onDelete={onDeleteTransaction}
               onUpdate={onUpdateTransaction}
+              onDuplicate={onAddTransaction}
               onExport={onExport}
               notify={notify}
               onError={onError}

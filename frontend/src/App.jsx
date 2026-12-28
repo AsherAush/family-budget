@@ -11,6 +11,7 @@ import { useAnnual } from './hooks/useAnnual.js'
 import { useAuth } from './hooks/useAuth.js'
 import { useBalance } from './hooks/useBalance.js'
 import { useBudgetActions } from './hooks/useBudgetActions.js'
+import { useGoals } from './hooks/useGoals.js'
 import { useMonthData } from './hooks/useMonthData.js'
 import { useMonthlyExtras } from './hooks/useMonthlyExtras.js'
 import { usePageNavigation } from './hooks/usePageNavigation.js'
@@ -47,6 +48,7 @@ export default function App() {
   const extras = useMonthlyExtras(services, token, month, onError)
   const { year, setYear, annual, reload: reloadAnnual } = useAnnual(services, token, page === 'annual', onError)
   const balanceData = useBalance(services, token, page === 'balance', onError)
+  const goalsData = useGoals(services, token, onError)
   const actions = useBudgetActions({ services, monthData, extras, reloadAnnual, balanceData })
 
   const closeReset = () => {
@@ -105,6 +107,7 @@ export default function App() {
           monthData={monthData}
           extras={extras}
           balanceData={balanceData}
+          goalsData={goalsData}
           services={services}
           year={year}
           setYear={setYear}

@@ -57,6 +57,7 @@ import EyeOffIcon from './EyeOffIcon.jsx'
 import LockIcon from './LockIcon.jsx'
 import DatabaseIcon from './DatabaseIcon.jsx'
 import HeartIcon from './HeartIcon.jsx'
+import CopyIcon from './CopyIcon.jsx'
 
 /** Registry: kebab-case icon key -> component. */
 export const ICONS = {
@@ -119,6 +120,7 @@ export const ICONS = {
   'lock': LockIcon,
   'database': DatabaseIcon,
   'heart': HeartIcon,
+  'copy': CopyIcon,
 }
 
 /** Render an icon by key, e.g. <Icon name="wallet" size={18} />. */

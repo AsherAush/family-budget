@@ -9,7 +9,7 @@ import { PageEnter } from './PageRouter.styles.js'
 
 /** Renders the active page, mapping the grouped props object to each page. */
 export default function PageRouter({
-  page, month, monthData, extras, balanceData, services,
+  page, month, monthData, extras, balanceData, goalsData, services,
   year, setYear, annual, theme, setTheme,
   navigate, notify, onError, actions,
 }) {
@@ -25,6 +25,7 @@ export default function PageRouter({
           summary={monthData.summary}
           insights={extras.insights}
           budgets={extras.budgets}
+          goals={goalsData.goals}
           transactions={monthData.txs}
           structure={monthData.structure}
           month={month}
@@ -76,6 +77,10 @@ export default function PageRouter({
           onDeleteRecurring={extras.deleteRecurring}
           onGenerateRecurring={handleGenerateRecurring}
           onSetBudget={extras.setBudget}
+          goals={goalsData.goals}
+          onAddGoal={goalsData.addGoal}
+          onUpdateGoal={goalsData.updateGoal}
+          onDeleteGoal={goalsData.deleteGoal}
           notify={notify}
           onError={onError}
         />
