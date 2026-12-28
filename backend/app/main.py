@@ -1,0 +1,189 @@
+import csv, io, os, re, shutil
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from jose import JWTError, jwt
+from passlib.context import CryptContext
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String, create_engine
+from sqlalchemy.orm import Session, declarative_base, relationship, sessionmaker
+
+from .categorize import categorize
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./budget.db")
+SECRET = os.getenv("JWT_SECRET", "dev-only-change-me")
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "/app/uploads" if os.path.exists("/app") else "./uploads"))
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {})
+SessionLocal = sessionmaker(bind=engine, autoflush=False)
+Base = declarative_base()
+pwd = CryptContext(schemes=["bcrypt"], deprecated="auto")
+oauth2 = OAuth2PasswordBearer(tokenUrl="/auth/login")
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    email = Column(String, unique=True, index=True, nullable=False)
+    password_hash = Column(String, nullable=False)
+    transactions = relationship("Transaction", back_populates="user")
+
+class Transaction(Base):
+    __tablename__ = "transactions"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    type = Column(String, nullable=False)          # income | expense | saving
+    category = Column(String, nullable=False)
+    amount = Column(Float, nullable=False)          # always positive
+    note = Column(String, default="")
+    date = Column(Date, nullable=False, index=True)
+    source = Column(String, default="manual")       # manual | bank_import | invoice
+    user = relationship("User", back_populates="transactions")
+
+Base.metadata.create_all(engine)
+app = FastAPI(title="Family Budget API")
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "*").split(","),
+                   allow_methods=["*"], allow_headers=["*"])
+
+def db():
+    s = SessionLocal()
+    try: yield s
+    finally: s.close()
+
+def make_token(user_id: int):
+    exp = datetime.utcnow() + timedelta(days=30)
+    return jwt.encode({"sub": str(user_id), "exp": exp}, SECRET, algorithm="HS256")
+
+def current_user(token: str = Depends(oauth2), s: Session = Depends(db)):
+    try:
+        uid = int(jwt.decode(token, SECRET, algorithms=["HS256"])["sub"])
+    except (JWTError, KeyError, ValueError):
+        raise HTTPException(401, "Invalid token")
+    user = s.get(User, uid)
+    if not user: raise HTTPException(401, "User not found")
+    return user
+
+class RegisterIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8)
+
+class TxIn(BaseModel):
+    type: str
+    category: str
+    amount: float = Field(gt=0)
+    note: str = ""
+    date: date
+
+def tx_out(t: Transaction):
+    return {"id": t.id, "type": t.type, "category": t.category, "amount": t.amount,
+            "note": t.note, "date": t.date.isoformat(), "source": t.source}
+
+@app.get("/health")
+def health(): return {"ok": True}
+
+@app.post("/auth/register")
+def register(body: RegisterIn, s: Session = Depends(db)):
+    if s.query(User).filter_by(email=body.email).first():
+        raise HTTPException(400, "Email already registered")
+    user = User(email=body.email, password_hash=pwd.hash(body.password))
+    s.add(user); s.commit(); s.refresh(user)
+    return {"access_token": make_token(user.id), "token_type": "bearer"}
+
+@app.post("/auth/login")
+def login(form: OAuth2PasswordRequestForm = Depends(), s: Session = Depends(db)):
+    user = s.query(User).filter_by(email=form.username).first()
+    if not user or not pwd.verify(form.password, user.password_hash):
+        raise HTTPException(401, "Wrong email or password")
+    return {"access_token": make_token(user.id), "token_type": "bearer"}
+
+@app.get("/transactions")
+def list_tx(month: str | None = None, user: User = Depends(current_user), s: Session = Depends(db)):
+    q = s.query(Transaction).filter_by(user_id=user.id)
+    rows = q.order_by(Transaction.date.desc()).all()
+    if month: rows = [t for t in rows if t.date.isoformat().startswith(month)]
+    return [tx_out(t) for t in rows]
+
+@app.post("/transactions")
+def create_tx(body: TxIn, user: User = Depends(current_user), s: Session = Depends(db)):
+    if body.type not in ("income", "expense", "saving"):
+        raise HTTPException(400, "Bad type")
+    t = Transaction(user_id=user.id, **body.model_dump())
+    s.add(t); s.commit(); s.refresh(t)
+    return tx_out(t)
+
+@app.delete("/transactions/{tx_id}")
+def delete_tx(tx_id: int, user: User = Depends(current_user), s: Session = Depends(db)):
+    t = s.query(Transaction).filter_by(id=tx_id, user_id=user.id).first()
+    if not t: raise HTTPException(404, "Not found")
+    s.delete(t); s.commit()
+    return {"ok": True}
+
+@app.get("/summary/{month}")
+def summary(month: str, user: User = Depends(current_user), s: Session = Depends(db)):
+    rows = [t for t in s.query(Transaction).filter_by(user_id=user.id).all()
+            if t.date.isoformat().startswith(month)]
+    total = lambda typ: sum(t.amount for t in rows if t.type == typ)
+    by_cat = {}
+    for t in rows:
+        if t.type == "expense": by_cat[t.category] = by_cat.get(t.category, 0) + t.amount
+    inc, exp, sav = total("income"), total("expense"), total("saving")
+    return {"income": inc, "expense": exp, "saving": sav, "balance": inc - exp - sav,
+            "saving_rate": round(sav / inc * 100) if inc else 0,
+            "by_category": sorted(by_cat.items(), key=lambda x: -x[1])}
+
+DATE_KEYS = ["date", "תאריך", "תאריך ערך"]
+DESC_KEYS = ["description", "תיאור", "פרטים", "שם בית העסק", "תנועה"]
+AMOUNT_KEYS = ["amount", "סכום", "זכות/חובה", "סכום התנועה"]
+DEBIT_KEYS = ["חובה", "debit"]; CREDIT_KEYS = ["זכות", "credit"]
+
+def pick(row, keys):
+    for k in keys:
+        for col in row:
+            if col and k in col.strip().lower(): return row[col]
+    return None
+
+def parse_amount(v):
+    if v is None: return None
+    v = re.sub(r"[^\d.\-]", "", str(v).replace(",", ""))
+    try: return float(v)
+    except ValueError: return None
+
+def parse_date(v):
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d.%m.%Y", "%d-%m-%Y"):
+        try: return datetime.strptime(str(v).strip(), fmt).date()
+        except ValueError: pass
+    return None
+
+@app.post("/import/bank-csv")
+async def import_bank(file: UploadFile = File(...), user: User = Depends(current_user), s: Session = Depends(db)):
+    raw = (await file.read()).decode("utf-8-sig", errors="replace")
+    reader = csv.DictReader(io.StringIO(raw))
+    created, skipped = 0, 0
+    for row in reader:
+        d = parse_date(pick(row, DATE_KEYS) or "")
+        desc = pick(row, DESC_KEYS) or ""
+        amount = parse_amount(pick(row, AMOUNT_KEYS))
+        if amount is None:
+            debit, credit = parse_amount(pick(row, DEBIT_KEYS)), parse_amount(pick(row, CREDIT_KEYS))
+            amount = (credit or 0) - abs(debit or 0) if (debit or credit) else None
+        if not d or not amount:
+            skipped += 1; continue
+        tx_type, category = categorize(desc, amount)
+        s.add(Transaction(user_id=user.id, type=tx_type, category=category,
+                          amount=abs(amount), note=desc.strip(), date=d, source="bank_import"))
+        created += 1
+    s.commit()
+    return {"created": created, "skipped": skipped}
+
+@app.post("/import/invoice")
+async def import_invoice(file: UploadFile = File(...), user: User = Depends(current_user)):
+    dest = UPLOAD_DIR / f"{user.id}-{datetime.utcnow():%Y%m%d%H%M%S}-{file.filename}"
+    with dest.open("wb") as f: shutil.copyfileobj(file.file, f)
+    tx_type, category = categorize(file.filename or "", -1)
+    # OCR/AI extraction plugs in here: read amount+date from the invoice,
+    # then return a draft transaction for the user to confirm.
+    return {"saved_as": dest.name, "suggested_type": tx_type, "suggested_category": category,
+            "status": "needs_confirmation"}
