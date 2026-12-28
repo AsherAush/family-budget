@@ -1,9 +1,9 @@
 import { CAT_ICONS } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 
-export default function TransactionsTable({ transactions, onDelete }) {
+export default function TransactionsTable({ id, transactions, onDelete }) {
   return (
-    <section className="panel">
+    <section id={id} className="panel">
       <h2>תנועות החודש</h2>
       <table className="tx-table">
         <thead><tr><th>תאריך</th><th>קטגוריה</th><th>הערה</th><th>סכום</th><th></th></tr></thead>

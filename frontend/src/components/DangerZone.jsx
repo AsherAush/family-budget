@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 /** Settings / danger zone: permanent data deletion with confirmations. */
-export default function DangerZone({ onDeleteImported, onDeleteAll, onError }) {
+export default function DangerZone({ id, onDeleteImported, onDeleteAll, onError }) {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
 
@@ -32,7 +32,7 @@ export default function DangerZone({ onDeleteImported, onDeleteAll, onError }) {
   }
 
   return (
-    <section className="panel danger-zone">
+    <section id={id} className="panel danger-zone">
       <h2>⚙️ הגדרות ומחיקת נתונים</h2>
       <p className="muted">מחיקה כאן היא לצמיתות מהדאטה־בייס, בלי אפשרות שחזור.</p>
       <div className="danger-actions">

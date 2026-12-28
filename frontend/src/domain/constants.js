@@ -33,7 +33,7 @@ export const CAT_ICONS = {
   'ביטוח ובריאות': '🩺', 'רכב ותחבורה': '🚗', 'חינוך וילדים': '🎒',
   'לבוש וטיפוח': '👕', 'סופר, מזון ופארם': '🛒', 'פנאי ובילויים': '🎉',
   'מימון ובנקים': '🏦', 'תרומות': '🤲', 'אחרות / חריגות': '📦',
-  'חיסכון והשקעות': '📈',
+  'חיסכון והשקעות': '📈', 'הכנסות': '💰', 'השקעות וחסכונות': '📈',
 }
 
 export const PALETTE = ['#818cf8', '#f472b6', '#fbbf24', '#34d399', '#38bdf8', '#fb7185',
@@ -55,3 +55,7 @@ export const BALANCE_SECTIONS = [
     suggestions: ['משכנתא', 'הלוואה רכב', 'חוב לחברת אשראי', 'הלוואה מהבנק', 'חוב למשפחה'],
   },
 ]
+
+/** Stable DOM id for a category card, shared by the grid and side nav. */
+export const categorySectionId = (type, category) =>
+  'cat-' + type + '-' + category.replace(/[^\p{L}\p{N}]+/gu, '-')

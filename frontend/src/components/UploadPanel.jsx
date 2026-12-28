@@ -14,7 +14,7 @@ function describeResult(res) {
 }
 
 /** File picking + status message; the actual upload is injected. */
-export default function UploadPanel({ onUpload }) {
+export default function UploadPanel({ id, onUpload }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState('')
 
@@ -31,7 +31,7 @@ export default function UploadPanel({ onUpload }) {
   }
 
   return (
-    <section className="panel upload-panel">
+    <section id={id} className="panel upload-panel">
       <h2>ייבוא אוטומטי 📥</h2>
       <div className="upload-grid">
         {UPLOAD_BOXES.map(box => (

@@ -9,7 +9,7 @@ import SubcategoryRow from './SubcategoryRow.jsx'
  * Interaction state is owned by CategoryGrid and passed in.
  */
 export default function CategoryCard({
-  type, category, subcategories, colorIndex, total, subTotals,
+  id, type, category, subcategories, colorIndex, total, subTotals,
   openKey, busy, onToggleRow, onAdd, onAddCustomSubcategory,
 }) {
   const [newSub, setNewSub] = useState('')
@@ -23,7 +23,7 @@ export default function CategoryCard({
   }
 
   return (
-    <section className="cat-card" style={{ '--cat': color }}>
+    <section id={id} className="cat-card" style={{ '--cat': color }}>
       <header>
         <span className="cat-icon">{CAT_ICONS[category] || '📌'}</span>
         <h3>{category}</h3>

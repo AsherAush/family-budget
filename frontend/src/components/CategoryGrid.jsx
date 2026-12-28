@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { TRANSACTION_TYPES, TYPE_META } from '../domain/constants.js'
+import { TRANSACTION_TYPES, TYPE_META, categorySectionId } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import CategoryCard from './CategoryCard.jsx'
 
@@ -59,6 +59,7 @@ export default function CategoryGrid({ structure, summary, subTotals, catTotals,
         {Object.entries(structure[type] || {}).map(([category, subs]) => (
           <CategoryCard
             key={type + category}
+            id={categorySectionId(type, category)}
             type={type}
             category={category}
             subcategories={subcategoriesFor(type, category, subs)}
