@@ -22,32 +22,33 @@ export const FALLBACK_STRUCTURE = {
 }
 
 export const TYPE_META = {
-  income: { label: 'הכנסות', icon: '💰', color: '#188038' },
-  expense: { label: 'הוצאות', icon: '🛒', color: '#d93025' },
-  saving: { label: 'חיסכון והשקעות', icon: '📈', color: '#1a73e8' },
+  income: { label: 'הכנסות', icon: 'wallet', color: '#188038' },
+  expense: { label: 'הוצאות', icon: 'shopping-cart', color: '#d93025' },
+  saving: { label: 'חיסכון והשקעות', icon: 'trending-up', color: '#1a73e8' },
 }
 export const TRANSACTION_TYPES = ['income', 'expense', 'saving']
 
+/** Category -> icon key (see components/icons/Icon.jsx). */
 export const CAT_ICONS = {
-  'משכורת': '💼', 'הכנסות נוספות': '➕', 'דיור': '🏠', 'תקשורת': '📱',
-  'ביטוח ובריאות': '🩺', 'רכב ותחבורה': '🚗', 'חינוך וילדים': '🎒',
-  'לבוש וטיפוח': '👕', 'סופר, מזון ופארם': '🛒', 'פנאי ובילויים': '🎉',
-  'מימון ובנקים': '🏦', 'תרומות': '🤲', 'אחרות / חריגות': '📦',
-  'חיסכון והשקעות': '📈', 'הכנסות': '💰', 'השקעות וחסכונות': '📈',
+  'משכורת': 'briefcase', 'הכנסות נוספות': 'plus', 'דיור': 'home', 'תקשורת': 'smartphone',
+  'ביטוח ובריאות': 'heart-pulse', 'רכב ותחבורה': 'car', 'חינוך וילדים': 'graduation-cap',
+  'לבוש וטיפוח': 'shirt', 'סופר, מזון ופארם': 'shopping-cart', 'פנאי ובילויים': 'sparkles',
+  'מימון ובנקים': 'landmark', 'תרומות': 'hand-heart', 'אחרות / חריגות': 'package',
+  'חיסכון והשקעות': 'trending-up', 'הכנסות': 'wallet', 'השקעות וחסכונות': 'trending-up',
 }
 
 export const PALETTE = ['#4285f4', '#e8710a', '#188038', '#9334e6', '#d93025', '#12a5af',
   '#e37400', '#5f6368', '#b06000', '#137333', '#a50e0e', '#3c4043']
 
-/** App pages: [key, icon, label]. Hash deep-link is #<key>. */
+/** App pages: [key, iconKey, label]. Hash deep-link is #<key>. */
 export const PAGES = [
-  ['home', '🏠', 'בית'],
-  ['monthly', '📅', 'חודשי'],
-  ['insights', '✨', 'תובנות'],
-  ['planning', '🔁', 'קבועות ותקציבים'],
-  ['annual', '📊', 'שנתי'],
-  ['balance', '⚖️', 'מאזן'],
-  ['settings', '⚙️', 'הגדרות'],
+  ['home', 'home', 'בית'],
+  ['monthly', 'calendar', 'חודשי'],
+  ['insights', 'sparkles', 'תובנות'],
+  ['planning', 'repeat', 'קבועות ותקציבים'],
+  ['annual', 'chart', 'שנתי'],
+  ['balance', 'scale', 'מאזן'],
+  ['settings', 'settings', 'הגדרות'],
 ]
 export const PAGE_KEYS = PAGES.map(([key]) => key)
 /** Pages where the month picker is relevant. */
@@ -55,11 +56,11 @@ export const MONTH_PAGES = new Set(['home', 'monthly', 'insights', 'planning'])
 
 export const BALANCE_SECTIONS = [
   {
-    kind: 'asset', title: 'נכסים 💎',
+    kind: 'asset', title: 'נכסים',
     suggestions: ['סכום בעו"ש', 'קרן חירום', 'בית מגורים', 'רכב', 'קרן השתלמות', 'קרן פנסיה', 'קופת גמל להשקעה', 'תיק השקעות'],
   },
   {
-    kind: 'liability', title: 'התחייבויות 🧾',
+    kind: 'liability', title: 'התחייבויות',
     suggestions: ['משכנתא', 'הלוואה רכב', 'חוב לחברת אשראי', 'הלוואה מהבנק', 'חוב למשפחה'],
   },
 ]

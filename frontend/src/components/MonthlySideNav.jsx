@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CAT_ICONS, PALETTE, TRANSACTION_TYPES, TYPE_META, categorySectionId } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
+import Icon from './icons/Icon.jsx'
 
 /**
  * Sticky side navigation for the monthly view: summary, every category
@@ -17,14 +18,14 @@ export default function MonthlySideNav({ structure, catTotals }) {
   const firstActive = useRef(true)
 
   const entries = useMemo(() => {
-    const list = [{ id: 'sec-summary', icon: '📊', label: 'סיכום' }]
+    const list = [{ id: 'sec-summary', icon: 'chart', label: 'סיכום' }]
     let colorIdx = 0
     TRANSACTION_TYPES.forEach(type => {
-      list.push({ group: TYPE_META[type].icon + ' ' + TYPE_META[type].label })
+      list.push({ group: TYPE_META[type].label, groupIcon: TYPE_META[type].icon })
       Object.keys(structure[type] || {}).forEach(category => {
         list.push({
           id: categorySectionId(type, category),
-          icon: CAT_ICONS[category] || '📌',
+          icon: CAT_ICONS[category] || 'tag',
           label: category,
           total: catTotals[category] || 0,
           color: PALETTE[colorIdx++ % PALETTE.length],
@@ -32,8 +33,8 @@ export default function MonthlySideNav({ structure, catTotals }) {
       })
     })
     list.push(
-      { id: 'sec-uploads', icon: '📤', label: 'העלאות' },
-      { id: 'sec-transactions', icon: '🧾', label: 'תנועות' },
+      { id: 'sec-uploads', icon: 'upload', label: 'העלאות' },
+      { id: 'sec-transactions', icon: 'receipt', label: 'תנועות' },
     )
     return list
   }, [structure, catTotals])
@@ -95,7 +96,7 @@ export default function MonthlySideNav({ structure, catTotals }) {
     <nav className="side-nav" ref={navRef} aria-label="ניווט מהיר לקטגוריות">
       {entries.map((entry, i) =>
         entry.group ? (
-          <div key={'group-' + i} className="side-nav-group">{entry.group}</div>
+          <div key={'group-' + i} className="side-nav-group"><Icon name={entry.groupIcon} size={16} /> {entry.group}</div>
         ) : (
           <button
             key={entry.id}
@@ -105,7 +106,7 @@ export default function MonthlySideNav({ structure, catTotals }) {
             onClick={() => jump(entry.id)}
             title={entry.label}
           >
-            <span className="side-nav-icon">{entry.icon}</span>
+            <span className="side-nav-icon"><Icon name={entry.icon} size={18} /></span>
             <span className="side-nav-label">{entry.label}</span>
             {entry.total !== undefined && <span className="side-nav-total">{fmt(entry.total)}</span>}
           </button>

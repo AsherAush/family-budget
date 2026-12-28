@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { CAT_ICONS, PALETTE } from '../domain/constants.js'
+import { PALETTE } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import BudgetBar from './BudgetBar.jsx'
 import SubcategoryRow from './SubcategoryRow.jsx'
+import CategoryIcon from './icons/CategoryIcon.jsx'
 
 /**
  * One category table (Excel-style): subcategory rows with monthly
@@ -27,7 +28,7 @@ export default function CategoryCard({
   return (
     <section id={id} className="cat-card reveal" style={{ '--cat': color }}>
       <header>
-        <span className="cat-icon">{CAT_ICONS[category] || '📌'}</span>
+        <span className="cat-icon"><CategoryIcon category={category} /></span>
         <h3>{category}</h3>
         <strong className={total ? '' : 'muted'}>{fmt(total)}</strong>
       </header>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BALANCE_SECTIONS } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
+import Icon from './icons/Icon.jsx'
 
 function NetWorthCard({ balance }) {
   const total = balance.total_assets + balance.total_liabilities
@@ -8,7 +9,7 @@ function NetWorthCard({ balance }) {
   const liabilityPct = total ? balance.total_liabilities / total * 100 : 50
   return (
     <section className="net-worth">
-      <span>⚖️ שווי נקי</span>
+      <span><Icon name="scale" size={16} /> שווי נקי</span>
       <strong className={balance.net_worth < 0 ? 'neg' : ''}>{fmt(balance.net_worth)}</strong>
       <small>נכסים {fmt(balance.total_assets)} − התחייבויות {fmt(balance.total_liabilities)}</small>
       <div className="ratio-bar">
@@ -41,12 +42,12 @@ function BalanceSection({ section, items, total, onAdd, onDelete, onError }) {
 
   return (
     <div className={'panel balance-card ' + section.kind}>
-      <h2>{section.title}<span>{fmt(total)}</span></h2>
+      <h2><Icon name={section.kind === 'asset' ? 'piggy' : 'receipt'} /> {section.title}<span>{fmt(total)}</span></h2>
       <table className="summary-table">
         <tbody>
           {items.map(it => (
             <tr key={it.id}><td>{it.name}</td><td className="amt-cell">{fmt(it.amount)}</td>
-              <td className="del-cell"><button className="del" title="מחיקה" onClick={() => remove(it.id)}>✕</button></td></tr>
+              <td className="del-cell"><button className="del" title="מחיקה" onClick={() => remove(it.id)}><Icon name="x" size={16} /></button></td></tr>
           ))}
           {!items.length && <tr><td className="muted center" colSpan="3">עדיין ריק, הוסף למטה</td></tr>}
           <tr className="total-row"><td>סך הכל</td><td className="amt-cell">{fmt(total)}</td><td></td></tr>
@@ -62,7 +63,7 @@ function BalanceSection({ section, items, total, onAdd, onDelete, onError }) {
                onChange={e => patch({ name: e.target.value })} />
         <input type="number" min="0" step="0.01" placeholder="סכום ₪" value={form.amount} required
                onChange={e => patch({ amount: e.target.value })} />
-        <button className="primary">הוסף</button>
+        <button className="primary"><Icon name="plus" size={16} /> הוסף</button>
       </form>
     </div>
   )

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import BudgetsOverview from '../components/BudgetsOverview.jsx'
 import RecurringPanel from '../components/RecurringPanel.jsx'
-import { CAT_ICONS } from '../domain/constants.js'
+import Icon from '../components/icons/Icon.jsx'
 
 /** Planning page: recurring templates + budgets management. */
 export default function PlanningPage({
@@ -20,7 +20,7 @@ export default function PlanningPage({
     setBusy(true)
     try {
       await onSetBudget({ category, subcategory: '', monthly_limit: Number(form.monthly_limit) })
-      notify('התקציב עודכן: ' + category + ' 🎯')
+      notify('התקציב עודכן: ' + category)
       setForm({ ...form, monthly_limit: '' })
     } catch (err) { onError(err.message) } finally { setBusy(false) }
   }
@@ -38,18 +38,18 @@ export default function PlanningPage({
         onError={onError}
       />
       <section className="panel reveal">
-        <h2>🎯 תקציבים חודשיים</h2>
+        <h2><Icon name="target" /> תקציבים חודשיים</h2>
         <p className="muted">גבול חודשי לכל קטגוריה. הפס מתמלא ככל שמוציאים, ומתריע כשמתקרבים לגבול.</p>
         {budgets?.length
           ? <BudgetsOverview budgets={budgets} />
-          : <p className="empty-state">🌱 עדיין לא הוגדרו תקציבים. קבע את הראשון כאן למטה.</p>}
+          : <p className="empty-state"><Icon name="sprout" /> עדיין לא הוגדרו תקציבים. קבע את הראשון כאן למטה.</p>}
         <form className="recurring-form" onSubmit={submitBudget}>
           <select value={category} onChange={e => setForm({ ...form, category: e.target.value })}>
-            {expenseCats.map(c => <option key={c} value={c}>{CAT_ICONS[c] || '📌'} {c}</option>)}
+            {expenseCats.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
           <input type="number" min="1" placeholder="גבול חודשי ₪" value={form.monthly_limit} required
                  onChange={e => setForm({ ...form, monthly_limit: e.target.value })} />
-          <button className="primary" disabled={busy}>🎯 קבע תקציב</button>
+          <button className="primary" disabled={busy}><Icon name="target" size={16} /> קבע תקציב</button>
         </form>
       </section>
     </div>

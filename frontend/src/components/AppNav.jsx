@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { PAGES } from '../domain/constants.js'
+import Icon from './icons/Icon.jsx'
 
 /**
  * App navigation: animated pill bar on desktop, app-like bottom bar
@@ -35,7 +36,7 @@ export default function AppNav({ page, onPageChange }) {
             onClick={() => onPageChange(key)}
             aria-current={page === key ? 'page' : undefined}
           >
-            <span className="app-nav-icon">{icon}</span> {label}
+            <span className="app-nav-icon"><Icon name={icon} /></span> {label}
           </button>
         ))}
       </nav>
@@ -47,7 +48,7 @@ export default function AppNav({ page, onPageChange }) {
             onClick={() => onPageChange(key)}
             aria-current={page === key ? 'page' : undefined}
           >
-            <span className="bottom-nav-icon">{icon}</span>
+            <span className="bottom-nav-icon"><Icon name={icon} /></span>
             <span className="bottom-nav-label">{label}</span>
           </button>
         ))}

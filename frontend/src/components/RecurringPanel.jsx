@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { CAT_ICONS, TRANSACTION_TYPES, TYPE_META } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
+import CategoryIcon from './icons/CategoryIcon.jsx'
+import Icon from './icons/Icon.jsx'
 
 /** Recurring templates: list, add, delete, generate this month. */
 export default function RecurringPanel({ id, recurring, structure, month, onAdd, onDelete, onGenerate, notify, onError }) {
@@ -26,16 +28,16 @@ export default function RecurringPanel({ id, recurring, structure, month, onAdd,
     setBusy(true)
     try {
       const result = await onGenerate()
-      notify(result.created ? `נוצרו ${result.created} תנועות קבועות לחודש 🔁` : 'לא נוצרו תנועות חדשות, כנראה כבר נוצרו לחודש הזה', result.created ? 'success' : 'info')
+      notify(result.created ? `נוצרו ${result.created} תנועות קבועות לחודש` : 'לא נוצרו תנועות חדשות, כנראה כבר נוצרו לחודש הזה', result.created ? 'success' : 'info')
     } catch (err) { onError(err.message) } finally { setBusy(false) }
   }
 
   return (
     <section id={id} className="panel recurring-panel reveal">
       <div className="panel-head">
-        <h2>🔁 תנועות קבועות</h2>
+        <h2><Icon name="repeat" /> תנועות קבועות</h2>
         <button className="primary" disabled={busy || !recurring.length} onClick={generate}>
-          ⚡ צור תנועות קבועות לחודש
+          <Icon name="zap" size={16} /> צור תנועות קבועות לחודש
         </button>
       </div>
       <p className="muted">שכר דירה, משכורת, מנויים — מגדירים פעם אחת, ובלחיצה הם נכנסים לחודש.</p>
@@ -44,7 +46,9 @@ export default function RecurringPanel({ id, recurring, structure, month, onAdd,
           {recurring.map(r => (
             <li key={r.id}>
               <span className="recurring-name">
-                {CAT_ICONS[r.category] || TYPE_META[r.type]?.icon} {r.subcategory || r.category}
+                {CAT_ICONS[r.category]
+                  ? <CategoryIcon category={r.category} size={16} />
+                  : <Icon name={TYPE_META[r.type]?.icon || 'tag'} size={16} />} {r.subcategory || r.category}
                 {r.note ? <small className="muted"> · {r.note}</small> : null}
               </span>
               <span className="muted">ב־{r.day_of_month} לחודש</span>
@@ -52,16 +56,16 @@ export default function RecurringPanel({ id, recurring, structure, month, onAdd,
               <button className="del" title="מחק תבנית" onClick={async () => {
                 if (!window.confirm('למחוק את התנועה הקבועה ' + (r.subcategory || r.category) + '?')) return
                 try { await onDelete(r.id); notify('התבנית נמחקה', 'info') } catch (err) { onError(err.message) }
-              }}>🗑️</button>
+              }}><Icon name="trash" size={16} /></button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="empty-state">🌱 עדיין אין תנועות קבועות. הוסף את הראשונה למטה.</p>
+        <p className="empty-state"><Icon name="sprout" /> עדיין אין תנועות קבועות. הוסף את הראשונה למטה.</p>
       )}
       <form className="recurring-form" onSubmit={submit}>
         <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value, category: '', subcategory: '' })}>
-          {TRANSACTION_TYPES.map(t => <option key={t} value={t}>{TYPE_META[t].icon} {TYPE_META[t].label}</option>)}
+          {TRANSACTION_TYPES.map(t => <option key={t} value={t}>{TYPE_META[t].label}</option>)}
         </select>
         <select value={category} onChange={e => setForm({ ...form, category: e.target.value, subcategory: '' })}>
           {categories.map(c => <option key={c} value={c}>{c}</option>)}
@@ -76,7 +80,7 @@ export default function RecurringPanel({ id, recurring, structure, month, onAdd,
           <input type="number" min="1" max="31" value={form.day_of_month}
                  onChange={e => setForm({ ...form, day_of_month: e.target.value })} />
         </label>
-        <button className="primary" disabled={busy}>➕ הוסף קבועה</button>
+        <button className="primary" disabled={busy}><Icon name="plus" size={16} /> הוסף קבועה</button>
       </form>
     </section>
   )

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { TRANSACTION_TYPES, TYPE_META, categorySectionId } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import CategoryCard from './CategoryCard.jsx'
+import Icon from './icons/Icon.jsx'
 
 /**
  * The Excel-style grid: a section per transaction type, a card per
@@ -52,7 +53,7 @@ export default function CategoryGrid({ structure, summary, subTotals, catTotals,
   return TRANSACTION_TYPES.map(type => (
     <section key={type} className="type-section">
       <h2 className="type-title" style={{ '--cat': TYPE_META[type].color }}>
-        {TYPE_META[type].icon} {TYPE_META[type].label}
+        <Icon name={TYPE_META[type].icon} /> {TYPE_META[type].label}
         {summary && <span>{fmt(summary[type])}</span>}
       </h2>
       <div className="cat-grid">

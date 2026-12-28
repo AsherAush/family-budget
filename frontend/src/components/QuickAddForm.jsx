@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { today } from '../utils/format.js'
+import Icon from './icons/Icon.jsx'
 
 /** Inline add-transaction form shown under an open subcategory row. */
 export default function QuickAddForm({ busy, onSubmit }) {
@@ -13,7 +14,7 @@ export default function QuickAddForm({ busy, onSubmit }) {
       <input placeholder="הערה (איזו חנות?)" value={form.note}
              onChange={e => patch({ note: e.target.value })} />
       <input type="date" value={form.date} onChange={e => patch({ date: e.target.value })} required />
-      <button className="primary" disabled={busy}>הוסף</button>
+      <button className="primary" disabled={busy}><Icon name="plus" size={16} /> הוסף</button>
     </form>
   )
 }

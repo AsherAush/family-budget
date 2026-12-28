@@ -1,0 +1,25 @@
+/* Clean Google Material / Apple HIG design system.
+   Text rules (Hebrew-safe): NO letter-spacing anywhere (it warps Hebrew
+   glyphs), no gradient-clipped text, no text-shadow, headings line-height
+   >= 1.4, solid colors only. Font: Heebo (loaded in index.html).
+   Import order is cascade order: tokens/base first, responsive last. */
+@import './tokens.css';
+@import './base.css';
+@import './forms.css';
+@import './buttons.css';
+@import './cards.css';
+@import './layout.css';
+@import './animations.css';
+@import './home.css';
+@import './monthly.css';
+@import './planning.css';
+@import './insights.css';
+@import './transactions.css';
+@import './upload.css';
+@import './annual.css';
+@import './balance.css';
+@import './settings.css';
+@import './modal.css';
+@import './login.css';
+@import './toasts.css';
+@import './responsive.css';

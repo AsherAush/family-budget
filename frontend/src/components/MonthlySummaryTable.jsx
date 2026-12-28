@@ -1,5 +1,6 @@
-import { CAT_ICONS, PALETTE } from '../domain/constants.js'
+import { PALETTE } from '../domain/constants.js'
 import { fmt, percent } from '../utils/format.js'
+import CategoryIcon from './icons/CategoryIcon.jsx'
 
 export default function MonthlySummaryTable({ summary }) {
   return (
@@ -8,7 +9,7 @@ export default function MonthlySummaryTable({ summary }) {
       <tbody>
         {(summary.by_category || []).map(([c, v], i) => (
           <tr key={c}>
-            <td><i className="dot" style={{ background: PALETTE[i % PALETTE.length] }} />{CAT_ICONS[c] || ''} {c}</td>
+            <td><i className="dot" style={{ background: PALETTE[i % PALETTE.length] }} /><CategoryIcon category={c} size={16} /> {c}</td>
             <td>{fmt(v)}</td>
             <td>{percent(v, summary.expense)}%</td>
           </tr>

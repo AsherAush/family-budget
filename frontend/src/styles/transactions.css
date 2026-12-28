@@ -1,0 +1,22 @@
+/* Transactions: toolbar, search, table amounts, row actions. */
+
+/* ===== transactions ===== */
+.tx-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.tx-search { flex: 1; min-width: 220px; padding: 11px 16px; border-radius: 99px; }
+.tx-filter-info { font-size: 13.5px; margin-bottom: 8px; color: var(--muted); }
+.tx-table .amt { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tx-table .amt.income { color: var(--green); }
+.tx-table .amt.expense { color: var(--red); }
+.tx-table .amt.saving { color: var(--blue); }
+.tx-actions { white-space: nowrap; text-align: left; }
+button.del { padding: 5px 12px; border-radius: 99px; color: var(--muted); font-size: 14px; }
+button.del:hover { color: var(--red); background: color-mix(in srgb, var(--red) 9%, var(--panel));
+  border-color: color-mix(in srgb, var(--red) 35%, transparent); }
+button.del.tx-del { color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 40%, transparent);
+  padding: 6px 14px; font-weight: 600; white-space: nowrap; }
+button.del.tx-del:hover { color: #fff; background: var(--red); }
+button.del.tx-edit { color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  padding: 6px 12px; font-weight: 600; margin-inline-end: 6px; }
+button.del.tx-edit:hover { color: #fff; background: var(--accent); }

@@ -5,6 +5,7 @@ import MonthlySideNav from '../components/MonthlySideNav.jsx'
 import MonthlySummaryTable from '../components/MonthlySummaryTable.jsx'
 import TransactionsTable from '../components/TransactionsTable.jsx'
 import UploadPanel from '../components/UploadPanel.jsx'
+import Icon from '../components/icons/Icon.jsx'
 
 export function PageSkeleton({ label = 'טוען…' }) {
   return (
@@ -12,7 +13,7 @@ export function PageSkeleton({ label = 'טוען…' }) {
       <div className="kpis">{[1, 2, 3, 4, 5].map(i => <div key={i} className="skeleton kpi-skel" />)}</div>
       <div className="skeleton panel-skel" />
       <div className="cat-grid">{[1, 2, 3].map(i => <div key={i} className="skeleton card-skel" />)}</div>
-      <p className="muted center">{label} ✨</p>
+      <p className="muted center">{label} <Icon name="sparkles" size={16} /></p>
     </div>
   )
 }
@@ -37,7 +38,7 @@ export default function MonthlyPage({
                     <h2>התפלגות הוצאות</h2>
                     {summary.expense > 0
                       ? <DonutChart data={summary.by_category || []} total={summary.expense} />
-                      : <p className="empty-state">🍩 עדיין אין הוצאות החודש.<br />ברגע שתוסיף, כאן תופיע ההתפלגות.</p>}
+                      : <p className="empty-state"><Icon name="donut" /> עדיין אין הוצאות החודש.<br />ברגע שתוסיף, כאן תופיע ההתפלגות.</p>}
                   </div>
                   <div className="panel reveal">
                     <h2>סיכום הוצאות חודשי</h2>

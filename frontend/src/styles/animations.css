@@ -1,0 +1,24 @@
+/* Animations: page enter, reveal, skeleton, reduced motion. */
+
+@keyframes page-enter { from { opacity: 0; } to { opacity: 1; } }
+.page-enter { animation: page-enter .2s ease both; }
+@keyframes reveal-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.reveal { animation: reveal-up .25s ease both; }
+.insight-grid .reveal:nth-child(2) { animation-delay: .04s; }
+.insight-grid .reveal:nth-child(3) { animation-delay: .08s; }
+.insight-grid .reveal:nth-child(4) { animation-delay: .12s; }
+.insight-grid .reveal:nth-child(5) { animation-delay: .16s; }
+.insight-grid .reveal:nth-child(6) { animation-delay: .2s; }
+.insight-grid .reveal:nth-child(7) { animation-delay: .24s; }
+.skeleton-wrap { display: grid; gap: 22px; }
+.skeleton { border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--panel); animation: skeleton-pulse 1.2s ease-in-out infinite; }
+.kpi-skel { height: 104px; }
+.panel-skel { height: 240px; }
+.card-skel { height: 300px; }
+@keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .page-enter { animation: none; }
+  .app-nav-pill { transition: none; }
+  html { scroll-behavior: auto; }
+}

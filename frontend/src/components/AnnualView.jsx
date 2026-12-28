@@ -1,15 +1,17 @@
-import { CAT_ICONS, PALETTE } from '../domain/constants.js'
+import { PALETTE } from '../domain/constants.js'
 import { MONTHS, fmt } from '../utils/format.js'
+import CategoryIcon from './icons/CategoryIcon.jsx'
+import Icon from './icons/Icon.jsx'
 
 function AnnualKpis({ annual }) {
   const net = annual.total_income - annual.total_expense - annual.total_saving
   return (
     <section className="kpis">
-      <div className="kpi income"><span>💰 הכנסות השנה</span><strong>{fmt(annual.total_income)}</strong></div>
-      <div className="kpi expense"><span>🛒 הוצאות השנה</span><strong>{fmt(annual.total_expense)}</strong></div>
-      <div className="kpi saving"><span>📈 השקעות וחסכונות</span><strong>{fmt(annual.total_saving)}</strong></div>
+      <div className="kpi income"><span><Icon name="wallet" size={16} /> הכנסות השנה</span><strong>{fmt(annual.total_income)}</strong></div>
+      <div className="kpi expense"><span><Icon name="shopping-cart" size={16} /> הוצאות השנה</span><strong>{fmt(annual.total_expense)}</strong></div>
+      <div className="kpi saving"><span><Icon name="trending-up" size={16} /> השקעות וחסכונות</span><strong>{fmt(annual.total_saving)}</strong></div>
       <div className={'kpi balance' + (net < 0 ? ' negative' : '')}>
-        <span>⚖️ נטו שנתי</span><strong>{fmt(net)}</strong>
+        <span><Icon name="scale" size={16} /> נטו שנתי</span><strong>{fmt(net)}</strong>
       </div>
     </section>
   )
@@ -74,7 +76,7 @@ function AnnualCategoryTable({ byCategory }) {
         <tbody>
           {(byCategory || []).map(([c, v, pct], i) => (
             <tr key={c}>
-              <td><i className="dot" style={{ background: PALETTE[i % PALETTE.length] }} />{CAT_ICONS[c] || ''} {c}</td>
+              <td><i className="dot" style={{ background: PALETTE[i % PALETTE.length] }} /><CategoryIcon category={c} size={16} /> {c}</td>
               <td>{fmt(v)}</td><td>{Number(pct).toFixed(1)}%</td>
               <td className="bar-cell"><div className="pct-bar">
                 <i style={{ width: Math.min(pct, 100) + '%', background: PALETTE[i % PALETTE.length] }} /></div></td>
@@ -91,11 +93,11 @@ export default function AnnualView({ year, onYearChange, annual }) {
   return (
     <>
       <div className="month-nav year-nav">
-        <button onClick={() => onYearChange(year - 1)} title="שנה קודמת">‹</button>
+        <button onClick={() => onYearChange(year - 1)} title="שנה קודמת"><Icon name="chevron-left" /></button>
         <strong>סיכום שנתי {year}</strong>
         <input type="number" value={year} min="2000" max="2100"
                onChange={e => e.target.value && onYearChange(Number(e.target.value))} />
-        <button onClick={() => onYearChange(year + 1)} title="שנה הבאה">›</button>
+        <button onClick={() => onYearChange(year + 1)} title="שנה הבאה"><Icon name="chevron-right" /></button>
       </div>
       {!annual && <p className="muted center">טוען…</p>}
       {annual && <>

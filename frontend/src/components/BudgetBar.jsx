@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { fmt } from '../utils/format.js'
+import Icon from './icons/Icon.jsx'
 
 /** Per-category budget: progress bar green->amber->red, inline set limit. */
 export default function BudgetBar({ budget, category, onSetBudget, onDeleteBudget, notify, onError }) {
@@ -21,7 +22,7 @@ export default function BudgetBar({ budget, category, onSetBudget, onDeleteBudge
   if (!budget && !editing) {
     return (
       <div className="budget-bar empty">
-        <button className="budget-set" onClick={() => setEditing(true)}>🎯 קבע תקציב חודשי</button>
+        <button className="budget-set" onClick={() => setEditing(true)}><Icon name="target" size={16} /> קבע תקציב חודשי</button>
       </div>
     )
   }
@@ -41,20 +42,20 @@ export default function BudgetBar({ budget, category, onSetBudget, onDeleteBudge
   return (
     <div className={'budget-bar ' + level}>
       <div className="budget-meta">
-        <span>🎯 {fmt(budget.spent)} מתוך {fmt(budget.monthly_limit)}</span>
+        <span><Icon name="target" size={16} /> {fmt(budget.spent)} מתוך {fmt(budget.monthly_limit)}</span>
         <span className="budget-actions">
           <strong>{Math.round(budget.percent || 0)}%</strong>
-          <button title="שנה תקציב" onClick={() => { setLimit(String(budget.monthly_limit)); setEditing(true) }}>✏️</button>
+          <button title="שנה תקציב" onClick={() => { setLimit(String(budget.monthly_limit)); setEditing(true) }}><Icon name="edit" size={16} /></button>
           <button title="מחק תקציב" onClick={async () => {
             try { await onDeleteBudget(budget.id); notify('התקציב נמחק', 'info') }
             catch (e) { onError(e.message) }
-          }}>🗑️</button>
+          }}><Icon name="trash" size={16} /></button>
         </span>
       </div>
       <div className="budget-track"><i style={{ width: pct + '%' }} /></div>
       <small className={budget.remaining < 0 ? 'neg' : 'muted'}>
         {budget.remaining < 0
-          ? 'חריגה של ' + fmt(Math.abs(budget.remaining)) + ' ⚠️'
+          ? <><Icon name="alert" size={14} /> חריגה של {fmt(Math.abs(budget.remaining))}</>
           : 'נשארו ' + fmt(budget.remaining) + ' החודש'}
       </small>
     </div>

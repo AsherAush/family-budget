@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 
+/** Themes: [key, label, iconKey]. */
 export const THEMES = [
-  ['dark', '🌙 כהה פרימיום'],
-  ['light', '☀️ בהיר נקי'],
-  ['ocean', '🌊 אוקיינוס'],
-  ['sunset', '🌅 שקיעה'],
-  ['forest', '🌿 ירוק רגוע'],
+  ['dark', 'כהה פרימיום', 'moon'],
+  ['light', 'בהיר נקי', 'sun'],
+  ['ocean', 'אוקיינוס', 'waves'],
+  ['sunset', 'שקיעה', 'sunset'],
+  ['forest', 'ירוק רגוע', 'sprout'],
 ]
 const KEY = 'theme'
 const valid = t => THEMES.some(([key]) => key === t) ? t : 'light'

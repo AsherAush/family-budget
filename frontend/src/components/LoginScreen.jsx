@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from './icons/Icon.jsx'
 
 export default function LoginScreen({ error, onAuthenticate }) {
   const [email, setEmail] = useState('')
@@ -7,7 +8,7 @@ export default function LoginScreen({ error, onAuthenticate }) {
   return (
     <div className="login-screen">
       <div className="login-card">
-        <div className="logo">🏡</div>
+        <div className="logo"><Icon name="home" size={40} /></div>
         <h1>התקציב שלנו</h1>
         <p className="muted">ניהול תקציב משפחתי חכם, חודש אחרי חודש</p>
         <form onSubmit={e => { e.preventDefault(); onAuthenticate('login', email, password) }}>
