@@ -1,7 +1,7 @@
 import styled, { css } from 'styled-components'
 import { Card } from './ui/Card.jsx'
 
-export const Nav = styled(Card)`
+export const Nav = styled(Card).attrs({ as: 'nav' })`
   position: sticky; top: calc(var(--header-h, 72px) + 16px);
   max-height: calc(100vh - var(--header-h, 72px) - 32px); overflow-y: auto;
   display: grid; gap: 2px; scrollbar-width: thin;
@@ -9,7 +9,7 @@ export const Nav = styled(Card)`
     top: calc(var(--header-h, 72px) + 8px); z-index: 15;
     display: flex; overflow-x: auto; overflow-y: hidden; max-height: none;
     padding: 8px; gap: 6px; scrollbar-width: none; border-radius: 16px;
-    &::-webkit-scrollbar { display: none; } }`.withComponent('nav')
+    &::-webkit-scrollbar { display: none; } }`
 
 export const Group = styled.div`
   color: ${({ theme }) => theme.muted}; font-size: 12.5px; font-weight: 700;

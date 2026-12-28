@@ -23,4 +23,4 @@ export const LegendName = styled.span`flex: 1;`
 export const LegendPct = styled.em`
   color: ${({ theme }) => theme.muted}; font-style: normal;
   min-width: 52px; text-align: left; font-variant-numeric: tabular-nums;`
-export const LegendEmpty = styled(Muted)``.withComponent('li')
+export const LegendEmpty = styled(Muted).attrs({ as: 'li' })``

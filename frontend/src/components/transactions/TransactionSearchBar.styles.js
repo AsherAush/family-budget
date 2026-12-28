@@ -11,5 +11,5 @@ export const SearchInput = styled(Input)`
 
 export const SortWrap = styled.div`min-width: 150px;`
 
-export const FilterInfo = styled(Muted)`
-  font-size: 13.5px; margin-bottom: 8px;`.withComponent('p')
+export const FilterInfo = styled(Muted).attrs({ as: 'p' })`
+  font-size: 13.5px; margin-bottom: 8px;`

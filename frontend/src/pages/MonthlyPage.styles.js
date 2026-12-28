@@ -27,7 +27,7 @@ export const Panel = styled(Card)`
   animation: ${revealUp} .25s ease both;
   @media (max-width: 820px) { padding: 19px; }`
 
-export const Empty = styled(EmptyState)``.withComponent('p')
+export const Empty = styled(EmptyState).attrs({ as: 'p' })``
 
 export const SkeletonWrap = styled.div`display: grid; gap: 22px;`
 export const KpiGrid = styled.div`
@@ -44,4 +44,4 @@ export const Skeleton = styled.div`
   background: ${({ theme }) => theme.panel};
   animation: ${pulse} 1.2s ease-in-out infinite;`
 
-export const CenterMuted = styled(Muted)`text-align: center;`.withComponent('p')
+export const CenterMuted = styled(Muted).attrs({ as: 'p' })`text-align: center;`

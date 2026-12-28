@@ -25,4 +25,4 @@ export const TxTable = styled.table`
   & td { padding: 10px; border-bottom: 1px solid ${({ theme }) => theme.rowBorder}; }
   & tbody tr:hover td { background: ${({ theme }) => theme.rowHover}; }`
 
-export const Empty = styled(EmptyState)``.withComponent('p')
+export const Empty = styled(EmptyState).attrs({ as: 'p' })``
