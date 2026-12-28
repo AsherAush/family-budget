@@ -68,7 +68,8 @@ export default function App(){
     const res = await api(path,{method:'POST',body:fd})
     if(res.status==='created') alert('נוספה תנועה: '+res.transaction.category+' '+fmt(res.transaction.amount))
     else if(res.message) alert(res.message)
-    else alert('נוצרו '+res.created+' תנועות, דולגו '+res.skipped)
+    else if(res.created!==undefined) alert('נוצרו '+res.created+' תנועות, דולגו '+res.skipped)
+    else alert('שגיאה: '+(res.detail||JSON.stringify(res)))
     load()
   }
 
@@ -104,7 +105,7 @@ export default function App(){
 
       <section className="panel"><h2>ייבוא אוטומטי</h2>
         <p>דף פירוט בנק / כרטיס אשראי, PDF, CSV או Excel, המערכת מקטלגת לבד:</p>
-        <input type="file" accept=".pdf,.csv,.xlsx,.xls,.txt,application/pdf,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>e.target.files[0]&&upload('/import/bank-csv',e.target.files[0])}/>
+        <input type="file" onChange={e=>e.target.files[0]&&upload('/import/bank-csv',e.target.files[0])}/>
         <p>חשבונית, תמונה או PDF:</p>
         <input type="file" onChange={e=>e.target.files[0]&&upload('/import/invoice',e.target.files[0])}/>
       </section>
