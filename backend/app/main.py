@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import JWTError, jwt
-from passlib.context import CryptContext
+import bcrypt
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String, create_engine
 from sqlalchemy.orm import Session, declarative_base, relationship, sessionmaker
@@ -21,7 +21,6 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {})
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 Base = declarative_base()
-pwd = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2 = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 class User(Base):
@@ -88,14 +87,14 @@ def health(): return {"ok": True}
 def register(body: RegisterIn, s: Session = Depends(db)):
     if s.query(User).filter_by(email=body.email).first():
         raise HTTPException(400, "Email already registered")
-    user = User(email=body.email, password_hash=pwd.hash(body.password))
+    user = User(email=body.email, password_hash=bcrypt.hashpw(body.password.encode(), bcrypt.gensalt()).decode())
     s.add(user); s.commit(); s.refresh(user)
     return {"access_token": make_token(user.id), "token_type": "bearer"}
 
 @app.post("/auth/login")
 def login(form: OAuth2PasswordRequestForm = Depends(), s: Session = Depends(db)):
     user = s.query(User).filter_by(email=form.username).first()
-    if not user or not pwd.verify(form.password, user.password_hash):
+    if not user or not bcrypt.checkpw(form.password.encode(), user.password_hash.encode()):
         raise HTTPException(401, "Wrong email or password")
     return {"access_token": make_token(user.id), "token_type": "bearer"}
 

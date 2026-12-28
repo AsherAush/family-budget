@@ -40,7 +40,7 @@ export default function App(){
           headers:{'Content-Type':'application/x-www-form-urlencoded'},
           body:new URLSearchParams({username:email,password})})
       }
-      const data = await r.json()
+      const data = await r.json().catch(()=>({detail:'שגיאת שרת, נסה שוב'}))
       if(!r.ok) throw new Error(data.detail||'שגיאה')
       localStorage.setItem('token',data.access_token); setToken(data.access_token)
     }catch(e){ setErr(e.message) }
