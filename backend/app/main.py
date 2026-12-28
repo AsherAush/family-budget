@@ -11,7 +11,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String, create_engine
 from sqlalchemy.orm import Session, declarative_base, relationship, sessionmaker
 
-from .categorize import categorize
+from .categorize import STRUCTURE, categorize
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./budget.db")
 SECRET = os.getenv("JWT_SECRET", "dev-only-change-me")
@@ -36,6 +36,7 @@ class Transaction(Base):
     user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     type = Column(String, nullable=False)          # income | expense | saving
     category = Column(String, nullable=False)
+    subcategory = Column(String, default="")
     amount = Column(Float, nullable=False)          # always positive
     note = Column(String, default="")
     date = Column(Date, nullable=False, index=True)
@@ -43,6 +44,12 @@ class Transaction(Base):
     user = relationship("User", back_populates="transactions")
 
 Base.metadata.create_all(engine)
+# tiny migration for existing DBs
+from sqlalchemy import inspect, text as sql_text
+_cols=[c["name"] for c in inspect(engine).get_columns("transactions")]
+if "subcategory" not in _cols:
+    with engine.begin() as _c:
+        _c.execute(sql_text("ALTER TABLE transactions ADD COLUMN subcategory VARCHAR DEFAULT ''"))
 app = FastAPI(title="Family Budget API")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "*").split(","),
                    allow_methods=["*"], allow_headers=["*"])
@@ -72,12 +79,13 @@ class RegisterIn(BaseModel):
 class TxIn(BaseModel):
     type: str
     category: str
+    subcategory: str = ""
     amount: float = Field(gt=0)
     note: str = ""
     date: date
 
 def tx_out(t: Transaction):
-    return {"id": t.id, "type": t.type, "category": t.category, "amount": t.amount,
+    return {"id": t.id, "type": t.type, "category": t.category, "subcategory": t.subcategory or "", "amount": t.amount,
             "note": t.note, "date": t.date.isoformat(), "source": t.source}
 
 @app.get("/health")
@@ -97,6 +105,10 @@ def login(form: OAuth2PasswordRequestForm = Depends(), s: Session = Depends(db))
     if not user or not bcrypt.checkpw(form.password.encode(), user.password_hash.encode()):
         raise HTTPException(401, "Wrong email or password")
     return {"access_token": make_token(user.id), "token_type": "bearer"}
+
+@app.get("/structure")
+def structure():
+    return STRUCTURE
 
 @app.get("/transactions")
 def list_tx(month: str | None = None, user: User = Depends(current_user), s: Session = Depends(db)):
@@ -128,10 +140,15 @@ def summary(month: str, user: User = Depends(current_user), s: Session = Depends
     by_cat = {}
     for t in rows:
         if t.type == "expense": by_cat[t.category] = by_cat.get(t.category, 0) + t.amount
+    by_sub = {}
+    for t in rows:
+        key = (t.category, t.subcategory or "אחר")
+        by_sub[key] = by_sub.get(key, 0) + t.amount
     inc, exp, sav = total("income"), total("expense"), total("saving")
     return {"income": inc, "expense": exp, "saving": sav, "balance": inc - exp - sav,
             "saving_rate": round(sav / inc * 100) if inc else 0,
-            "by_category": sorted(by_cat.items(), key=lambda x: -x[1])}
+            "by_category": sorted(by_cat.items(), key=lambda x: -x[1]),
+            "by_subcategory": [[c, sub, v] for (c, sub), v in sorted(by_sub.items(), key=lambda x: -x[1])]}
 
 DATE_KEYS = ["date", "תאריך", "תאריך ערך"]
 DESC_KEYS = ["description", "תיאור", "פרטים", "שם בית העסק", "תנועה"]
@@ -224,8 +241,8 @@ async def import_bank(file: UploadFile = File(...), user: User = Depends(current
             amount = (credit or 0) - abs(debit or 0) if (debit or credit) else None
         if not d or not amount:
             skipped += 1; continue
-        tx_type, category = categorize(desc, amount)
-        s.add(Transaction(user_id=user.id, type=tx_type, category=category,
+        tx_type, category, subcategory = categorize(desc, amount)
+        s.add(Transaction(user_id=user.id, type=tx_type, category=category, subcategory=subcategory,
                           amount=abs(amount), note=desc.strip(), date=d, source="bank_import"))
         created += 1
     s.commit()
@@ -278,14 +295,14 @@ async def import_invoice(file: UploadFile = File(...), user: User = Depends(curr
         return {"saved_as": dest.name, "status": "wrong_box",
                 "message": "זה דף פירוט בנק, לא חשבונית. העלה אותו לתיבה של הבנק למעלה, שם הוא יתפרק לתנועות."}
     amount = invoice_amount(text)
-    tx_type, category = categorize((file.filename or "") + " " + text, -(amount or 1))
+    tx_type, category, subcategory = categorize((file.filename or "") + " " + text, -(amount or 1))
     if tx_type == "income":
-        tx_type, category = "expense", category if category != "משכורת" else "אחרות / חריגות"
+        tx_type, category, subcategory = "expense", "אחרות / חריגות", "אחר"
     if not amount:
         return {"saved_as": dest.name, "status": "needs_confirmation",
                 "suggested_type": tx_type, "suggested_category": category,
                 "message": "לא הצלחתי לקרוא סכום מהחשבונית. הוסף אותה ידנית למעלה."}
-    t = Transaction(user_id=user.id, type=tx_type, category=category, amount=amount,
+    t = Transaction(user_id=user.id, type=tx_type, category=category, subcategory=subcategory, amount=amount,
                     note=f"חשבונית: {file.filename}", date=invoice_date(text), source="invoice")
     s.add(t); s.commit(); s.refresh(t)
     return {"status": "created", "transaction": tx_out(t)}
