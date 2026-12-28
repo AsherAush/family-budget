@@ -1,10 +1,12 @@
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from app.categorize import categorize
+from app.services.categorize import categorize
 
 def test_supermarket():
-    assert categorize("שופרסל דיל", -320) == ("expense", "סופר, מזון ופארם")
+    assert categorize("שופרסל דיל", -320) == ("expense", "סופר, מזון ופארם", "קניות בסופר")
 def test_salary():
-    assert categorize("משכורת חודשית", 12000)[0] == "income"
+    assert categorize("משכורת חודשית", 12000) == ("income", "הכנסות", "משכורת 1")
 def test_unknown_expense():
-    assert categorize("משהו לא מוכר", -50) == ("expense", "אחרות / חריגות")
+    assert categorize("משהו לא מוכר", -50) == ("expense", "אחרות / חריגות", "אחר")
+def test_fuel_subcategory():
+    assert categorize("דלק פז", -200)[2] == "דלק"

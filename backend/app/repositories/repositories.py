@@ -1,0 +1,36 @@
+"""Data-access layer. All SQLAlchemy queries live here; services and
+routers never query directly (dependency inversion: they depend on these
+small interfaces, easy to fake in tests)."""
+from sqlalchemy.orm import Session
+from ..domain.models import BalanceItem, Transaction, User
+
+class UserRepository:
+    def __init__(self, session: Session): self.session = session
+    def by_email(self, email: str): return self.session.query(User).filter_by(email=email).first()
+    def add(self, user: User) -> User:
+        self.session.add(user); self.session.commit(); self.session.refresh(user); return user
+
+class TransactionRepository:
+    def __init__(self, session: Session): self.session = session
+    def list_for_user(self, user_id: int):
+        return (self.session.query(Transaction).filter_by(user_id=user_id)
+                .order_by(Transaction.date.desc()).all())
+    def add(self, tx: Transaction) -> Transaction:
+        self.session.add(tx); self.session.commit(); self.session.refresh(tx); return tx
+    def add_many(self, txs):
+        self.session.add_all(txs); self.session.commit(); return len(txs)
+    def delete_owned(self, tx_id: int, user_id: int) -> bool:
+        tx = self.session.query(Transaction).filter_by(id=tx_id, user_id=user_id).first()
+        if not tx: return False
+        self.session.delete(tx); self.session.commit(); return True
+
+class BalanceRepository:
+    def __init__(self, session: Session): self.session = session
+    def list_for_user(self, user_id: int):
+        return self.session.query(BalanceItem).filter_by(user_id=user_id).all()
+    def add(self, item: BalanceItem) -> BalanceItem:
+        self.session.add(item); self.session.commit(); self.session.refresh(item); return item
+    def delete_owned(self, item_id: int, user_id: int) -> bool:
+        item = self.session.query(BalanceItem).filter_by(id=item_id, user_id=user_id).first()
+        if not item: return False
+        self.session.delete(item); self.session.commit(); return True

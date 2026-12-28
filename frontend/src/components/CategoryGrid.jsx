@@ -1,0 +1,78 @@
+import { useState } from 'react'
+import { TRANSACTION_TYPES, TYPE_META } from '../domain/constants.js'
+import { fmt } from '../utils/format.js'
+import CategoryCard from './CategoryCard.jsx'
+
+/**
+ * The Excel-style grid: a section per transaction type, a card per
+ * category. Owns only grid interaction state (open row, custom
+ * subcategories); data and persistence come in via props.
+ */
+export default function CategoryGrid({ structure, summary, subTotals, catTotals, onAddTransaction, onError }) {
+  const [openKey, setOpenKey] = useState('')
+  const [customSubs, setCustomSubs] = useState({})
+  const [busy, setBusy] = useState(false)
+
+  const toggleRow = key => setOpenKey(openKey === key ? '' : key)
+
+  const addInline = async (type, category, subcategory, form) => {
+    if (!form.amount) return
+    setBusy(true)
+    try {
+      await onAddTransaction({
+        type, category, subcategory,
+        amount: Number(form.amount), note: form.note, date: form.date,
+      })
+      setOpenKey('')
+    } catch (e) {
+      onError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const addCustomSubcategory = (type, category, name) => {
+    const key = type + '|' + category
+    setCustomSubs({ ...customSubs, [key]: [...(customSubs[key] || []), name] })
+    setOpenKey(key + '|' + name)
+  }
+
+  const subcategoriesFor = (type, category, subs) => {
+    const extra = customSubs[type + '|' + category] || []
+    const all = [...subs, ...extra.filter(s => !subs.includes(s))]
+    // subcategories that appear in data but not in structure
+    Object.keys(subTotals).forEach(k => {
+      const [c, s] = k.split('|')
+      if (c === category && s && !all.includes(s)) all.push(s)
+    })
+    return all
+  }
+
+  let colorIdx = 0
+  return TRANSACTION_TYPES.map(type => (
+    <section key={type} className="type-section">
+      <h2 className="type-title" style={{ '--cat': TYPE_META[type].color }}>
+        {TYPE_META[type].icon} {TYPE_META[type].label}
+        {summary && <span>{fmt(summary[type])}</span>}
+      </h2>
+      <div className="cat-grid">
+        {Object.entries(structure[type] || {}).map(([category, subs]) => (
+          <CategoryCard
+            key={type + category}
+            type={type}
+            category={category}
+            subcategories={subcategoriesFor(type, category, subs)}
+            colorIndex={colorIdx++}
+            total={catTotals[category] || 0}
+            subTotals={subTotals}
+            openKey={openKey}
+            busy={busy}
+            onToggleRow={toggleRow}
+            onAdd={addInline}
+            onAddCustomSubcategory={addCustomSubcategory}
+          />
+        ))}
+      </div>
+    </section>
+  ))
+}

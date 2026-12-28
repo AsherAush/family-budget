@@ -1,0 +1,43 @@
+"""Transactions, structure, monthly summary endpoints."""
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from ..core.database import get_db
+from ..core.security import current_user
+from ..domain.models import Transaction, User
+from ..domain.schemas import TransactionIn, transaction_out
+from ..repositories.repositories import TransactionRepository
+from ..services.categorize import STRUCTURE
+from ..services.reports import monthly_summary
+
+router = APIRouter(tags=["transactions"])
+
+@router.get("/structure")
+def structure():
+    return STRUCTURE
+
+@router.get("/transactions")
+def list_transactions(month: str | None = None, user: User = Depends(current_user),
+                      session: Session = Depends(get_db)):
+    rows = TransactionRepository(session).list_for_user(user.id)
+    if month:
+        rows = [t for t in rows if t.date.isoformat().startswith(month)]
+    return [transaction_out(t) for t in rows]
+
+@router.post("/transactions")
+def create_transaction(body: TransactionIn, user: User = Depends(current_user),
+                       session: Session = Depends(get_db)):
+    tx = TransactionRepository(session).add(Transaction(user_id=user.id, **body.model_dump()))
+    return transaction_out(tx)
+
+@router.delete("/transactions/{tx_id}")
+def delete_transaction(tx_id: int, user: User = Depends(current_user),
+                       session: Session = Depends(get_db)):
+    if not TransactionRepository(session).delete_owned(tx_id, user.id):
+        raise HTTPException(404, "Not found")
+    return {"ok": True}
+
+@router.get("/summary/{month}")
+def summary(month: str, user: User = Depends(current_user), session: Session = Depends(get_db)):
+    rows = [t for t in TransactionRepository(session).list_for_user(user.id)
+            if t.date.isoformat().startswith(month)]
+    return monthly_summary(rows)

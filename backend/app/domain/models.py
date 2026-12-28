@@ -1,0 +1,32 @@
+"""ORM models. Persistence only, no business logic."""
+from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String
+from sqlalchemy.orm import relationship
+from ..core.database import Base
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    email = Column(String, unique=True, index=True, nullable=False)
+    password_hash = Column(String, nullable=False)
+    transactions = relationship("Transaction", back_populates="user")
+
+class Transaction(Base):
+    __tablename__ = "transactions"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    type = Column(String, nullable=False)       # income | expense | saving
+    category = Column(String, nullable=False)
+    subcategory = Column(String, default="")
+    amount = Column(Float, nullable=False)       # always positive
+    note = Column(String, default="")
+    date = Column(Date, nullable=False, index=True)
+    source = Column(String, default="manual")    # manual | bank_import | invoice
+    user = relationship("User", back_populates="transactions")
+
+class BalanceItem(Base):
+    __tablename__ = "balance_items"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    kind = Column(String, nullable=False)        # asset | liability
+    name = Column(String, nullable=False)
+    amount = Column(Float, nullable=False)
