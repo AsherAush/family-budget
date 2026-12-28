@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 import Icon from '../icons/Icon.jsx'
 
-const Wrap = styled.div`position: relative; min-width: 0;`
+const Wrap = styled.div`position: relative; min-width: 0; z-index: ${({$open})=>$open ? 200 : 'auto'};`
 const Trigger = styled.button`
   .icon { margin: 0 !important; }
   width: 100%; display: flex; align-items: center; gap: 8px; text-align: start;
@@ -23,7 +23,7 @@ const Chevron = styled.span`display: inline-flex; color: ${({theme})=>theme.mute
 const pop = keyframes`from { opacity: 0; transform: translateY(-4px) scale(.99); }
   to { opacity: 1; transform: none; }`
 const List = styled.ul`
-  position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 60;
+  position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 300;
   list-style: none; padding: 6px; margin: 0; max-height: 280px; overflow-y: auto;
   background: ${({theme})=>theme.panel}; border: 1px solid ${({theme})=>theme.border};
   border-radius: 14px; animation: ${pop} .16s ease both; transform-origin: top center;
@@ -79,7 +79,7 @@ export default function Select({ value, onChange, options, placeholder = 'בחר
   }
 
   return (
-    <Wrap ref={wrapRef}>
+    <Wrap ref={wrapRef} $open={open}>
       <Trigger type="button" id={id} disabled={disabled} $open={open}
         aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}
         onClick={() => !disabled && setOpen(o => !o)} onKeyDown={onKeyDown}>
