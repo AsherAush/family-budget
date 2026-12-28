@@ -1,43 +1,33 @@
-import BudgetsOverview from './BudgetsOverview.jsx'
-import CategoryGrid from './CategoryGrid.jsx'
-import DangerZone from './DangerZone.jsx'
-import DonutChart from './DonutChart.jsx'
-import InsightsPanel from './InsightsPanel.jsx'
-import KpiRow from './KpiRow.jsx'
-import MonthlySideNav from './MonthlySideNav.jsx'
-import MonthlySummaryTable from './MonthlySummaryTable.jsx'
-import RecurringPanel from './RecurringPanel.jsx'
-import TransactionsTable from './TransactionsTable.jsx'
-import UploadPanel from './UploadPanel.jsx'
+import CategoryGrid from '../components/CategoryGrid.jsx'
+import DonutChart from '../components/DonutChart.jsx'
+import KpiRow from '../components/KpiRow.jsx'
+import MonthlySideNav from '../components/MonthlySideNav.jsx'
+import MonthlySummaryTable from '../components/MonthlySummaryTable.jsx'
+import TransactionsTable from '../components/TransactionsTable.jsx'
+import UploadPanel from '../components/UploadPanel.jsx'
 
-function Skeleton() {
+export function PageSkeleton({ label = 'טוען…' }) {
   return (
     <div className="skeleton-wrap" aria-label="טוען">
       <div className="kpis">{[1, 2, 3, 4, 5].map(i => <div key={i} className="skeleton kpi-skel" />)}</div>
       <div className="skeleton panel-skel" />
       <div className="cat-grid">{[1, 2, 3].map(i => <div key={i} className="skeleton card-skel" />)}</div>
-      <p className="muted center">טוען את החודש שלך… ✨</p>
+      <p className="muted center">{label} ✨</p>
     </div>
   )
 }
 
-/**
- * Composition of the monthly tab; all data arrives via props.
- * Order matches the side nav: summary, insights, categories,
- * recurring/budgets, uploads, transactions, settings.
- */
-export default function MonthlyView({
-  summary, structure, subTotals, catTotals, transactions, month, loading,
-  insights, budgets, recurring,
+/** Monthly page: KPIs, donut + summary, category grid, uploads, transactions. */
+export default function MonthlyPage({
+  summary, structure, subTotals, catTotals, transactions, loading, budgets,
   onAddTransaction, onDeleteTransaction, onUpdateTransaction, onUpload, onError,
-  onDeleteImported, onDeleteAll, onSetBudget, onDeleteBudget,
-  onAddRecurring, onDeleteRecurring, onGenerateRecurring, onExport, notify,
+  onSetBudget, onDeleteBudget, onExport, notify,
 }) {
   return (
     <div className="monthly-layout">
       <MonthlySideNav structure={structure} catTotals={catTotals} />
       <div className="monthly-content">
-        {loading && !summary ? <Skeleton /> : (
+        {loading && !summary ? <PageSkeleton label="טוען את החודש שלך…" /> : (
           <>
             <div id="sec-summary" className="summary-block">
               <KpiRow summary={summary} />
@@ -52,12 +42,10 @@ export default function MonthlyView({
                   <div className="panel reveal">
                     <h2>סיכום הוצאות חודשי</h2>
                     <MonthlySummaryTable summary={summary} />
-                    <BudgetsOverview budgets={budgets} />
                   </div>
                 </section>
               )}
             </div>
-            <InsightsPanel id="sec-insights" insights={insights} summary={summary} />
             <CategoryGrid
               structure={structure}
               summary={summary}
@@ -67,17 +55,6 @@ export default function MonthlyView({
               onAddTransaction={onAddTransaction}
               onSetBudget={onSetBudget}
               onDeleteBudget={onDeleteBudget}
-              notify={notify}
-              onError={onError}
-            />
-            <RecurringPanel
-              id="sec-recurring"
-              recurring={recurring}
-              structure={structure}
-              month={month}
-              onAdd={onAddRecurring}
-              onDelete={onDeleteRecurring}
-              onGenerate={onGenerateRecurring}
               notify={notify}
               onError={onError}
             />
@@ -92,7 +69,6 @@ export default function MonthlyView({
               notify={notify}
               onError={onError}
             />
-            <DangerZone id="sec-settings" onDeleteImported={onDeleteImported} onDeleteAll={onDeleteAll} onError={onError} notify={notify} />
           </>
         )}
       </div>

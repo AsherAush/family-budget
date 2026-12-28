@@ -39,11 +39,19 @@ export const CAT_ICONS = {
 export const PALETTE = ['#818cf8', '#f472b6', '#fbbf24', '#34d399', '#38bdf8', '#fb7185',
   '#a78bfa', '#4ade80', '#f97316', '#22d3ee', '#e879f9', '#94a3b8']
 
-export const TABS = [
-  ['monthly', '📅 חודשי'],
-  ['annual', '📊 סיכום שנתי'],
-  ['balance', '⚖️ המאזן שלי'],
+/** App pages: [key, icon, label]. Hash deep-link is #<key>. */
+export const PAGES = [
+  ['home', '🏠', 'בית'],
+  ['monthly', '📅', 'חודשי'],
+  ['insights', '✨', 'תובנות'],
+  ['planning', '🔁', 'קבועות ותקציבים'],
+  ['annual', '📊', 'שנתי'],
+  ['balance', '⚖️', 'מאזן'],
+  ['settings', '⚙️', 'הגדרות'],
 ]
+export const PAGE_KEYS = PAGES.map(([key]) => key)
+/** Pages where the month picker is relevant. */
+export const MONTH_PAGES = new Set(['home', 'monthly', 'insights', 'planning'])
 
 export const BALANCE_SECTIONS = [
   {
