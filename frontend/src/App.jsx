@@ -100,8 +100,8 @@ export default function App(){
       </section>
 
       <section className="panel"><h2>ייבוא אוטומטי</h2>
-        <p>דף פירוט בנק / כרטיס אשראי ב־CSV, המערכת מקטלגת לבד:</p>
-        <input type="file" accept=".csv" onChange={e=>e.target.files[0]&&upload('/import/bank-csv',e.target.files[0])}/>
+        <p>דף פירוט בנק / כרטיס אשראי, CSV או Excel, המערכת מקטלגת לבד:</p>
+        <input type="file" accept=".csv,.xlsx,.xls,.txt,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>e.target.files[0]&&upload('/import/bank-csv',e.target.files[0])}/>
         <p>חשבונית, תמונה או PDF:</p>
         <input type="file" onChange={e=>e.target.files[0]&&upload('/import/invoice',e.target.files[0])}/>
       </section>

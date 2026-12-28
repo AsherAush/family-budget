@@ -151,17 +151,32 @@ def parse_amount(v):
     except ValueError: return None
 
 def parse_date(v):
+    if isinstance(v, datetime): return v.date()
+    if isinstance(v, date): return v
     for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d.%m.%Y", "%d-%m-%Y"):
         try: return datetime.strptime(str(v).strip(), fmt).date()
         except ValueError: pass
     return None
 
+def rows_from_upload(filename: str, data: bytes):
+    if filename.lower().endswith((".xlsx", ".xlsm")):
+        from openpyxl import load_workbook
+        ws = load_workbook(io.BytesIO(data), read_only=True, data_only=True).active
+        all_rows = [[("" if c is None else c) for c in row] for row in ws.iter_rows(values_only=True)]
+        header_at = 0
+        for i, row in enumerate(all_rows[:15]):
+            joined = " ".join(str(c) for c in row)
+            if "תאריך" in joined or "date" in joined.lower():
+                header_at = i; break
+        headers = [str(c).strip() for c in all_rows[header_at]]
+        return [dict(zip(headers, row)) for row in all_rows[header_at+1:]]
+    raw = data.decode("utf-8-sig", errors="replace")
+    return list(csv.DictReader(io.StringIO(raw)))
+
 @app.post("/import/bank-csv")
 async def import_bank(file: UploadFile = File(...), user: User = Depends(current_user), s: Session = Depends(db)):
-    raw = (await file.read()).decode("utf-8-sig", errors="replace")
-    reader = csv.DictReader(io.StringIO(raw))
     created, skipped = 0, 0
-    for row in reader:
+    for row in rows_from_upload(file.filename or "", await file.read()):
         d = parse_date(pick(row, DATE_KEYS) or "")
         desc = pick(row, DESC_KEYS) or ""
         amount = parse_amount(pick(row, AMOUNT_KEYS))
