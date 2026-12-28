@@ -46,3 +46,15 @@ class RecurringIn(BaseModel):
     amount: float = Field(gt=0)
     note: str = ""
     day_of_month: int = Field(default=1, ge=1, le=28)
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+class ForgotPasswordIn(BaseModel):
+    email: str
+
+class ResetPasswordIn(BaseModel):
+    token: str
+    new_password: str = Field(min_length=8)

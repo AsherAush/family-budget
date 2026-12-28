@@ -8,6 +8,14 @@ export function createServices(client) {
   const authService = {
     register: (email, password) =>
       client.publicRequest('/auth/register', jsonPost({ email, password })),
+    changePassword: (currentPassword, newPassword) =>
+      client.request('/auth/change-password',
+        jsonPost({ current_password: currentPassword, new_password: newPassword })),
+    forgotPassword: email =>
+      client.publicRequest('/auth/forgot-password', jsonPost({ email })),
+    resetPassword: (token, newPassword) =>
+      client.publicRequest('/auth/reset-password',
+        jsonPost({ token, new_password: newPassword })),
     login: (email, password) =>
       client.publicRequest('/auth/login', {
         method: 'POST',

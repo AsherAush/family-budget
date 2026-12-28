@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import DangerZone from '../components/DangerZone.jsx'
+import ChangePasswordCard from '../components/auth/ChangePasswordCard.jsx'
 import { THEMES } from '../hooks/useTheme.js'
 import Icon from '../components/icons/Icon.jsx'
 import { Button } from '../components/ui/Button.jsx'
@@ -15,7 +16,7 @@ const SWATCHES = {
 }
 
 /** Settings page: theme, export, data danger zone, about, shortcuts. */
-export default function SettingsPage({ theme, onThemeChange, onExport, onDeleteImported, onDeleteAll, onError, notify }) {
+export default function SettingsPage({ theme, onThemeChange, onExport, onDeleteImported, onDeleteAll, onChangePassword, onError, notify }) {
   const [exporting, setExporting] = useState(false)
   const exportCsv = async () => {
     setExporting(true)
@@ -65,6 +66,8 @@ export default function SettingsPage({ theme, onThemeChange, onExport, onDeleteI
           <li><Kbd><Icon name="chevron-left" size={14} /></Kbd> <Kbd><Icon name="chevron-right" size={14} /></Kbd> מעבר בין חודשים בכותרת</li>
         </ShortcutList>
       </Panel>
+
+      <ChangePasswordCard onChangePassword={onChangePassword} notify={notify} />
 
       <DangerZone onDeleteImported={onDeleteImported} onDeleteAll={onDeleteAll} onError={onError} notify={notify} />
 

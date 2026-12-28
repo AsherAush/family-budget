@@ -98,6 +98,7 @@ export default function PageRouter({
           onExport={() => services.exportService.downloadCsv()}
           onDeleteImported={handleDeleteImported}
           onDeleteAll={handleDeleteAll}
+          onChangePassword={services.authService.changePassword}
           onError={onError}
           notify={notify}
         />

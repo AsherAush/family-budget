@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import styled, { keyframes } from 'styled-components'
 import Icon from '../icons/Icon.jsx'
 
-const Wrap = styled.div`position: relative; min-width: 0; z-index: ${({$open})=>$open ? 200 : 'auto'};`
+const Wrap = styled.div`position: relative; min-width: 0;`
 const Trigger = styled.button`
   .icon { margin: 0 !important; }
   width: 100%; display: flex; align-items: center; gap: 8px; text-align: start;
@@ -22,11 +23,16 @@ const Chevron = styled.span`display: inline-flex; color: ${({theme})=>theme.mute
   .icon { margin: 0 !important; }`
 const pop = keyframes`from { opacity: 0; transform: translateY(-4px) scale(.99); }
   to { opacity: 1; transform: none; }`
+const popUp = keyframes`from { opacity: 0; transform: translateY(4px) scale(.99); }
+  to { opacity: 1; transform: none; }`
+/* Rendered in a portal on document.body (position:fixed) so cards and
+   reveal animations can never clip or cover the list. */
 const List = styled.ul`
-  position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 300;
+  position: fixed; z-index: 1000;
   list-style: none; padding: 6px; margin: 0; max-height: 280px; overflow-y: auto;
   background: ${({theme})=>theme.panel}; border: 1px solid ${({theme})=>theme.border};
-  border-radius: 14px; animation: ${pop} .16s ease both; transform-origin: top center;
+  border-radius: 14px; animation: ${({$flip})=>$flip ? popUp : pop} .16s ease both;
+  transform-origin: ${({$flip})=>$flip ? 'bottom' : 'top'} center;
   box-shadow: 0 12px 32px ${({theme})=>theme.shadow}, 0 2px 8px ${({theme})=>theme.shadow};
 `
 const Item = styled.li`
@@ -51,17 +57,55 @@ export default function Select({ value, onChange, options, placeholder = 'בחר
                                  ariaLabel, disabled, id }) {
   const [open, setOpen] = useState(false)
   const [highlight, setHighlight] = useState(0)
+  const [pos, setPos] = useState(null)
   const wrapRef = useRef(null)
+  const listRef = useRef(null)
   const selectedIndex = options.findIndex(o => String(o.value) === String(value))
   const selected = options[selectedIndex]
+
+  // Position the portal list from the trigger rect; flip up near the
+  // viewport bottom; keep it glued on scroll (any scroller) and resize.
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return }
+    const update = () => {
+      const rect = wrapRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const listHeight = Math.min(280, options.length * 42 + 14)
+      const below = window.innerHeight - rect.bottom
+      const flip = below < listHeight + 12 && rect.top > below
+      setPos({
+        flip,
+        left: rect.left,
+        width: rect.width,
+        top: flip ? Math.max(8, rect.top - listHeight - 6) : rect.bottom + 6,
+        maxHeight: Math.max(140, (flip ? rect.top : below) - 14),
+      })
+    }
+    update()
+    window.addEventListener('scroll', update, true)
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update, true)
+      window.removeEventListener('resize', update)
+    }
+  }, [open, options.length])
 
   useEffect(() => {
     if (!open) return
     setHighlight(selectedIndex >= 0 ? selectedIndex : 0)
-    const onDoc = e => { if (!wrapRef.current?.contains(e.target)) setOpen(false) }
+    const onDoc = e => {
+      if (!wrapRef.current?.contains(e.target) && !listRef.current?.contains(e.target)) {
+        setOpen(false)
+      }
+    }
     document.addEventListener('mousedown', onDoc)
     return () => document.removeEventListener('mousedown', onDoc)
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the highlighted option visible while arrowing.
+  useEffect(() => {
+    listRef.current?.children[highlight]?.scrollIntoView({ block: 'nearest' })
+  }, [highlight, open])
 
   const choose = i => { const o = options[i]; if (o) { onChange(o.value); setOpen(false) } }
   const onKeyDown = e => {
@@ -79,7 +123,7 @@ export default function Select({ value, onChange, options, placeholder = 'בחר
   }
 
   return (
-    <Wrap ref={wrapRef} $open={open}>
+    <Wrap ref={wrapRef}>
       <Trigger type="button" id={id} disabled={disabled} $open={open}
         aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}
         onClick={() => !disabled && setOpen(o => !o)} onKeyDown={onKeyDown}>
@@ -88,8 +132,9 @@ export default function Select({ value, onChange, options, placeholder = 'בחר
         <Label $placeholder={!selected}>{selected ? selected.label : placeholder}</Label>
         <Chevron $open={open}><Icon name="chevron-down" size={17} /></Chevron>
       </Trigger>
-      {open && (
-        <List role="listbox" aria-label={ariaLabel}>
+      {open && pos && createPortal(
+        <List ref={listRef} role="listbox" aria-label={ariaLabel} $flip={pos.flip}
+          style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}>
           {options.map((o, i) => (
             <Item key={String(o.value)} role="option" aria-selected={i === selectedIndex}
               $selected={i === selectedIndex} $highlighted={i === highlight}
@@ -102,8 +147,7 @@ export default function Select({ value, onChange, options, placeholder = 'בחר
             </Item>
           ))}
           {options.length === 0 && <Item $highlighted={false}><ItemLabel>אין אפשרויות</ItemLabel></Item>}
-        </List>
-      )}
+        </List>, document.body)}
     </Wrap>
   )
 }

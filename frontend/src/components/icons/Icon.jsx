@@ -53,6 +53,8 @@ import MinusIcon from './MinusIcon.jsx'
 import ArrowUpIcon from './ArrowUpIcon.jsx'
 import ArrowDownIcon from './ArrowDownIcon.jsx'
 import EyeIcon from './EyeIcon.jsx'
+import EyeOffIcon from './EyeOffIcon.jsx'
+import LockIcon from './LockIcon.jsx'
 import DatabaseIcon from './DatabaseIcon.jsx'
 import HeartIcon from './HeartIcon.jsx'
 
@@ -113,6 +115,8 @@ export const ICONS = {
   'arrow-up': ArrowUpIcon,
   'arrow-down': ArrowDownIcon,
   'eye': EyeIcon,
+  'eye-off': EyeOffIcon,
+  'lock': LockIcon,
   'database': DatabaseIcon,
   'heart': HeartIcon,
 }

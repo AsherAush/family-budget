@@ -4,6 +4,7 @@ import { createServices } from './api/services.js'
 import Footer from './components/Footer.jsx'
 import Header from './components/Header.jsx'
 import LoginScreen from './components/LoginScreen.jsx'
+import ResetPasswordScreen from './components/auth/ResetPasswordScreen.jsx'
 import PageRouter from './components/PageRouter.jsx'
 import Toasts from './components/Toasts.jsx'
 import { useAnnual } from './hooks/useAnnual.js'
@@ -27,6 +28,9 @@ import { Main } from './components/ui/layout.js'
  */
 export default function App() {
   const [err, setErr] = useState('')
+  const [authNotice, setAuthNotice] = useState('')
+  const [resetToken, setResetToken] = useState(
+    () => new URLSearchParams(window.location.search).get('reset_token') || '')
   const { page, navigate } = usePageNavigation()
   const [month, setMonth] = useState(thisMonth())
   const onError = useCallback(message => setErr(message), [])
@@ -45,12 +49,39 @@ export default function App() {
   const balanceData = useBalance(services, token, page === 'balance', onError)
   const actions = useBudgetActions({ services, monthData, extras, reloadAnnual, balanceData })
 
+  const closeReset = () => {
+    setResetToken('')
+    const url = new URL(window.location.href)
+    url.searchParams.delete('reset_token')
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+  }
+
+  if (resetToken) {
+    return (
+      <AppThemeProvider themeKey={theme}>
+        <ResetPasswordScreen
+          token={resetToken}
+          onResetPassword={services.authService.resetPassword}
+          onDone={() => {
+            closeReset(); clearSession(); setErr('')
+            setAuthNotice('הסיסמה אופסה בהצלחה. אפשר להיכנס עם הסיסמה החדשה.')
+            notify('הסיסמה אופסה בהצלחה')
+          }}
+          onBack={closeReset}
+        />
+        <Toasts toasts={toasts} onDismiss={dismiss} />
+      </AppThemeProvider>
+    )
+  }
+
   if (!token) {
     return (
       <AppThemeProvider themeKey={theme}><LoginScreen
         error={err}
+        notice={authNotice}
         onAuthenticate={(mode, email, password) =>
           authenticate(services.authService, mode, email, password)}
+        onForgotPassword={services.authService.forgotPassword}
       /></AppThemeProvider>
     )
   }

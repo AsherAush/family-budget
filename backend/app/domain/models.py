@@ -1,5 +1,5 @@
 """ORM models. Persistence only, no business logic."""
-from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String
+from sqlalchemy import Column, Date, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from ..core.database import Base
 
@@ -8,6 +8,8 @@ class User(Base):
     id = Column(Integer, primary_key=True)
     email = Column(String, unique=True, index=True, nullable=False)
     password_hash = Column(String, nullable=False)
+    reset_token_hash = Column(String, nullable=True)
+    reset_expires_at = Column(DateTime, nullable=True)
     transactions = relationship("Transaction", back_populates="user")
 
 class Transaction(Base):
