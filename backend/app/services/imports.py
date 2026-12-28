@@ -24,6 +24,8 @@ class BankImportService:
                 amount = (credit or 0) - abs(debit or 0) if (debit or credit) else None
             if not d or not amount:
                 skipped += 1; continue
+            if self.tx_repo.exists(user_id, d, abs(amount), desc.strip()):
+                skipped += 1; continue
             tx_type, category, subcategory = categorize(desc, amount)
             txs.append(Transaction(user_id=user_id, type=tx_type, category=category,
                                    subcategory=subcategory, amount=abs(amount),

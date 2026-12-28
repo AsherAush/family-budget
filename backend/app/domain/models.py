@@ -30,3 +30,26 @@ class BalanceItem(Base):
     kind = Column(String, nullable=False)        # asset | liability
     name = Column(String, nullable=False)
     amount = Column(Float, nullable=False)
+
+
+class Budget(Base):
+    """Monthly spending limit per category (optionally subcategory)."""
+    __tablename__ = "budgets"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    category = Column(String, nullable=False)
+    subcategory = Column(String, default="")
+    monthly_limit = Column(Float, nullable=False)
+
+class RecurringRule(Base):
+    """Fixed monthly income/expense generated on a day of month."""
+    __tablename__ = "recurring_rules"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    type = Column(String, nullable=False)
+    category = Column(String, nullable=False)
+    subcategory = Column(String, default="")
+    amount = Column(Float, nullable=False)
+    note = Column(String, default="")
+    day_of_month = Column(Integer, default=1)
+    active = Column(Integer, default=1)

@@ -17,7 +17,7 @@ export default function MonthlySideNav({ structure, catTotals }) {
   const firstActive = useRef(true)
 
   const entries = useMemo(() => {
-    const list = [{ id: 'sec-summary', icon: '📊', label: 'סיכום' }]
+    const list = [{ id: 'sec-summary', icon: '📊', label: 'סיכום' }, { id: 'sec-insights', icon: '✨', label: 'תובנות' }]
     let colorIdx = 0
     TRANSACTION_TYPES.forEach(type => {
       list.push({ group: TYPE_META[type].icon + ' ' + TYPE_META[type].label })
@@ -32,6 +32,7 @@ export default function MonthlySideNav({ structure, catTotals }) {
       })
     })
     list.push(
+      { id: 'sec-recurring', icon: '🔁', label: 'קבועות ותקציבים' },
       { id: 'sec-uploads', icon: '📤', label: 'העלאות' },
       { id: 'sec-transactions', icon: '🧾', label: 'תנועות' },
       { id: 'sec-settings', icon: '⚙️', label: 'הגדרות' },

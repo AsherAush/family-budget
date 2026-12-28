@@ -6,15 +6,18 @@ export function useMonthData(services, token, month, onError) {
   const [txs, setTxs] = useState([])
   const [summary, setSummary] = useState(null)
   const [structure, setStructure] = useState(FALLBACK_STRUCTURE)
+  const [loading, setLoading] = useState(true)
 
   const reload = useCallback(async () => {
     if (!token) return
+    setLoading(true)
     const [transactions, monthSummary] = await Promise.all([
       services.transactionService.list(month),
       services.transactionService.summary(month),
     ])
     setTxs(transactions)
     setSummary(monthSummary)
+    setLoading(false)
   }, [services, token, month])
 
   useEffect(() => { reload().catch(e => onError(e.message)) }, [reload, onError])
@@ -36,6 +39,11 @@ export function useMonthData(services, token, month, onError) {
     await reload()
   }, [services, reload])
 
+  const updateTransaction = useCallback(async (id, patch) => {
+    await services.transactionService.update(id, patch)
+    await reload()
+  }, [services, reload])
+
   const subTotals = useMemo(() => {
     const map = {}
     ;(summary?.by_subcategory || []).forEach(([cat, sub, amt]) => { map[cat + '|' + (sub || '')] = amt })
@@ -50,5 +58,5 @@ export function useMonthData(services, token, month, onError) {
     return map
   }, [summary, txs])
 
-  return { txs, summary, structure, subTotals, catTotals, reload, addTransaction, deleteTransaction }
+  return { txs, summary, structure, subTotals, catTotals, loading, reload, addTransaction, deleteTransaction, updateTransaction }
 }

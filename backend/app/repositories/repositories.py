@@ -2,7 +2,7 @@
 routers never query directly (dependency inversion: they depend on these
 small interfaces, easy to fake in tests)."""
 from sqlalchemy.orm import Session
-from ..domain.models import BalanceItem, Transaction, User
+from ..domain.models import BalanceItem, Budget, RecurringRule, Transaction, User
 
 class UserRepository:
     def __init__(self, session: Session): self.session = session
@@ -19,6 +19,15 @@ class TransactionRepository:
         self.session.add(tx); self.session.commit(); self.session.refresh(tx); return tx
     def add_many(self, txs):
         self.session.add_all(txs); self.session.commit(); return len(txs)
+    def update_owned(self, tx_id, user_id, fields):
+        tx = self.session.query(Transaction).filter_by(id=tx_id, user_id=user_id).first()
+        if not tx: return None
+        for k, v in fields.items(): setattr(tx, k, v)
+        self.session.commit(); self.session.refresh(tx); return tx
+    def exists(self, user_id, tx_date, amount, note):
+        return (self.session.query(Transaction)
+                .filter_by(user_id=user_id, date=tx_date, amount=amount, note=note)
+                .first() is not None)
     def delete_by_source(self, user_id: int, source: str) -> int:
         rows = self.session.query(Transaction).filter_by(user_id=user_id, source=source).all()
         for r in rows: self.session.delete(r)
@@ -46,3 +55,33 @@ class BalanceRepository:
         item = self.session.query(BalanceItem).filter_by(id=item_id, user_id=user_id).first()
         if not item: return False
         self.session.delete(item); self.session.commit(); return True
+
+
+class BudgetRepository:
+    def __init__(self, session: Session): self.session = session
+    def list_for_user(self, user_id: int):
+        return self.session.query(Budget).filter_by(user_id=user_id).all()
+    def upsert(self, user_id, category, subcategory, monthly_limit):
+        row = (self.session.query(Budget)
+               .filter_by(user_id=user_id, category=category, subcategory=subcategory).first())
+        if row: row.monthly_limit = monthly_limit
+        else:
+            row = Budget(user_id=user_id, category=category, subcategory=subcategory,
+                         monthly_limit=monthly_limit)
+            self.session.add(row)
+        self.session.commit(); self.session.refresh(row); return row
+    def delete_owned(self, budget_id, user_id):
+        row = self.session.query(Budget).filter_by(id=budget_id, user_id=user_id).first()
+        if not row: return False
+        self.session.delete(row); self.session.commit(); return True
+
+class RecurringRepository:
+    def __init__(self, session: Session): self.session = session
+    def list_for_user(self, user_id: int):
+        return self.session.query(RecurringRule).filter_by(user_id=user_id).all()
+    def add(self, rule):
+        self.session.add(rule); self.session.commit(); self.session.refresh(rule); return rule
+    def delete_owned(self, rule_id, user_id):
+        row = self.session.query(RecurringRule).filter_by(id=rule_id, user_id=user_id).first()
+        if not row: return False
+        self.session.delete(row); self.session.commit(); return True

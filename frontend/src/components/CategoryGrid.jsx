@@ -8,7 +8,7 @@ import CategoryCard from './CategoryCard.jsx'
  * category. Owns only grid interaction state (open row, custom
  * subcategories); data and persistence come in via props.
  */
-export default function CategoryGrid({ structure, summary, subTotals, catTotals, onAddTransaction, onError }) {
+export default function CategoryGrid({ structure, summary, subTotals, catTotals, budgets, onAddTransaction, onSetBudget, onDeleteBudget, notify, onError }) {
   const [openKey, setOpenKey] = useState('')
   const [customSubs, setCustomSubs] = useState({})
   const [busy, setBusy] = useState(false)
@@ -71,6 +71,11 @@ export default function CategoryGrid({ structure, summary, subTotals, catTotals,
             onToggleRow={toggleRow}
             onAdd={addInline}
             onAddCustomSubcategory={addCustomSubcategory}
+            budget={(budgets || []).find(b => b.category === category && !b.subcategory)}
+            onSetBudget={onSetBudget}
+            onDeleteBudget={onDeleteBudget}
+            notify={notify}
+            onError={onError}
           />
         ))}
       </div>

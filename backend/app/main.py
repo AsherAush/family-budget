@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .core.config import settings
 from .core.database import init_db
-from .routers import auth, balance, imports, transactions
+from .routers import auth, balance, imports, planning, transactions
 
 init_db()
 app = FastAPI(title="Family Budget API")
@@ -14,5 +14,5 @@ app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
 def health():
     return {"ok": True}
 
-for router in (auth.router, transactions.router, imports.router, balance.router):
+for router in (auth.router, transactions.router, imports.router, balance.router, planning.router):
     app.include_router(router)

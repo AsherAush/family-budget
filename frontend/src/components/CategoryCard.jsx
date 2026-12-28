@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CAT_ICONS, PALETTE } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
+import BudgetBar from './BudgetBar.jsx'
 import SubcategoryRow from './SubcategoryRow.jsx'
 
 /**
@@ -11,6 +12,7 @@ import SubcategoryRow from './SubcategoryRow.jsx'
 export default function CategoryCard({
   id, type, category, subcategories, colorIndex, total, subTotals,
   openKey, busy, onToggleRow, onAdd, onAddCustomSubcategory,
+  budget, onSetBudget, onDeleteBudget, notify, onError,
 }) {
   const [newSub, setNewSub] = useState('')
   const color = PALETTE[colorIndex % PALETTE.length]
@@ -23,12 +25,16 @@ export default function CategoryCard({
   }
 
   return (
-    <section id={id} className="cat-card" style={{ '--cat': color }}>
+    <section id={id} className="cat-card reveal" style={{ '--cat': color }}>
       <header>
         <span className="cat-icon">{CAT_ICONS[category] || '📌'}</span>
         <h3>{category}</h3>
         <strong className={total ? '' : 'muted'}>{fmt(total)}</strong>
       </header>
+      {type === 'expense' && (
+        <BudgetBar budget={budget} category={category} onSetBudget={onSetBudget}
+                   onDeleteBudget={onDeleteBudget} notify={notify} onError={onError} />
+      )}
       <table>
         <tbody>
           {subcategories.map(sub => {

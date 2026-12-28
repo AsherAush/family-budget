@@ -36,7 +36,21 @@ export function createApiClient({ token = '', onUnauthorized } = {}) {
     return data
   }
 
-  return { request, publicRequest }
+  async function download(path, filename) {
+    const response = await fetch(API_BASE + path, {
+      headers: { Authorization: 'Bearer ' + token },
+    })
+    if (response.status === 401) onUnauthorized?.()
+    if (!response.ok) throw await parseError(response, 'שגיאה בייצוא')
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url; a.download = filename
+    document.body.appendChild(a); a.click(); a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  return { request, publicRequest, download }
 }
 
 const jsonPost = body => ({
@@ -44,5 +58,10 @@ const jsonPost = body => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 })
+const jsonPatch = body => ({
+  method: 'PATCH',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
 
-export { jsonPost }
+export { jsonPost, jsonPatch }

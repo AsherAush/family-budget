@@ -14,7 +14,7 @@ function describeResult(res) {
 }
 
 /** File picking + status message; the actual upload is injected. */
-export default function UploadPanel({ id, onUpload }) {
+export default function UploadPanel({ id, onUpload, notify }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState('')
 
@@ -22,7 +22,9 @@ export default function UploadPanel({ id, onUpload }) {
     setBusy(key)
     setMessage('מעלה ומעבד את ' + file.name + ' …')
     try {
-      setMessage(describeResult(await onUpload(key, file)))
+      const text = describeResult(await onUpload(key, file))
+      setMessage(text)
+      notify?.(text.replace(/^[✅ℹ️❌]\s*/, ''), text.startsWith('❌') ? 'error' : 'success')
     } catch (e) {
       setMessage('❌ ' + e.message)
     } finally {

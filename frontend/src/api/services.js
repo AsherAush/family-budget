@@ -1,4 +1,4 @@
-import { jsonPost } from './client.js'
+import { jsonPatch, jsonPost } from './client.js'
 
 /**
  * Service layer: one small service per backend resource.
@@ -20,6 +20,7 @@ export function createServices(client) {
     list: month => client.request('/transactions?month=' + month),
     create: transaction => client.request('/transactions', jsonPost(transaction)),
     remove: id => client.request('/transactions/' + id, { method: 'DELETE' }),
+    update: (id, patch) => client.request('/transactions/' + id, jsonPatch(patch)),
     summary: month => client.request('/summary/' + month),
   }
 
@@ -52,5 +53,26 @@ export function createServices(client) {
     deleteAll: () => client.request('/data/all', { method: 'DELETE' }),
   }
 
-  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService }
+  const budgetService = {
+    list: month => client.request('/budgets?month=' + month),
+    create: budget => client.request('/budgets', jsonPost(budget)),
+    remove: id => client.request('/budgets/' + id, { method: 'DELETE' }),
+  }
+
+  const recurringService = {
+    list: () => client.request('/recurring'),
+    create: item => client.request('/recurring', jsonPost(item)),
+    remove: id => client.request('/recurring/' + id, { method: 'DELETE' }),
+    generate: month => client.request('/recurring/generate/' + month, { method: 'POST' }),
+  }
+
+  const insightsService = {
+    get: month => client.request('/insights/' + month),
+  }
+
+  const exportService = {
+    downloadCsv: () => client.download('/export.csv', 'family-budget.csv'),
+  }
+
+  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, exportService }
 }

@@ -7,10 +7,13 @@ import Footer from './components/Footer.jsx'
 import Header from './components/Header.jsx'
 import LoginScreen from './components/LoginScreen.jsx'
 import MonthlyView from './components/MonthlyView.jsx'
+import Toasts from './components/Toasts.jsx'
 import { useAnnual } from './hooks/useAnnual.js'
 import { useAuth } from './hooks/useAuth.js'
 import { useBalance } from './hooks/useBalance.js'
 import { useMonthData } from './hooks/useMonthData.js'
+import { useMonthlyExtras } from './hooks/useMonthlyExtras.js'
+import { useToasts } from './hooks/useToasts.js'
 import { useTheme } from './hooks/useTheme.js'
 import { thisMonth } from './utils/format.js'
 
@@ -24,6 +27,7 @@ export default function App() {
   const [month, setMonth] = useState(thisMonth())
   const onError = useCallback(message => setErr(message), [])
   const { theme, setTheme } = useTheme()
+  const { toasts, notify, dismiss } = useToasts()
 
   const { token, authenticate, logout, clearSession } = useAuth({ onError })
   const services = useMemo(
@@ -32,6 +36,7 @@ export default function App() {
   )
 
   const monthData = useMonthData(services, token, month, onError)
+  const extras = useMonthlyExtras(services, token, month, onError)
   const { year, setYear, annual, reload: reloadAnnual } = useAnnual(services, token, tab === 'annual', onError)
   const balanceData = useBalance(services, token, tab === 'balance', onError)
 
@@ -39,14 +44,26 @@ export default function App() {
     const result = kind === 'bank'
       ? await services.importService.bankStatement(file)
       : await services.importService.invoice(file)
-    await monthData.reload()
+    await Promise.all([monthData.reload(), extras.reload()])
     return result
-  }, [services, monthData])
+  }, [services, monthData, extras])
 
   const refreshAll = useCallback(async () => {
-    await monthData.reload()
+    await Promise.all([monthData.reload(), extras.reload()])
     await Promise.allSettled([reloadAnnual(), balanceData.reload()])
-  }, [monthData, reloadAnnual, balanceData])
+  }, [monthData, extras, reloadAnnual, balanceData])
+
+  const withExtrasReload = useCallback(fn => async (...args) => {
+    const result = await fn(...args)
+    await extras.reload()
+    return result
+  }, [extras])
+
+  const handleGenerateRecurring = useCallback(async () => {
+    const result = await extras.generateRecurring()
+    await monthData.reload()
+    return result
+  }, [extras, monthData])
 
   const handleDeleteImported = useCallback(async () => {
     const result = await services.dataService.deleteImported()
@@ -90,8 +107,21 @@ export default function App() {
             subTotals={monthData.subTotals}
             catTotals={monthData.catTotals}
             transactions={monthData.txs}
-            onAddTransaction={monthData.addTransaction}
-            onDeleteTransaction={monthData.deleteTransaction}
+            month={month}
+            loading={monthData.loading}
+            insights={extras.insights}
+            budgets={extras.budgets}
+            recurring={extras.recurring}
+            onAddTransaction={withExtrasReload(monthData.addTransaction)}
+            onDeleteTransaction={withExtrasReload(monthData.deleteTransaction)}
+            onUpdateTransaction={withExtrasReload(monthData.updateTransaction)}
+            onSetBudget={extras.setBudget}
+            onDeleteBudget={extras.deleteBudget}
+            onAddRecurring={extras.addRecurring}
+            onDeleteRecurring={extras.deleteRecurring}
+            onGenerateRecurring={handleGenerateRecurring}
+            onExport={() => services.exportService.downloadCsv()}
+            notify={notify}
             onUpload={handleUpload}
             onError={onError}
             onDeleteImported={handleDeleteImported}
@@ -110,6 +140,7 @@ export default function App() {
           />
         )}
         <Footer />
+        <Toasts toasts={toasts} onDismiss={dismiss} />
       </main>
     </>
   )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 /** Settings / danger zone: permanent data deletion with confirmations. */
-export default function DangerZone({ id, onDeleteImported, onDeleteAll, onError }) {
+export default function DangerZone({ id, onDeleteImported, onDeleteAll, onError, notify }) {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
 
@@ -9,7 +9,9 @@ export default function DangerZone({ id, onDeleteImported, onDeleteAll, onError 
     setBusy(kind); setMsg('')
     try {
       const result = await action()
-      setMsg(successText(result))
+      const text = successText(result)
+      setMsg(text)
+      notify?.(text, 'info')
     } catch (e) {
       onError(e.message)
     } finally {
