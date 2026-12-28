@@ -1,3 +1,4 @@
+from typing import Literal
 """API input schemas and output serializers."""
 from datetime import date as date_type
 from pydantic import BaseModel, EmailStr, Field
