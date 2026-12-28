@@ -1,5 +1,5 @@
 """File import endpoints: delegate to import services."""
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 from ..core.database import get_db
 from ..core.security import current_user
@@ -13,10 +13,18 @@ router = APIRouter(tags=["imports"])
 async def import_bank(file: UploadFile = File(...), user: User = Depends(current_user),
                       session: Session = Depends(get_db)):
     service = BankImportService(TransactionRepository(session))
-    return service.import_file(user.id, file.filename or "", await file.read())
+    return service.import_file(user.id, file.filename or "", await read_limited(file))
 
 @router.post("/import/invoice")
 async def import_invoice(file: UploadFile = File(...), user: User = Depends(current_user),
                          session: Session = Depends(get_db)):
     service = InvoiceImportService(TransactionRepository(session))
-    return service.import_file(user.id, file.filename or "", await file.read())
+    return service.import_file(user.id, file.filename or "", await read_limited(file))
+
+
+MAX_UPLOAD = 15 * 1024 * 1024  # 15 MB
+async def read_limited(file: UploadFile) -> bytes:
+    data = await file.read(MAX_UPLOAD + 1)
+    if len(data) > MAX_UPLOAD:
+        raise HTTPException(413, "File too large (max 15MB)")
+    return data
