@@ -6,7 +6,7 @@ from ..domain.models import BalanceItem, Budget, Goal, RecurringRule, Transactio
 
 class UserRepository:
     def __init__(self, session: Session): self.session = session
-    def by_email(self, email: str): return self.session.query(User).filter_by(email=email).first()
+    def by_email(self, email: str): return self.session.query(User).filter_by(email=email.strip().lower()).first()
     def add(self, user: User) -> User:
         self.session.add(user); self.session.commit(); self.session.refresh(user); return user
 

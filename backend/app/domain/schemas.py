@@ -8,8 +8,8 @@ class RegisterIn(BaseModel):
     password: str = Field(min_length=8)
 
 class TransactionIn(BaseModel):
-    type: str
-    category: str
+    type: Literal["income","expense","saving"]
+    category: str = Field(max_length=100)
     subcategory: str = ""
     amount: float = Field(gt=0)
     note: str = ""
@@ -40,8 +40,8 @@ class BudgetIn(BaseModel):
     monthly_limit: float = Field(gt=0)
 
 class RecurringIn(BaseModel):
-    type: str
-    category: str
+    type: Literal["income","expense","saving"]
+    category: str = Field(max_length=100)
     subcategory: str = ""
     amount: float = Field(gt=0)
     note: str = ""

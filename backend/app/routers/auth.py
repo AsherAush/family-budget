@@ -15,7 +15,7 @@ def register(body: RegisterIn, session: Session = Depends(get_db)):
     repo = UserRepository(session)
     if repo.by_email(body.email):
         raise HTTPException(400, "Email already registered")
-    user = repo.add(User(email=body.email, password_hash=hash_password(body.password)))
+    user = repo.add(User(email=body.email.strip().lower(), password_hash=hash_password(body.password)))
     return {"access_token": make_token(user.id), "token_type": "bearer"}
 
 @router.post("/auth/login")

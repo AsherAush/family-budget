@@ -6,6 +6,7 @@ import Header from './components/Header.jsx'
 import LoginScreen from './components/LoginScreen.jsx'
 import ResetPasswordScreen from './components/auth/ResetPasswordScreen.jsx'
 import PageRouter from './components/PageRouter.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Toasts from './components/Toasts.jsx'
 import { useAnnual } from './hooks/useAnnual.js'
 import { useAuth } from './hooks/useAuth.js'
@@ -101,6 +102,7 @@ export default function App() {
       />
       <Main>
         {err && <ErrorBanner>{err}</ErrorBanner>}
+        <ErrorBoundary key={page}>
         <PageRouter
           page={page}
           month={month}
@@ -119,6 +121,7 @@ export default function App() {
           onError={onError}
           actions={actions}
         />
+        </ErrorBoundary>
         <Footer />
         <Toasts toasts={toasts} onDismiss={dismiss} />
       </Main>

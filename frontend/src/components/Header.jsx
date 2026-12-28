@@ -16,10 +16,10 @@ export default function Header({ page, onPageChange, month, onMonthChange, onLog
         <Brand><LogoSmall><Icon name="home" /></LogoSmall><h1>התקציב שלנו</h1></Brand>
         {MONTH_PAGES.has(page) && (
           <MonthNav>
-            <MonthButton onClick={() => onMonthChange(shiftMonth(month, -1))} title="חודש קודם"><Icon name="chevron-left" /></MonthButton>
+            <MonthButton onClick={() => onMonthChange(shiftMonth(month, -1))} title="חודש קודם" aria-label="חודש קודם"><Icon name="chevron-right" /></MonthButton>
             <MonthLabel>{monthLabel(month)}</MonthLabel>
             <MonthInput type="month" value={month} onChange={e => e.target.value && onMonthChange(e.target.value)} />
-            <MonthButton onClick={() => onMonthChange(shiftMonth(month, 1))} title="חודש הבא"><Icon name="chevron-right" /></MonthButton>
+            <MonthButton onClick={() => onMonthChange(shiftMonth(month, 1))} title="חודש הבא" aria-label="חודש הבא"><Icon name="chevron-left" /></MonthButton>
           </MonthNav>
         )}
         <TopbarActions>

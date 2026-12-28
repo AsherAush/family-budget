@@ -7,9 +7,14 @@ export const tokenStorage = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 }
 
+function detailText(detail, fallback) {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) return 'הנתונים לא תקינים, בדוק את השדות'
+  return fallback
+}
 async function parseError(response, fallback) {
   const data = await response.json().catch(() => ({}))
-  return new Error(data.detail || fallback)
+  return new Error(detailText(data.detail, fallback))
 }
 
 /**
@@ -24,6 +29,7 @@ export function createApiClient({ token = '', onUnauthorized } = {}) {
     })
     if (response.status === 401) onUnauthorized?.()
     if (!response.ok) throw await parseError(response, 'שגיאה')
+    if (response.status === 204) return null
     return response.json()
   }
 
@@ -32,7 +38,7 @@ export function createApiClient({ token = '', onUnauthorized } = {}) {
   async function publicRequest(path, opts = {}) {
     const response = await fetch(API_BASE + path, opts)
     const data = await response.json().catch(() => ({ detail: 'שגיאת שרת, נסה שוב' }))
-    if (!response.ok) throw new Error(data.detail || 'שגיאה')
+    if (!response.ok) throw new Error(detailText(data.detail, 'שגיאה'))
     return data
   }
 

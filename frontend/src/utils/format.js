@@ -1,9 +1,10 @@
 export const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר']
 
-export const fmt = n => '₪' + Math.round(n || 0).toLocaleString('he-IL')
+export const fmt = n => ((n||0) < 0 ? '-₪' : '₪') + Math.abs(Math.round(n || 0)).toLocaleString('he-IL')
 export const percent = (part, total, digits = 1) =>
   total ? (part / total * 100).toFixed(digits) : 0
-export const today = () => new Date().toISOString().slice(0, 10)
+export const today = () => { const d = new Date()
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') }
 export const thisMonth = () => today().slice(0, 7)
 
 export const shiftMonth = (m, d) => {
