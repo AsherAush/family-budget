@@ -158,7 +158,46 @@ def parse_date(v):
         except ValueError: pass
     return None
 
+def bank_pdf_rows(data: bytes):
+    text = extract_invoice_text("statement.pdf", data)
+    money = r"-?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}"
+    rows, prev_balance = [], None
+    for line in text.splitlines():
+        m = re.match(r"(\d{2}/\d{2}/\d{4})(\d{2}/\d{2}/\d{4})(.+)$", line.strip())
+        if not m:
+            continue
+        rest = m.group(3)
+        # Amount and balance are glued together, e.g. "ויזה1082-147.034,033.72"
+        # = amount -147.03, balance 4,033.72. Try every split and keep the
+        # one where prev_balance + amount == balance.
+        best = None
+        for i in range(1, len(rest)):
+            a_txt, b_txt = rest[i:], None
+            am = re.match(money, a_txt)
+            if not am:
+                continue
+            b_txt = a_txt[am.end():]
+            if not re.fullmatch(money, b_txt or ""):
+                continue
+            amount, balance = parse_amount(am.group(0)), parse_amount(b_txt)
+            if amount is None or balance is None:
+                continue
+            if prev_balance is not None and abs(prev_balance + amount - balance) < 0.01:
+                best = (i, amount, balance); break
+            if best is None and prev_balance is None:
+                best = (i, amount, balance)
+        if not best:
+            continue
+        i, amount, balance = best
+        desc = re.sub(r"[\d/\-\s]+$", "", rest[:i]).strip()
+        prev_balance = balance
+        if amount:
+            rows.append({"תאריך": m.group(1), "תיאור": desc, "סכום": amount})
+    return rows
+
 def rows_from_upload(filename: str, data: bytes):
+    if filename.lower().endswith(".pdf"):
+        return bank_pdf_rows(data)
     if filename.lower().endswith((".xlsx", ".xlsm")):
         from openpyxl import load_workbook
         ws = load_workbook(io.BytesIO(data), read_only=True, data_only=True).active
@@ -235,6 +274,9 @@ async def import_invoice(file: UploadFile = File(...), user: User = Depends(curr
     dest = UPLOAD_DIR / f"{user.id}-{datetime.utcnow():%Y%m%d%H%M%S}-{file.filename}"
     dest.write_bytes(data)
     text = extract_invoice_text(file.filename or "", data)
+    if "תיאור התנועה" in text and "יתרה" in text:
+        return {"saved_as": dest.name, "status": "wrong_box",
+                "message": "זה דף פירוט בנק, לא חשבונית. העלה אותו לתיבה של הבנק למעלה, שם הוא יתפרק לתנועות."}
     amount = invoice_amount(text)
     tx_type, category = categorize((file.filename or "") + " " + text, -(amount or 1))
     if tx_type == "income":
