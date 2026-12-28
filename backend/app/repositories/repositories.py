@@ -2,7 +2,8 @@
 routers never query directly (dependency inversion: they depend on these
 small interfaces, easy to fake in tests)."""
 from sqlalchemy.orm import Session
-from ..domain.models import BalanceItem, Budget, Goal, RecurringRule, Transaction, User
+from ..domain.models import (BalanceItem, Budget, CategoryRule, Goal,
+                             RecurringRule, Transaction, User)
 
 class UserRepository:
     def __init__(self, session: Session): self.session = session
@@ -19,6 +20,8 @@ class TransactionRepository:
         self.session.add(tx); self.session.commit(); self.session.refresh(tx); return tx
     def add_many(self, txs):
         self.session.add_all(txs); self.session.commit(); return len(txs)
+    def get_owned(self, tx_id, user_id):
+        return self.session.query(Transaction).filter_by(id=tx_id, user_id=user_id).first()
     def update_owned(self, tx_id, user_id, fields):
         tx = self.session.query(Transaction).filter_by(id=tx_id, user_id=user_id).first()
         if not tx: return None
@@ -102,3 +105,30 @@ class GoalRepository:
         g = self.session.query(Goal).filter_by(id=goal_id, user_id=user_id).first()
         if not g: return False
         self.session.delete(g); self.session.commit(); return True
+
+
+class CategoryRuleRepository:
+    def delete_all(self, user_id: int) -> int:
+        rows = self.session.query(CategoryRule).filter_by(user_id=user_id).all()
+        for r in rows: self.session.delete(r)
+        self.session.commit(); return len(rows)
+    """Learned per-user categorization rules (see services/category_rules)."""
+    def __init__(self, session: Session): self.session = session
+    def list_for_user(self, user_id: int):
+        return (self.session.query(CategoryRule).filter_by(user_id=user_id)
+                .order_by(CategoryRule.pattern).all())
+    def upsert(self, user_id, pattern, tx_type, category, subcategory):
+        """One rule per (user, pattern): re-learning overwrites the old one."""
+        row = (self.session.query(CategoryRule)
+               .filter_by(user_id=user_id, pattern=pattern).first())
+        if row:
+            row.type, row.category, row.subcategory = tx_type, category, subcategory
+        else:
+            row = CategoryRule(user_id=user_id, pattern=pattern, type=tx_type,
+                               category=category, subcategory=subcategory)
+            self.session.add(row)
+        self.session.commit(); self.session.refresh(row); return row
+    def delete_owned(self, rule_id, user_id):
+        row = self.session.query(CategoryRule).filter_by(id=rule_id, user_id=user_id).first()
+        if not row: return False
+        self.session.delete(row); self.session.commit(); return True

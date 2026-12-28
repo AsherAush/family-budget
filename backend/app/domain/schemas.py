@@ -2,7 +2,7 @@ from typing import Literal
 """API input schemas and output serializers."""
 from datetime import date as date_type
 from pydantic import BaseModel, EmailStr, Field
-from .models import Transaction
+from .models import CategoryRule, Transaction
 
 class RegisterIn(BaseModel):
     email: EmailStr
@@ -25,6 +25,10 @@ def transaction_out(t: Transaction) -> dict:
     return {"id": t.id, "type": t.type, "category": t.category,
             "subcategory": t.subcategory or "", "amount": t.amount,
             "note": t.note, "date": t.date.isoformat(), "source": t.source}
+
+def category_rule_out(r: CategoryRule) -> dict:
+    return {"id": r.id, "pattern": r.pattern, "type": r.type,
+            "category": r.category, "subcategory": r.subcategory or ""}
 
 
 class TransactionPatch(BaseModel):

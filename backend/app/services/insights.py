@@ -39,6 +39,16 @@ def insights(rows, month):
     hist = [m for m in months_sorted if m < month][-3:]
     avg_expense = sum(by_month[m]["expense"] for m in hist) / len(hist) if hist else None
     avg_income = sum(by_month[m]["income"] for m in hist) / len(hist) if hist else None
+    # last-6-months trend ending at focus month
+    trend_months=[m for m in months_sorted if m<=month][-6:]
+    monthly_trend=[{"month":m, **by_month[m],
+                    "net": by_month[m]["income"]-by_month[m]["expense"]} for m in trend_months]
+    # weekday spending pattern (0=Sunday .. 6=Saturday, Israeli week)
+    weekday=[0.0]*7; weekday_count=[0]*7
+    for t in rows:
+        if _month_key(t.date)==month and t.type=="expense":
+            wd=(t.date.weekday()+1)%7
+            weekday[wd]+=t.amount; weekday_count[wd]+=1
     # biggest single expenses this month
     biggest = sorted([t for t in rows if _month_key(t.date) == month and t.type == "expense"],
                      key=lambda t: -t.amount)[:5]
@@ -55,4 +65,7 @@ def insights(rows, month):
                               "subcategory": t.subcategory or "", "amount": t.amount,
                               "date": t.date.isoformat()} for t in biggest],
         "daily_average_expense": round(cur["expense"] / 30, 2),
+        "monthly_trend": monthly_trend,
+        "weekday_expense": [{"weekday": i, "amount": round(weekday[i],2),
+                             "count": weekday_count[i]} for i in range(7)],
     }

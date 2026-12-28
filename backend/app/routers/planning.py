@@ -1,4 +1,5 @@
-"""Budgets, recurring rules, insights, CSV export, transaction edit."""
+"""Budgets, recurring rules, insights, CSV export, transaction edit,
+learned category rules."""
 import csv, io
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,9 +8,11 @@ from sqlalchemy.orm import Session
 from ..core.database import get_db
 from ..core.security import current_user
 from ..domain.models import RecurringRule, Transaction, User
-from ..domain.schemas import BudgetIn, RecurringIn, TransactionPatch, transaction_out
-from ..repositories.repositories import (BudgetRepository, RecurringRepository,
-                                         TransactionRepository)
+from ..domain.schemas import (BudgetIn, RecurringIn, TransactionPatch,
+                              category_rule_out, transaction_out)
+from ..repositories.repositories import (BudgetRepository, CategoryRuleRepository,
+                                         RecurringRepository, TransactionRepository)
+from ..services.category_rules import CategoryRuleService
 from ..services.insights import insights as build_insights
 
 router = APIRouter(tags=["planning"])
@@ -17,10 +20,27 @@ router = APIRouter(tags=["planning"])
 @router.patch("/transactions/{tx_id}")
 def patch_transaction(tx_id: int, body: TransactionPatch, user: User = Depends(current_user),
                       session: Session = Depends(get_db)):
-    fields = body.model_dump(exclude_none=True)
-    tx = TransactionRepository(session).update_owned(tx_id, user.id, fields)
-    if not tx: raise HTTPException(404, "Not found")
+    repo = TransactionRepository(session)
+    existing = repo.get_owned(tx_id, user.id)
+    if not existing: raise HTTPException(404, "Not found")
+    before = {"type": existing.type, "category": existing.category,
+              "subcategory": existing.subcategory or ""}
+    tx = repo.update_owned(tx_id, user.id, body.model_dump(exclude_none=True))
+    # Manual re-categorization teaches a per-user rule for future imports.
+    CategoryRuleService(CategoryRuleRepository(session)).learn_from_edit(user.id, before, tx)
     return transaction_out(tx)
+
+@router.get("/category-rules")
+def list_category_rules(user: User = Depends(current_user), session: Session = Depends(get_db)):
+    """Rules learned from this user's manual re-categorizations."""
+    return [category_rule_out(r) for r in CategoryRuleRepository(session).list_for_user(user.id)]
+
+@router.delete("/category-rules/{rule_id}")
+def delete_category_rule(rule_id: int, user: User = Depends(current_user),
+                         session: Session = Depends(get_db)):
+    if not CategoryRuleRepository(session).delete_owned(rule_id, user.id):
+        raise HTTPException(404, "Not found")
+    return {"ok": True}
 
 @router.get("/budgets")
 def list_budgets(month: str, user: User = Depends(current_user), session: Session = Depends(get_db)):

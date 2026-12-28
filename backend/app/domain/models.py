@@ -1,5 +1,5 @@
 """ORM models. Persistence only, no business logic."""
-from sqlalchemy import Column, Date, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Column, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 from ..core.database import Base
 
@@ -11,6 +11,7 @@ class User(Base):
     reset_token_hash = Column(String, nullable=True)
     reset_expires_at = Column(DateTime, nullable=True)
     transactions = relationship("Transaction", back_populates="user")
+    category_rules = relationship("CategoryRule", back_populates="user")
 
 class Transaction(Base):
     __tablename__ = "transactions"
@@ -66,3 +67,22 @@ class Goal(Base):
     target_amount = Column(Float, nullable=False)
     saved_amount = Column(Float, default=0)
     target_date = Column(Date, nullable=True)
+
+
+class CategoryRule(Base):
+    """Learned per-user categorization: normalized description -> classification.
+
+    Created/updated when the user manually re-categorizes a transaction;
+    consulted on bank/invoice imports before the generic keyword rules.
+    New table, so ``create_all`` in init_db() is the whole migration.
+    """
+    __tablename__ = "category_rules"
+    __table_args__ = (UniqueConstraint("user_id", "pattern",
+                                       name="uq_category_rules_user_pattern"),)
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    pattern = Column(String, nullable=False)     # normalized note/description
+    type = Column(String, nullable=False)        # income | expense | saving
+    category = Column(String, nullable=False)
+    subcategory = Column(String, default="")
+    user = relationship("User", back_populates="category_rules")

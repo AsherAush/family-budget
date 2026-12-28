@@ -44,3 +44,16 @@ def test_security_headers():
     r = c.get('/health')
     assert r.headers.get('x-content-type-options') == 'nosniff'
     assert r.headers.get('x-frame-options') == 'DENY'
+
+def test_insights_trend_and_weekday():
+    _, auth = user(); client = c
+    # 2026-12-06 is a Sunday
+    client.post("/transactions", headers=auth, json={
+        "type":"expense","category":"סופר, מזון ופארם","subcategory":"קניות בסופר",
+        "amount":100,"note":"x","date":"2026-12-06"})
+    client.post("/transactions", headers=auth, json={
+        "type":"income","category":"הכנסות","subcategory":"משכורת 1",
+        "amount":1000,"note":"y","date":"2026-11-01"})
+    data=client.get("/insights/2026-12", headers=auth).json()
+    assert [m["month"] for m in data["monthly_trend"]]==["2026-11","2026-12"]
+    assert data["weekday_expense"][0]["amount"]==100

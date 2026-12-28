@@ -5,7 +5,8 @@ from ..core.database import get_db
 from ..core.security import current_user
 from ..domain.models import Transaction, User
 from ..domain.schemas import TransactionIn, transaction_out
-from ..repositories.repositories import BalanceRepository, TransactionRepository
+from ..repositories.repositories import (BalanceRepository, CategoryRuleRepository,
+                                         TransactionRepository)
 from ..services.categorize import STRUCTURE
 from ..services.reports import monthly_summary
 
@@ -55,4 +56,6 @@ def delete_all_data(user: User = Depends(current_user), session: Session = Depen
     """Permanently delete ALL user data: transactions + balance items."""
     deleted_tx = TransactionRepository(session).delete_all(user.id)
     deleted_balance = BalanceRepository(session).delete_all(user.id)
-    return {"deleted_transactions": deleted_tx, "deleted_balance_items": deleted_balance}
+    deleted_rules = CategoryRuleRepository(session).delete_all(user.id)
+    return {"deleted_transactions": deleted_tx, "deleted_balance_items": deleted_balance,
+            "deleted_category_rules": deleted_rules}
