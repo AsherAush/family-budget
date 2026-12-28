@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from '../icons/Icon.jsx'
 import { CAT_ICONS, TRANSACTION_TYPES, TYPE_META } from '../../domain/constants.js'
 import { Button } from '../ui/Button.jsx'
@@ -14,6 +14,7 @@ export default function EditTransactionModal({ tx, structure, onClose, onSave, n
     amount: tx.amount, note: tx.note || '', date: tx.date,
   })
   const [busy, setBusy] = useState(false)
+  const modalRef = useRef(null)
   const categories = Object.keys(structure[form.type] || {})
   const subcategories = structure[form.type]?.[form.category] || []
   const subcategoryOptions = [
@@ -22,6 +23,13 @@ export default function EditTransactionModal({ tx, structure, onClose, onSave, n
     ...(form.subcategory && !subcategories.includes(form.subcategory)
       ? [{ value: form.subcategory, label: form.subcategory }] : []),
   ]
+
+  // Move focus into the dialog on open, restore it to the opener on close.
+  useEffect(() => {
+    const opener = document.activeElement
+    modalRef.current?.focus()
+    return () => opener?.focus?.()
+  }, [])
 
   useEffect(() => {
     const onKey = e => {
@@ -45,7 +53,9 @@ export default function EditTransactionModal({ tx, structure, onClose, onSave, n
 
   return (
     <Backdrop onClick={onClose}>
-      <Modal onClick={e => e.stopPropagation()} onSubmit={save}>
+      <Modal ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true"
+             aria-label="עריכת תנועה"
+             onClick={e => e.stopPropagation()} onSubmit={save}>
         <Title><Icon name="edit" size={20} /> עריכת תנועה</Title>
         <SelectField>סוג
           <Select value={form.type} ariaLabel="סוג" onChange={type => {

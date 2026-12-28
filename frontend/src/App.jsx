@@ -21,7 +21,7 @@ import { useToasts } from './hooks/useToasts.js'
 import { thisMonth } from './utils/format.js'
 import AppThemeProvider from './theme/AppThemeProvider.jsx'
 import { ErrorBanner } from './components/ui/text.js'
-import { Main } from './components/ui/layout.js'
+import { Main, SkipLink } from './components/ui/layout.js'
 
 /**
  * Composition root: wires services -> hooks -> pages.
@@ -89,8 +89,16 @@ export default function App() {
     )
   }
 
+  // preventDefault keeps the #page deep-link hash intact.
+  const skipToContent = e => {
+    e.preventDefault()
+    document.getElementById('main-content')?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0 })
+  }
+
   return (
     <AppThemeProvider themeKey={theme}>
+      <SkipLink href="#main-content" onClick={skipToContent}>דילוג לתוכן</SkipLink>
       <Header
         page={page}
         onPageChange={navigate}
@@ -100,8 +108,8 @@ export default function App() {
         theme={theme}
         onThemeChange={setTheme}
       />
-      <Main>
-        {err && <ErrorBanner>{err}</ErrorBanner>}
+      <Main id="main-content" tabIndex={-1}>
+        {err && <ErrorBanner role="alert">{err}</ErrorBanner>}
         <ErrorBoundary key={page}>
         <PageRouter
           page={page}

@@ -13,7 +13,8 @@ export const Modal = styled.form`
   background: ${({ theme }) => theme.panel};
   border: 1px solid ${({ theme }) => theme.border}; border-radius: 24px;
   box-shadow: 0 24px 64px ${({ theme }) => theme.shadow},
-    0 2px 8px color-mix(in srgb, ${({ theme }) => theme.shadow} 55%, transparent);`
+    0 2px 8px color-mix(in srgb, ${({ theme }) => theme.shadow} 55%, transparent);
+  &:focus { outline: none; }`
 
 export const Title = styled.h3`font-size: 20px;`
 

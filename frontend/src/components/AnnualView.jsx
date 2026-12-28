@@ -105,7 +105,7 @@ export default function AnnualView({ year, onYearChange, annual }) {
       <YearNav>
         <NavButton onClick={() => onYearChange(year - 1)} title="שנה קודמת" aria-label="שנה קודמת"><Icon name="chevron-right" /></NavButton>
         <YearTitle>סיכום שנתי {year}</YearTitle>
-        <YearInput type="number" value={year} min="2000" max="2100"
+        <YearInput type="number" value={year} min="2000" max="2100" aria-label="שנה"
                onChange={e => e.target.value && onYearChange(Number(e.target.value))} />
         <NavButton onClick={() => onYearChange(year + 1)} title="שנה הבאה" aria-label="שנה הבאה"><Icon name="chevron-left" /></NavButton>
       </YearNav>

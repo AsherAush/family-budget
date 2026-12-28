@@ -31,7 +31,8 @@ export default function QuickActions({ onToggleQuick, onUpload, onGenerateRecurr
       </Action>
       <UploadAction $busy={busy === 'upload'}>
         <ActionIcon><Icon name="landmark" size={18} /></ActionIcon> {busy === 'upload' ? 'מעלה…' : 'העלה דף בנק'}
-        <input type="file" hidden onChange={e => { e.target.files[0] && uploadBank(e.target.files[0]); e.target.value = '' }} />
+        <input type="file" className="visually-hidden-file"
+               aria-label="העלאת דף בנק" onChange={e => { e.target.files[0] && uploadBank(e.target.files[0]); e.target.value = '' }} />
       </UploadAction>
       <Action disabled={busy === 'generate'} onClick={generate}>
         <ActionIcon><Icon name="repeat" size={18} /></ActionIcon> {busy === 'generate' ? 'יוצר…' : 'צור קבועות'}

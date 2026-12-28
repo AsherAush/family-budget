@@ -41,7 +41,7 @@ export default function AppNav({ page, onPageChange }) {
           </NavItem>
         ))}
       </Nav>
-      <BottomNav aria-label="ניווט ראשי">
+      <BottomNav aria-label="ניווט ראשי תחתון">
         {PAGES.map(([key, icon, label]) => (
           <BottomNavItem
             key={key}

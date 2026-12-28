@@ -57,7 +57,7 @@ function BalanceSection({ section, items, total, onAdd, onDelete, onError }) {
         <tbody>
           {items.map(it => (
             <tr key={it.id}><td>{it.name}</td><AmtCell>{fmt(it.amount)}</AmtCell>
-              <DelCell><DeleteButton title="מחיקה" onClick={() => remove(it.id)}><Icon name="x" size={16} /></DeleteButton></DelCell></tr>
+              <DelCell><DeleteButton title="מחיקה" aria-label={'מחיקת ' + it.name} onClick={() => remove(it.id)}><Icon name="x" size={16} /></DeleteButton></DelCell></tr>
           ))}
           {!items.length && <tr><EmptyCell colSpan="3">עדיין ריק, הוסף למטה</EmptyCell></tr>}
           <TotalRow><td>סך הכל</td><AmtCell>{fmt(total)}</AmtCell><td></td></TotalRow>

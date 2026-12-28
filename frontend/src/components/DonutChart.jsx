@@ -16,7 +16,7 @@ export default function DonutChart({ data, total }) {
   })
   return (
     <Wrap>
-      <Svg viewBox="0 0 180 180">
+      <Svg viewBox="0 0 180 180" role="img" aria-label={'סך הוצאות ' + fmt(total)}>
         <BgCircle cx="90" cy="90" r={R} />
         {segs.map(s => (
           <Seg key={s.cat} cx="90" cy="90" r={R} fill="none" stroke={s.color} strokeWidth="26"

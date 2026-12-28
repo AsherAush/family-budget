@@ -18,7 +18,7 @@ export default function Header({ page, onPageChange, month, onMonthChange, onLog
           <MonthNav>
             <MonthButton onClick={() => onMonthChange(shiftMonth(month, -1))} title="חודש קודם" aria-label="חודש קודם"><Icon name="chevron-right" /></MonthButton>
             <MonthLabel>{monthLabel(month)}</MonthLabel>
-            <MonthInput type="month" value={month} onChange={e => e.target.value && onMonthChange(e.target.value)} />
+            <MonthInput type="month" value={month} aria-label="בחירת חודש" onChange={e => e.target.value && onMonthChange(e.target.value)} />
             <MonthButton onClick={() => onMonthChange(shiftMonth(month, 1))} title="חודש הבא" aria-label="חודש הבא"><Icon name="chevron-left" /></MonthButton>
           </MonthNav>
         )}

@@ -8,13 +8,13 @@ const revealUp = keyframes`
 export const Hero = styled(Button)`
   display: grid; gap: 6px; justify-items: center; text-align: center;
   padding: 44px 28px; border-radius: 24px; border: none;
-  background: ${({theme})=>theme.accent}; color: #fff; width: 100%;
+  background: ${({theme})=>theme.accentStrong}; color: #fff; width: 100%;
   box-shadow: 0 1px 2px ${({theme})=>theme.shadow},
     0 4px 16px color-mix(in srgb, ${({theme})=>theme.accent} 28%, transparent);
   transition: background .15s ease, box-shadow .15s ease;
   animation: ${revealUp} .25s ease both;
   &:hover {
-    background: ${({theme})=>theme.accentHover};
+    background: color-mix(in srgb, ${({theme})=>theme.accentStrong} 90%, #000);
     box-shadow: 0 2px 4px ${({theme})=>theme.shadow},
       0 8px 24px color-mix(in srgb, ${({theme})=>theme.accent} 34%, transparent);
   }

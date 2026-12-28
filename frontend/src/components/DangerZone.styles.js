@@ -20,10 +20,10 @@ export const DangerButton = styled(Button)`
   &:hover { background: color-mix(in srgb, ${({ theme }) => theme.red} 8%,
     ${({ theme }) => theme.panel}); }
   ${({ theme, $strong }) => $strong && css`
-    color: #fff; border-style: solid; border-color: ${theme.red};
-    background: ${theme.red};
-    small { color: rgba(255, 255, 255, .88); }
-    &:hover, &:active { background: color-mix(in srgb, ${theme.red} 88%, #000); }`}`
+    color: #fff; border-style: solid; border-color: ${theme.redStrong};
+    background: ${theme.redStrong};
+    small { color: rgba(255, 255, 255, .92); }
+    &:hover, &:active { background: color-mix(in srgb, ${theme.redStrong} 88%, #000); }`}`
 export const UploadMsg = styled.p`
   margin-top: 14px; padding: 12px 16px; border-radius: 14px;
   background: color-mix(in srgb, ${({ theme }) => theme.green} 9%,

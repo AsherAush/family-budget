@@ -1,11 +1,24 @@
-import AnnualPage from '../pages/AnnualPage.jsx'
-import BalancePage from '../pages/BalancePage.jsx'
-import HomePage from '../pages/HomePage.jsx'
-import InsightsPage from '../pages/InsightsPage.jsx'
-import MonthlyPage from '../pages/MonthlyPage.jsx'
-import PlanningPage from '../pages/PlanningPage.jsx'
-import SettingsPage from '../pages/SettingsPage.jsx'
-import { PageEnter } from './PageRouter.styles.js'
+import { Suspense, lazy } from 'react'
+import { LoadingText, LoadingWrap, PageEnter, Spinner } from './PageRouter.styles.js'
+
+// Each page is its own chunk, fetched on first visit (React.lazy).
+// A failed chunk load surfaces in the ErrorBoundary wrapping PageRouter.
+const AnnualPage = lazy(() => import('../pages/AnnualPage.jsx'))
+const BalancePage = lazy(() => import('../pages/BalancePage.jsx'))
+const HomePage = lazy(() => import('../pages/HomePage.jsx'))
+const InsightsPage = lazy(() => import('../pages/InsightsPage.jsx'))
+const MonthlyPage = lazy(() => import('../pages/MonthlyPage.jsx'))
+const PlanningPage = lazy(() => import('../pages/PlanningPage.jsx'))
+const SettingsPage = lazy(() => import('../pages/SettingsPage.jsx'))
+
+function PageLoading() {
+  return (
+    <LoadingWrap role="status" aria-live="polite">
+      <Spinner aria-hidden="true" />
+      <LoadingText>טוען את העמוד…</LoadingText>
+    </LoadingWrap>
+  )
+}
 
 /** Renders the active page, mapping the grouped props object to each page. */
 export default function PageRouter({
@@ -20,6 +33,7 @@ export default function PageRouter({
 
   return (
     <PageEnter key={page}>
+      <Suspense fallback={<PageLoading />}>
       {page === 'home' && (
         <HomePage
           summary={monthData.summary}
@@ -108,6 +122,7 @@ export default function PageRouter({
           notify={notify}
         />
       )}
+      </Suspense>
     </PageEnter>
   )
 }

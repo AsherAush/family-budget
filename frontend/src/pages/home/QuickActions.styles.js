@@ -26,11 +26,14 @@ const actionStyles = css`
 export const Action = styled(Button)`
   ${actionStyles}
   ${({$primary, theme}) => $primary && css`
-    background: ${theme.accent}; border-color: ${theme.accent}; color: #fff;
-    &:hover { background: ${theme.accentHover}; border-color: ${theme.accentHover}; }`}
+    background: ${theme.accentStrong}; border-color: ${theme.accentStrong}; color: #fff;
+    &:hover { background: color-mix(in srgb, ${theme.accentStrong} 88%, #000);
+      border-color: color-mix(in srgb, ${theme.accentStrong} 88%, #000); }`}
 `
 export const UploadAction = styled.label`
   ${actionStyles}
+  /* Ring when the visually-hidden file input inside takes keyboard focus. */
+  &:focus-within { outline: 2px solid ${({theme})=>theme.accent}; outline-offset: 2px; }
   ${({$busy}) => $busy && css`opacity: .6; pointer-events: none;`}
 `
 export const ActionIcon = styled.span`font-size: 19px; line-height: 1.2; display: inline-flex;`

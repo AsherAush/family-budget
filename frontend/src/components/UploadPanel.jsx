@@ -43,12 +43,13 @@ export default function UploadPanel({ id, onUpload, notify }) {
             <BoxIcon><Icon name={box.icon} size={28} /></BoxIcon>
             <strong>{box.title}</strong>
             <Hint>{box.hint}</Hint>
-            <input type="file" hidden onChange={e => { e.target.files[0] && handleFile(box.key, e.target.files[0]); e.target.value = '' }} />
+            <input type="file" className="visually-hidden-file"
+                   aria-label={'העלאת ' + box.title} onChange={e => { e.target.files[0] && handleFile(box.key, e.target.files[0]); e.target.value = '' }} />
           </Box>
         ))}
       </Grid>
       {message && (
-        <Msg>
+        <Msg role="status">
           <Icon name={message.kind === 'error' ? 'x' : message.kind === 'info' ? 'info' : 'check'} size={16} /> {message.text}
         </Msg>
       )}

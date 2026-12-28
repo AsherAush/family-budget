@@ -1,12 +1,14 @@
 import styled, { css } from 'styled-components'
 /** Button primitive. $variant: primary | ghost | danger | soft; $big full width. */
 const variants = {
-  primary: css`background: ${({theme})=>theme.accent}; border-color: ${({theme})=>theme.accent}; color: #fff;
-    &:hover { background: ${({theme})=>theme.accentHover}; border-color: ${({theme})=>theme.accentHover}; }`,
+  primary: css`background: ${({theme})=>theme.accentStrong}; border-color: ${({theme})=>theme.accentStrong}; color: #fff;
+    &:hover { background: color-mix(in srgb, ${({theme})=>theme.accentStrong} 88%, #000);
+      border-color: color-mix(in srgb, ${({theme})=>theme.accentStrong} 88%, #000); }`,
   ghost: css`background: transparent; border-color: transparent; color: ${({theme})=>theme.accent};
     &:hover { background: ${({theme})=>theme.accentSoft}; }`,
-  danger: css`background: ${({theme})=>theme.red}; border-color: ${({theme})=>theme.red}; color: #fff;
-    &:hover { filter: brightness(1.08); }`,
+  danger: css`background: ${({theme})=>theme.redStrong}; border-color: ${({theme})=>theme.redStrong}; color: #fff;
+    &:hover { background: color-mix(in srgb, ${({theme})=>theme.redStrong} 88%, #000);
+      border-color: color-mix(in srgb, ${({theme})=>theme.redStrong} 88%, #000); }`,
   soft: css`background: ${({theme})=>theme.accentSoft}; border-color: transparent;
     color: ${({theme})=>theme.accent};`,
 }

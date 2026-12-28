@@ -51,14 +51,15 @@ export default function BudgetBar({ budget, category, onSetBudget, onDeleteBudge
         <span><Icon name="target" size={16} /> {fmt(budget.spent)} מתוך {fmt(budget.monthly_limit)}</span>
         <Actions>
           <strong>{Math.round(budget.percent || 0)}%</strong>
-          <IconButton title="שנה תקציב" onClick={() => { setLimit(String(budget.monthly_limit)); setEditing(true) }}><Icon name="edit" size={16} /></IconButton>
-          <IconButton title="מחק תקציב" onClick={async () => {
+          <IconButton title="שנה תקציב" aria-label={'שינוי תקציב ' + category} onClick={() => { setLimit(String(budget.monthly_limit)); setEditing(true) }}><Icon name="edit" size={16} /></IconButton>
+          <IconButton title="מחק תקציב" aria-label={'מחיקת תקציב ' + category} onClick={async () => {
             try { await onDeleteBudget(budget.id); notify('התקציב נמחק', 'info') }
             catch (e) { onError(e.message) }
           }}><Icon name="trash" size={16} /></IconButton>
         </Actions>
       </Meta>
-      <ProgressBar percent={budget.percent || 0} color={fill} />
+      <ProgressBar percent={budget.percent || 0} color={fill}
+                   label={'ניצול תקציב ' + category} />
       <Remaining $neg={budget.remaining < 0}>
         {budget.remaining < 0
           ? <><Icon name="alert" size={14} /> חריגה של {fmt(Math.abs(budget.remaining))}</>

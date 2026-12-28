@@ -18,12 +18,12 @@ export default function TransactionRow({ t, onEdit, onDelete, onDuplicate }) {
       <AmtCell $type={t.type}>{t.type === 'expense' ? '−' : '+'}{fmt(t.amount)}</AmtCell>
       <ActionsCell>
         {onDuplicate && (
-          <DuplicateButton title="שכפל לתאריך היום" aria-label="שכפל תנועה לתאריך היום"
+          <DuplicateButton title="שכפל לתאריך היום" aria-label={'שכפול תנועה ' + t.category + ' לתאריך היום'}
             disabled={duplicating} onClick={duplicate}>
             <Icon name="copy" size={16} />
           </DuplicateButton>
         )}
-        <EditButton title="עריכה" onClick={() => onEdit(t)}><Icon name="edit" size={16} /></EditButton>
+        <EditButton title="עריכה" aria-label={'עריכת תנועה ' + t.category} onClick={() => onEdit(t)}><Icon name="edit" size={16} /></EditButton>
         <DeleteButton title="מחיקה לצמיתות"
           onClick={() => window.confirm(`למחוק לצמיתות את התנועה ${t.category} ${fmt(t.amount)}?`) && onDelete(t.id)}>
           <Icon name="trash" size={16} /> מחק</DeleteButton>

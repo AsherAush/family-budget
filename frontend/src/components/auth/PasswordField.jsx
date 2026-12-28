@@ -14,7 +14,7 @@ export default function PasswordField({ label, placeholder, value, onChange,
         <PasswordInput id={id} type={visible ? 'text' : 'password'}
           placeholder={placeholder} value={value} required={required}
           autoComplete={autoComplete} onChange={e => onChange(e.target.value)} />
-        <EyeButton type="button" tabIndex={-1}
+        <EyeButton type="button" aria-pressed={visible}
           aria-label={visible ? 'הסתרת סיסמה' : 'הצגת סיסמה'}
           onClick={() => setVisible(v => !v)}>
           <Icon name={visible ? 'eye-off' : 'eye'} size={19} />

@@ -62,7 +62,7 @@ export default function RecurringPanel({ id, recurring, structure, month, onAdd,
               </RecurringName>
               <Muted>ב־{r.day_of_month} לחודש</Muted>
               <RecurringAmount $type={r.type}>{r.type === 'expense' ? '−' : '+'}{fmt(r.amount)}</RecurringAmount>
-              <DeleteButton title="מחק תבנית" onClick={async () => {
+              <DeleteButton title="מחק תבנית" aria-label={'מחיקת התנועה הקבועה ' + (r.subcategory || r.category)} onClick={async () => {
                 if (!window.confirm('למחוק את התנועה הקבועה ' + (r.subcategory || r.category) + '?')) return
                 try { await onDelete(r.id); notify('התבנית נמחקה', 'info') } catch (err) { onError(err.message) }
               }}><Icon name="trash" size={16} /></DeleteButton>

@@ -23,7 +23,7 @@ export const EditButton = styled(ActionButton)`
   color: ${({ theme }) => theme.accent};
   border-color: color-mix(in srgb, ${({ theme }) => theme.accent} 40%, transparent);
   padding: 6px 12px; margin-inline-end: 6px;
-  &:hover { color: #fff; background: ${({ theme }) => theme.accent}; }`
+  &:hover { color: #fff; background: ${({ theme }) => theme.accentStrong}; }`
 
 export const DuplicateButton = styled(ActionButton)`
   color: ${({ theme }) => theme.muted};
@@ -37,4 +37,4 @@ export const DeleteButton = styled(ActionButton)`
   color: ${({ theme }) => theme.red};
   border-color: color-mix(in srgb, ${({ theme }) => theme.red} 40%, transparent);
   padding: 6px 14px;
-  &:hover { color: #fff; background: ${({ theme }) => theme.red}; }`
+  &:hover { color: #fff; background: ${({ theme }) => theme.redStrong}; }`

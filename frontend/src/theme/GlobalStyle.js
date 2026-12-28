@@ -25,6 +25,14 @@ export const GlobalStyle = createGlobalStyle`
   button, input, select, textarea {
     font: inherit; color: ${({ theme }) => theme.text}; letter-spacing: normal; }
   :focus-visible { outline: 2px solid ${({ theme }) => theme.accent}; outline-offset: 2px; }
+  /* Focusable but invisible file input inside its label (keyboard upload);
+     the label shows the focus ring via :focus-within. */
+  .visually-hidden-file {
+    position: absolute; width: 1px; height: 1px; opacity: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (forced-colors: active) {
+    :focus-visible { outline-color: Highlight; }
+  }
   table td { font-variant-numeric: tabular-nums; }
   table { width: 100%; border-collapse: collapse; }
   .icon { display: inline-block; flex: none; vertical-align: -0.2em; }

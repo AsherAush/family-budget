@@ -103,6 +103,7 @@ export default function MonthlySideNav({ structure, catTotals }) {
             key={entry.id}
             ref={el => (el ? itemRefs.current.set(entry.id, el) : itemRefs.current.delete(entry.id))}
             $active={active === entry.id}
+            aria-current={active === entry.id ? 'true' : undefined}
             onClick={() => jump(entry.id)}
             title={entry.label}
           >

@@ -125,7 +125,10 @@ export default function Select({ value, onChange, options, placeholder = 'בחר
   return (
     <Wrap ref={wrapRef}>
       <Trigger type="button" id={id} disabled={disabled} $open={open}
-        aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}
+        aria-haspopup="listbox" aria-expanded={open}
+        aria-label={ariaLabel
+          ? ariaLabel + ': ' + (selected ? selected.label : placeholder)
+          : undefined}
         onClick={() => !disabled && setOpen(o => !o)} onKeyDown={onKeyDown}>
         {selected?.color && <ColorDot $color={selected.color} />}
         {selected?.icon && <Icon name={selected.icon} size={17} />}

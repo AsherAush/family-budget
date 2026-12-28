@@ -15,5 +15,11 @@ export const PlusCell = styled.td`
   width: 30px; text-align: center; color: ${({ theme }) => theme.muted};
   font-size: 19px; font-weight: 600;`
 
+export const ToggleButton = styled.button`
+  display: inline-flex; padding: 5px; border: none; border-radius: 8px;
+  background: transparent; color: inherit; cursor: pointer;
+  &:hover { color: ${({ theme }) => theme.accent};
+    background: ${({ theme }) => theme.accentSoft}; }
+  .icon { margin-inline-end: 0; }`
 export const InlineCell = styled.td`
   background: ${({ theme }) => theme.rowHover};`

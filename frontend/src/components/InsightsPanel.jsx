@@ -2,6 +2,7 @@ import { useCountUp } from '../hooks/useCountUp.js'
 import { fmt } from '../utils/format.js'
 import CategoryIcon from './icons/CategoryIcon.jsx'
 import Icon from './icons/Icon.jsx'
+import TrendChart from './insights/TrendChart.jsx'
 import { Muted } from './ui/text.js'
 import {
   ChangeBadge, Gauge, GaugeValue, InsightCard, InsightGrid, InsightLabel,
@@ -86,6 +87,7 @@ export default function InsightsPanel({ id, insights, summary }) {
           </InsightCard>
         )}
       </InsightGrid>
+      <TrendChart trend={insights.monthly_trend} weekday={insights.weekday_expense} />
       {movers.length > 0 && (
         <MoversPanel>
           <h3><Icon name="trending-up" /> מה זז החודש מול החודש הקודם</h3>

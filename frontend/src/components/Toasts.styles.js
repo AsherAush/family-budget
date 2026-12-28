@@ -17,9 +17,9 @@ export const Toast = styled(Button)`
   animation: ${toastIn} .22s ease both;
   &:hover { background: ${({theme})=>theme.text}; }
   ${({$kind, theme}) => $kind === 'error' && css`
-    background: ${theme.red}; color: #fff;
-    &:hover { background: ${theme.red}; }`}
+    background: ${theme.redStrong}; color: #fff;
+    &:hover { background: ${theme.redStrong}; }`}
   ${({$kind, theme}) => $kind === 'info' && css`
-    background: ${theme.accent}; color: #fff;
-    &:hover { background: ${theme.accent}; }`}
+    background: ${theme.accentStrong}; color: #fff;
+    &:hover { background: ${theme.accentStrong}; }`}
 `

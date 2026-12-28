@@ -7,9 +7,9 @@ export const Chip = styled(Button)`
     padding: 6px 14px; font-size: 13.5px;
     &:hover { color: ${({theme})=>theme.accent}; border-color: ${({theme})=>theme.accent};
       background: ${({theme})=>theme.accentSoft}; }`}
-  ${({$active}) => $active && css`color: #fff; border-color: ${({theme})=>theme.accent};
-    background: ${({theme})=>theme.accent};
-    &:hover { background: ${({theme})=>theme.accentHover}; }`}
+  ${({$active}) => $active && css`color: #fff; border-color: ${({theme})=>theme.accentStrong};
+    background: ${({theme})=>theme.accentStrong};
+    &:hover { background: color-mix(in srgb, ${({theme})=>theme.accentStrong} 88%, #000); }`}
 `
 export const ChipRow = styled.div`display: flex; gap: 6px; flex-wrap: wrap;`
 export default Chip
