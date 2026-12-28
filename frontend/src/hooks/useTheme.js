@@ -8,7 +8,7 @@ export const THEMES = [
   ['forest', '🌿 ירוק רגוע'],
 ]
 const KEY = 'theme'
-const valid = t => THEMES.some(([key]) => key === t) ? t : 'dark'
+const valid = t => THEMES.some(([key]) => key === t) ? t : 'light'
 
 /** Theme choice persisted in localStorage, applied as data-theme on <html>. */
 export function useTheme() {

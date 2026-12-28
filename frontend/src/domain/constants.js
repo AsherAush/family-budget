@@ -22,9 +22,9 @@ export const FALLBACK_STRUCTURE = {
 }
 
 export const TYPE_META = {
-  income: { label: 'הכנסות', icon: '💰', color: '#34d399' },
-  expense: { label: 'הוצאות', icon: '🛒', color: '#fb7185' },
-  saving: { label: 'חיסכון והשקעות', icon: '📈', color: '#38bdf8' },
+  income: { label: 'הכנסות', icon: '💰', color: '#188038' },
+  expense: { label: 'הוצאות', icon: '🛒', color: '#d93025' },
+  saving: { label: 'חיסכון והשקעות', icon: '📈', color: '#1a73e8' },
 }
 export const TRANSACTION_TYPES = ['income', 'expense', 'saving']
 
@@ -36,8 +36,8 @@ export const CAT_ICONS = {
   'חיסכון והשקעות': '📈', 'הכנסות': '💰', 'השקעות וחסכונות': '📈',
 }
 
-export const PALETTE = ['#818cf8', '#f472b6', '#fbbf24', '#34d399', '#38bdf8', '#fb7185',
-  '#a78bfa', '#4ade80', '#f97316', '#22d3ee', '#e879f9', '#94a3b8']
+export const PALETTE = ['#4285f4', '#e8710a', '#188038', '#9334e6', '#d93025', '#12a5af',
+  '#e37400', '#5f6368', '#b06000', '#137333', '#a50e0e', '#3c4043']
 
 /** App pages: [key, icon, label]. Hash deep-link is #<key>. */
 export const PAGES = [
