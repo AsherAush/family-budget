@@ -1,7 +1,8 @@
 import { TABS } from '../domain/constants.js'
+import ThemePicker from './ThemePicker.jsx'
 import { monthLabel, shiftMonth } from '../utils/format.js'
 
-export default function Header({ tab, onTabChange, month, onMonthChange, onLogout }) {
+export default function Header({ tab, onTabChange, month, onMonthChange, onLogout, theme, onThemeChange }) {
   return (
     <header className="topbar">
       <div className="brand"><span className="logo small">🏡</span><h1>התקציב שלנו</h1></div>
@@ -16,6 +17,7 @@ export default function Header({ tab, onTabChange, month, onMonthChange, onLogou
         <input type="month" value={month} onChange={e => e.target.value && onMonthChange(e.target.value)} />
         <button onClick={() => onMonthChange(shiftMonth(month, 1))} title="חודש הבא">›</button>
       </div>}
+      <ThemePicker theme={theme} onThemeChange={onThemeChange} />
       <button className="ghost" onClick={onLogout}>יציאה</button>
     </header>
   )

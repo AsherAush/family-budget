@@ -1,4 +1,5 @@
 import CategoryGrid from './CategoryGrid.jsx'
+import DangerZone from './DangerZone.jsx'
 import DonutChart from './DonutChart.jsx'
 import KpiRow from './KpiRow.jsx'
 import MonthlySummaryTable from './MonthlySummaryTable.jsx'
@@ -8,7 +9,7 @@ import UploadPanel from './UploadPanel.jsx'
 /** Composition of the monthly tab; all data arrives via props. */
 export default function MonthlyView({
   summary, structure, subTotals, catTotals, transactions,
-  onAddTransaction, onDeleteTransaction, onUpload, onError,
+  onAddTransaction, onDeleteTransaction, onUpload, onError, onDeleteImported, onDeleteAll,
 }) {
   return (
     <>
@@ -35,6 +36,7 @@ export default function MonthlyView({
         onError={onError}
       />
       <TransactionsTable transactions={transactions} onDelete={onDeleteTransaction} />
+      <DangerZone onDeleteImported={onDeleteImported} onDeleteAll={onDeleteAll} onError={onError} />
     </>
   )
 }

@@ -5,7 +5,7 @@ from ..core.database import get_db
 from ..core.security import current_user
 from ..domain.models import Transaction, User
 from ..domain.schemas import TransactionIn, transaction_out
-from ..repositories.repositories import TransactionRepository
+from ..repositories.repositories import BalanceRepository, TransactionRepository
 from ..services.categorize import STRUCTURE
 from ..services.reports import monthly_summary
 
@@ -41,3 +41,18 @@ def summary(month: str, user: User = Depends(current_user), session: Session = D
     rows = [t for t in TransactionRepository(session).list_for_user(user.id)
             if t.date.isoformat().startswith(month)]
     return monthly_summary(rows)
+
+
+@router.delete("/data/imported")
+def delete_imported(user: User = Depends(current_user), session: Session = Depends(get_db)):
+    """Permanently delete everything that came from bank/invoice imports."""
+    repo = TransactionRepository(session)
+    deleted = repo.delete_by_source(user.id, "bank_import") + repo.delete_by_source(user.id, "invoice")
+    return {"deleted": deleted}
+
+@router.delete("/data/all")
+def delete_all_data(user: User = Depends(current_user), session: Session = Depends(get_db)):
+    """Permanently delete ALL user data: transactions + balance items."""
+    deleted_tx = TransactionRepository(session).delete_all(user.id)
+    deleted_balance = BalanceRepository(session).delete_all(user.id)
+    return {"deleted_transactions": deleted_tx, "deleted_balance_items": deleted_balance}

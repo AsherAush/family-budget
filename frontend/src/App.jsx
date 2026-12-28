@@ -11,6 +11,7 @@ import { useAnnual } from './hooks/useAnnual.js'
 import { useAuth } from './hooks/useAuth.js'
 import { useBalance } from './hooks/useBalance.js'
 import { useMonthData } from './hooks/useMonthData.js'
+import { useTheme } from './hooks/useTheme.js'
 import { thisMonth } from './utils/format.js'
 
 /**
@@ -22,6 +23,7 @@ export default function App() {
   const [tab, setTab] = useState('monthly')
   const [month, setMonth] = useState(thisMonth())
   const onError = useCallback(message => setErr(message), [])
+  const { theme, setTheme } = useTheme()
 
   const { token, authenticate, logout, clearSession } = useAuth({ onError })
   const services = useMemo(
@@ -30,7 +32,7 @@ export default function App() {
   )
 
   const monthData = useMonthData(services, token, month, onError)
-  const { year, setYear, annual } = useAnnual(services, token, tab === 'annual', onError)
+  const { year, setYear, annual, reload: reloadAnnual } = useAnnual(services, token, tab === 'annual', onError)
   const balanceData = useBalance(services, token, tab === 'balance', onError)
 
   const handleUpload = useCallback(async (kind, file) => {
@@ -40,6 +42,23 @@ export default function App() {
     await monthData.reload()
     return result
   }, [services, monthData])
+
+  const refreshAll = useCallback(async () => {
+    await monthData.reload()
+    await Promise.allSettled([reloadAnnual(), balanceData.reload()])
+  }, [monthData, reloadAnnual, balanceData])
+
+  const handleDeleteImported = useCallback(async () => {
+    const result = await services.dataService.deleteImported()
+    await refreshAll()
+    return result
+  }, [services, refreshAll])
+
+  const handleDeleteAll = useCallback(async () => {
+    const result = await services.dataService.deleteAll()
+    await refreshAll()
+    return result
+  }, [services, refreshAll])
 
   if (!token) {
     return (
@@ -59,6 +78,8 @@ export default function App() {
         month={month}
         onMonthChange={setMonth}
         onLogout={logout}
+        theme={theme}
+        onThemeChange={setTheme}
       />
       <main>
         {err && <p className="err banner">{err}</p>}
@@ -73,6 +94,8 @@ export default function App() {
             onDeleteTransaction={monthData.deleteTransaction}
             onUpload={handleUpload}
             onError={onError}
+            onDeleteImported={handleDeleteImported}
+            onDeleteAll={handleDeleteAll}
           />
         )}
         {tab === 'annual' && (

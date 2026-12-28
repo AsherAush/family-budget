@@ -19,12 +19,24 @@ class TransactionRepository:
         self.session.add(tx); self.session.commit(); self.session.refresh(tx); return tx
     def add_many(self, txs):
         self.session.add_all(txs); self.session.commit(); return len(txs)
+    def delete_by_source(self, user_id: int, source: str) -> int:
+        rows = self.session.query(Transaction).filter_by(user_id=user_id, source=source).all()
+        for r in rows: self.session.delete(r)
+        self.session.commit(); return len(rows)
+    def delete_all(self, user_id: int) -> int:
+        rows = self.session.query(Transaction).filter_by(user_id=user_id).all()
+        for r in rows: self.session.delete(r)
+        self.session.commit(); return len(rows)
     def delete_owned(self, tx_id: int, user_id: int) -> bool:
         tx = self.session.query(Transaction).filter_by(id=tx_id, user_id=user_id).first()
         if not tx: return False
         self.session.delete(tx); self.session.commit(); return True
 
 class BalanceRepository:
+    def delete_all(self, user_id: int) -> int:
+        rows = self.session.query(BalanceItem).filter_by(user_id=user_id).all()
+        for r in rows: self.session.delete(r)
+        self.session.commit(); return len(rows)
     def __init__(self, session: Session): self.session = session
     def list_for_user(self, user_id: int):
         return self.session.query(BalanceItem).filter_by(user_id=user_id).all()

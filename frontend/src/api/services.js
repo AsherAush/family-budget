@@ -47,5 +47,10 @@ export function createServices(client) {
     remove: id => client.request('/balance/' + id, { method: 'DELETE' }),
   }
 
-  return { authService, transactionService, structureService, importService, annualService, balanceService }
+  const dataService = {
+    deleteImported: () => client.request('/data/imported', { method: 'DELETE' }),
+    deleteAll: () => client.request('/data/all', { method: 'DELETE' }),
+  }
+
+  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService }
 }

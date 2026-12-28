@@ -23,5 +23,5 @@ export function useBalance(services, token, active, onError) {
     await reload()
   }, [services, reload])
 
-  return { balance, addItem, deleteItem }
+  return { balance, addItem, deleteItem, reload }
 }
