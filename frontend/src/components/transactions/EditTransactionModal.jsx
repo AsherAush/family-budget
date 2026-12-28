@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import Icon from '../icons/Icon.jsx'
-import { TRANSACTION_TYPES, TYPE_META } from '../../domain/constants.js'
+import { CAT_ICONS, TRANSACTION_TYPES, TYPE_META } from '../../domain/constants.js'
+import { Button } from '../ui/Button.jsx'
+import { Input } from '../ui/fields.js'
+import Select from '../ui/Select.jsx'
+import {
+  Actions, Backdrop, DateInput, Field, Modal, SelectField, Title,
+} from './EditTransactionModal.styles.js'
 
 export default function EditTransactionModal({ tx, structure, onClose, onSave, notify, onError }) {
   const [form, setForm] = useState({
@@ -10,9 +16,19 @@ export default function EditTransactionModal({ tx, structure, onClose, onSave, n
   const [busy, setBusy] = useState(false)
   const categories = Object.keys(structure[form.type] || {})
   const subcategories = structure[form.type]?.[form.category] || []
+  const subcategoryOptions = [
+    { value: '', label: '—' },
+    ...subcategories.map(s => ({ value: s, label: s })),
+    ...(form.subcategory && !subcategories.includes(form.subcategory)
+      ? [{ value: form.subcategory, label: form.subcategory }] : []),
+  ]
 
   useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose() }
+    const onKey = e => {
+      // Esc first closes an open custom dropdown, then the modal itself.
+      if (e.key === 'Escape' &&
+          document.activeElement?.getAttribute?.('aria-expanded') !== 'true') onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
@@ -28,46 +44,48 @@ export default function EditTransactionModal({ tx, structure, onClose, onSave, n
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <form className="modal" onClick={e => e.stopPropagation()} onSubmit={save}>
-        <h3><Icon name="edit" size={20} /> עריכת תנועה</h3>
-        <label>סוג
-          <select value={form.type} onChange={e => {
-            const type = e.target.value
+    <Backdrop onClick={onClose}>
+      <Modal onClick={e => e.stopPropagation()} onSubmit={save}>
+        <Title><Icon name="edit" size={20} /> עריכת תנועה</Title>
+        <SelectField>סוג
+          <Select value={form.type} ariaLabel="סוג" onChange={type => {
             const category = Object.keys(structure[type] || {})[0] || ''
             setForm({ ...form, type, category, subcategory: structure[type]?.[category]?.[0] || '' })
-          }}>
-            {TRANSACTION_TYPES.map(t => <option key={t} value={t}>{TYPE_META[t].label}</option>)}
-          </select>
-        </label>
-        <label>קטגוריה
-          <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value, subcategory: structure[form.type]?.[e.target.value]?.[0] || '' })}>
-            {categories.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-        <label>תת־קטגוריה
-          <select value={form.subcategory} onChange={e => setForm({ ...form, subcategory: e.target.value })}>
-            <option value="">—</option>
-            {subcategories.map(s => <option key={s} value={s}>{s}</option>)}
-            {form.subcategory && !subcategories.includes(form.subcategory) &&
-              <option value={form.subcategory}>{form.subcategory}</option>}
-          </select>
-        </label>
-        <label>סכום ₪
-          <input type="number" min="0.01" step="0.01" required value={form.amount}
+          }} options={TRANSACTION_TYPES.map(t => ({
+            value: t, label: TYPE_META[t].label, icon: TYPE_META[t].icon,
+          }))} />
+        </SelectField>
+        <SelectField>קטגוריה
+          <Select value={form.category} ariaLabel="קטגוריה"
+            onChange={category => setForm({
+              ...form, category,
+              subcategory: structure[form.type]?.[category]?.[0] || '',
+            })}
+            options={categories.map(c => ({
+              value: c, label: c, icon: CAT_ICONS[c] || 'tag',
+            }))} />
+        </SelectField>
+        <SelectField>תת־קטגוריה
+          <Select value={form.subcategory} ariaLabel="תת־קטגוריה"
+            onChange={subcategory => setForm({ ...form, subcategory })}
+            options={subcategoryOptions} />
+        </SelectField>
+        <Field>סכום ₪
+          <Input type="number" min="0.01" step="0.01" required value={form.amount}
                  onChange={e => setForm({ ...form, amount: e.target.value })} />
-        </label>
-        <label>הערה
-          <input value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
-        </label>
-        <label>תאריך
-          <input type="date" required value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
-        </label>
-        <div className="modal-actions">
-          <button type="button" className="ghost" onClick={onClose}>ביטול</button>
-          <button className="primary" disabled={busy}>{busy ? 'שומר…' : 'שמור שינויים'}</button>
-        </div>
-      </form>
-    </div>
+        </Field>
+        <Field>הערה
+          <Input value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
+        </Field>
+        <Field>תאריך
+          <DateInput type="date" required value={form.date}
+                     onChange={e => setForm({ ...form, date: e.target.value })} />
+        </Field>
+        <Actions>
+          <Button type="button" $variant="ghost" onClick={onClose}>ביטול</Button>
+          <Button $variant="primary" disabled={busy}>{busy ? 'שומר…' : 'שמור שינויים'}</Button>
+        </Actions>
+      </Modal>
+    </Backdrop>
   )
 }

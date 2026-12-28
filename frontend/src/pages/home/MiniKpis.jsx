@@ -1,21 +1,22 @@
 import Icon from '../../components/icons/Icon.jsx'
 import AnimatedNumber from './AnimatedNumber.jsx'
+import { Minis, Mini, MiniLabel, MiniValue } from './MiniKpis.styles.js'
 
 const MINIS = [
-  ['income', 'home-mini income reveal', 'wallet', 'הכנסות'],
-  ['expense', 'home-mini expense reveal', 'shopping-cart', 'הוצאות'],
-  ['saving', 'home-mini saving reveal', 'trending-up', 'חיסכון'],
+  ['income', 'wallet', 'הכנסות'],
+  ['expense', 'shopping-cart', 'הוצאות'],
+  ['saving', 'trending-up', 'חיסכון'],
 ]
 
 export default function MiniKpis({ summary, onNavigate }) {
   return (
-    <div className="home-minis">
-      {MINIS.map(([key, className, icon, label]) => (
-        <button key={key} className={className} onClick={() => onNavigate('monthly')}>
-          <span><Icon name={icon} size={16} /> {label}</span>
-          <strong><AnimatedNumber value={summary?.[key]} /></strong>
-        </button>
+    <Minis>
+      {MINIS.map(([key, icon, label]) => (
+        <Mini key={key} onClick={() => onNavigate('monthly')}>
+          <MiniLabel><Icon name={icon} size={16} /> {label}</MiniLabel>
+          <MiniValue $tone={key}><AnimatedNumber value={summary?.[key]} /></MiniValue>
+        </Mini>
       ))}
-    </div>
+    </Minis>
   )
 }

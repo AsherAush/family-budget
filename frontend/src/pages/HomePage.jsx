@@ -9,6 +9,7 @@ import QuickActions from './home/QuickActions.jsx'
 import QuickExpense from './home/QuickExpense.jsx'
 import RecentTransactions from './home/RecentTransactions.jsx'
 import { PageSkeleton } from './MonthlyPage.jsx'
+import { Home, HomeGrid } from './HomePage.styles.js'
 
 /**
  * Home dashboard: greeting, balance hero, mini KPIs, donut, insight
@@ -24,7 +25,7 @@ export default function HomePage({
   if (loading && !summary) return <PageSkeleton label="טוען את הבית…" />
 
   return (
-    <div className="home">
+    <Home>
       <Greeting month={month} />
       <BalanceHero summary={summary} onNavigate={onNavigate} />
       <MiniKpis summary={summary} onNavigate={onNavigate} />
@@ -42,10 +43,10 @@ export default function HomePage({
       )}
       <InsightChips insights={insights} summary={summary} onNavigate={onNavigate} />
       <BudgetAlerts budgets={budgets} onNavigate={onNavigate} />
-      <div className="home-grid">
+      <HomeGrid>
         <HomeDonut summary={summary} onNavigate={onNavigate} />
         <RecentTransactions transactions={transactions} onNavigate={onNavigate} />
-      </div>
-    </div>
+      </HomeGrid>
+    </Home>
   )
 }

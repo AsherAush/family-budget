@@ -1,24 +1,34 @@
 import { useState } from 'react'
+import { useTheme } from 'styled-components'
 import { BALANCE_SECTIONS } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import Icon from './icons/Icon.jsx'
+import { Button } from './ui/Button.jsx'
+import { Chip } from './ui/Chip.jsx'
+import {
+  AmtCell, AmountInput, BalForm, BalanceCard, BalanceGrid, BalanceTitle,
+  BalanceTotal, ChartLegend, DelCell, DeleteButton, EmptyCell, LegendDot,
+  Loading, NameInput, NetWorth, NetWorthLabel, NetWorthSub, NetWorthValue,
+  RatioBar, RatioFill, SuggestionRow, SummaryTable, TotalRow,
+} from './BalanceView.styles.js'
 
 function NetWorthCard({ balance }) {
+  const theme = useTheme()
   const total = balance.total_assets + balance.total_liabilities
   const assetPct = total ? balance.total_assets / total * 100 : 50
   const liabilityPct = total ? balance.total_liabilities / total * 100 : 50
   return (
-    <section className="net-worth">
-      <span><Icon name="scale" size={16} /> שווי נקי</span>
-      <strong className={balance.net_worth < 0 ? 'neg' : ''}>{fmt(balance.net_worth)}</strong>
-      <small>נכסים {fmt(balance.total_assets)} − התחייבויות {fmt(balance.total_liabilities)}</small>
-      <div className="ratio-bar">
-        <i className="ratio-assets" style={{ width: assetPct + '%' }} />
-        <i className="ratio-liab" style={{ width: liabilityPct + '%' }} />
-      </div>
-      <p className="chart-legend"><i className="dot" style={{ background: 'var(--green)' }} /> נכסים
-        <i className="dot" style={{ background: 'var(--red)', marginInlineStart: 16 }} /> התחייבויות</p>
-    </section>
+    <NetWorth>
+      <NetWorthLabel><Icon name="scale" size={16} /> שווי נקי</NetWorthLabel>
+      <NetWorthValue $neg={balance.net_worth < 0}>{fmt(balance.net_worth)}</NetWorthValue>
+      <NetWorthSub>נכסים {fmt(balance.total_assets)} − התחייבויות {fmt(balance.total_liabilities)}</NetWorthSub>
+      <RatioBar>
+        <RatioFill $tone="assets" $width={assetPct} />
+        <RatioFill $tone="liabilities" $width={liabilityPct} />
+      </RatioBar>
+      <ChartLegend><LegendDot $color={theme.green} /> נכסים
+        <LegendDot $color={theme.red} $spaced /> התחייבויות</ChartLegend>
+    </NetWorth>
   )
 }
 
@@ -41,36 +51,36 @@ function BalanceSection({ section, items, total, onAdd, onDelete, onError }) {
   }
 
   return (
-    <div className={'panel balance-card ' + section.kind}>
-      <h2><Icon name={section.kind === 'asset' ? 'piggy' : 'receipt'} /> {section.title}<span>{fmt(total)}</span></h2>
-      <table className="summary-table">
+    <BalanceCard>
+      <BalanceTitle><span><Icon name={section.kind === 'asset' ? 'piggy' : 'receipt'} /> {section.title}</span><BalanceTotal $kind={section.kind}>{fmt(total)}</BalanceTotal></BalanceTitle>
+      <SummaryTable>
         <tbody>
           {items.map(it => (
-            <tr key={it.id}><td>{it.name}</td><td className="amt-cell">{fmt(it.amount)}</td>
-              <td className="del-cell"><button className="del" title="מחיקה" onClick={() => remove(it.id)}><Icon name="x" size={16} /></button></td></tr>
+            <tr key={it.id}><td>{it.name}</td><AmtCell>{fmt(it.amount)}</AmtCell>
+              <DelCell><DeleteButton title="מחיקה" onClick={() => remove(it.id)}><Icon name="x" size={16} /></DeleteButton></DelCell></tr>
           ))}
-          {!items.length && <tr><td className="muted center" colSpan="3">עדיין ריק, הוסף למטה</td></tr>}
-          <tr className="total-row"><td>סך הכל</td><td className="amt-cell">{fmt(total)}</td><td></td></tr>
+          {!items.length && <tr><EmptyCell colSpan="3">עדיין ריק, הוסף למטה</EmptyCell></tr>}
+          <TotalRow><td>סך הכל</td><AmtCell>{fmt(total)}</AmtCell><td></td></TotalRow>
         </tbody>
-      </table>
-      <div className="chips">
+      </SummaryTable>
+      <SuggestionRow>
         {section.suggestions.filter(n => !items.some(it => it.name === n)).map(n => (
-          <button key={n} type="button" className="chip" onClick={() => patch({ name: n })}>{n}</button>
+          <Chip key={n} type="button" $dashed onClick={() => patch({ name: n })}>{n}</Chip>
         ))}
-      </div>
-      <form className="bal-form" onSubmit={e => { e.preventDefault(); submit() }}>
-        <input placeholder="שם" value={form.name} required
+      </SuggestionRow>
+      <BalForm onSubmit={e => { e.preventDefault(); submit() }}>
+        <NameInput placeholder="שם" value={form.name} required
                onChange={e => patch({ name: e.target.value })} />
-        <input type="number" min="0" step="0.01" placeholder="סכום ₪" value={form.amount} required
+        <AmountInput type="number" min="0" step="0.01" placeholder="סכום ₪" value={form.amount} required
                onChange={e => patch({ amount: e.target.value })} />
-        <button className="primary"><Icon name="plus" size={16} /> הוסף</button>
-      </form>
-    </div>
+        <Button $variant="primary"><Icon name="plus" size={16} /> הוסף</Button>
+      </BalForm>
+    </BalanceCard>
   )
 }
 
 export default function BalanceView({ balance, onAdd, onDelete, onError }) {
-  if (!balance) return <p className="muted center">טוען…</p>
+  if (!balance) return <Loading>טוען…</Loading>
   const dataByKind = {
     asset: { items: balance.assets, total: balance.total_assets },
     liability: { items: balance.liabilities, total: balance.total_liabilities },
@@ -78,7 +88,7 @@ export default function BalanceView({ balance, onAdd, onDelete, onError }) {
   return (
     <>
       <NetWorthCard balance={balance} />
-      <section className="balance-grid">
+      <BalanceGrid>
         {BALANCE_SECTIONS.map(section => (
           <BalanceSection
             key={section.kind}
@@ -90,7 +100,7 @@ export default function BalanceView({ balance, onAdd, onDelete, onError }) {
             onError={onError}
           />
         ))}
-      </section>
+      </BalanceGrid>
     </>
   )
 }

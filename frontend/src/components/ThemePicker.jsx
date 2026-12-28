@@ -1,13 +1,18 @@
 import { THEMES } from '../hooks/useTheme.js'
 import Icon from './icons/Icon.jsx'
+import Select from './ui/Select.jsx'
+import { PickerWrap, PickerIcon } from './ThemePicker.styles.js'
 
 export default function ThemePicker({ theme, onThemeChange }) {
   return (
-    <label className="theme-picker" title="עיצוב">
-      <span><Icon name="palette" /></span>
-      <select value={theme} onChange={e => onThemeChange(e.target.value)} aria-label="בחירת עיצוב">
-        {THEMES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select>
-    </label>
+    <PickerWrap title="עיצוב">
+      <PickerIcon><Icon name="palette" /></PickerIcon>
+      <Select
+        value={theme}
+        onChange={onThemeChange}
+        options={THEMES.map(([key, label, icon]) => ({ value: key, label, icon }))}
+        ariaLabel="בחירת עיצוב"
+      />
+    </PickerWrap>
   )
 }

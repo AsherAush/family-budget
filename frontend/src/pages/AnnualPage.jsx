@@ -1,5 +1,6 @@
 import AnnualView from '../components/AnnualView.jsx'
+import { PageStack } from '../components/ui/layout.js'
 
 export default function AnnualPage(props) {
-  return <div className="page-stack"><AnnualView {...props} /></div>
+  return <PageStack><AnnualView {...props} /></PageStack>
 }

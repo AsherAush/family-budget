@@ -1,5 +1,6 @@
 import BalanceView from '../components/BalanceView.jsx'
+import { PageStack } from '../components/ui/layout.js'
 
 export default function BalancePage(props) {
-  return <div className="page-stack"><BalanceView {...props} /></div>
+  return <PageStack><BalanceView {...props} /></PageStack>
 }

@@ -1,5 +1,6 @@
 import Icon from '../../components/icons/Icon.jsx'
 import { fmt } from '../../utils/format.js'
+import { Chips, HomeChip } from './InsightChips.styles.js'
 
 function buildChips(insights, summary) {
   const chips = []
@@ -28,12 +29,12 @@ export default function InsightChips({ insights, summary, onNavigate }) {
   const chips = buildChips(insights, summary)
   if (!chips.length) return null
   return (
-    <div className="home-chips reveal">
+    <Chips>
       {chips.slice(0, 3).map((chip, i) => (
-        <button key={i} className={'home-chip ' + (chip.tone || '')} onClick={() => onNavigate(chip.page)}>
+        <HomeChip key={i} $tone={chip.tone} onClick={() => onNavigate(chip.page)}>
           <Icon name={chip.icon} size={16} /> {chip.text}
-        </button>
+        </HomeChip>
       ))}
-    </div>
+    </Chips>
   )
 }

@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CAT_ICONS, PALETTE, TRANSACTION_TYPES, TYPE_META, categorySectionId } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import Icon from './icons/Icon.jsx'
+import { Group, Item, ItemIcon, ItemLabel, ItemTotal, Nav } from './MonthlySideNav.styles.js'
 
 /**
  * Sticky side navigation for the monthly view: summary, every category
  * (icon + month total, color matching its card), uploads, transactions.
  * Clicking smooth-scrolls to the section; the section currently
- * in view is highlighted via IntersectionObserver. On narrow screens CSS
- * turns it into a horizontal sticky chip bar.
+ * in view is highlighted via IntersectionObserver. On narrow screens it
+ * turns into a horizontal sticky chip bar (see MonthlySideNav.styles.js).
  */
 export default function MonthlySideNav({ structure, catTotals }) {
   const [active, setActive] = useState('sec-summary')
@@ -42,10 +43,10 @@ export default function MonthlySideNav({ structure, catTotals }) {
   const ids = useMemo(() => entries.filter(e => e.id).map(e => e.id), [entries])
   const idsKey = ids.join('|')
 
-  // Publish the sticky header height so CSS can offset the sidebar,
-  // chip bar, and scroll-margin correctly at any screen size.
+  // Publish the sticky header height as --header-h so the styled sidebar,
+  // chip bar, and scroll-margin offset correctly at any screen size.
   useEffect(() => {
-    const topbar = document.querySelector('.topbar')
+    const topbar = document.querySelector('header')
     if (!topbar) return
     const publish = () =>
       document.documentElement.style.setProperty('--header-h', topbar.offsetHeight + 'px')
@@ -93,25 +94,28 @@ export default function MonthlySideNav({ structure, catTotals }) {
   }
 
   return (
-    <nav className="side-nav" ref={navRef} aria-label="ניווט מהיר לקטגוריות">
+    <Nav ref={navRef} aria-label="ניווט מהיר לקטגוריות" $padding="12px 10px">
       {entries.map((entry, i) =>
         entry.group ? (
-          <div key={'group-' + i} className="side-nav-group"><Icon name={entry.groupIcon} size={16} /> {entry.group}</div>
+          <Group key={'group-' + i}><Icon name={entry.groupIcon} size={16} /> {entry.group}</Group>
         ) : (
-          <button
+          <Item
             key={entry.id}
             ref={el => (el ? itemRefs.current.set(entry.id, el) : itemRefs.current.delete(entry.id))}
-            className={'side-nav-item' + (active === entry.id ? ' active' : '') + (entry.total ? ' has-total' : '')}
-            style={entry.color ? { '--cat': entry.color } : undefined}
+            $active={active === entry.id}
             onClick={() => jump(entry.id)}
             title={entry.label}
           >
-            <span className="side-nav-icon"><Icon name={entry.icon} size={18} /></span>
-            <span className="side-nav-label">{entry.label}</span>
-            {entry.total !== undefined && <span className="side-nav-total">{fmt(entry.total)}</span>}
-          </button>
+            <ItemIcon $color={entry.color} $active={active === entry.id}>
+              <Icon name={entry.icon} size={18} />
+            </ItemIcon>
+            <ItemLabel>{entry.label}</ItemLabel>
+            {entry.total !== undefined && (
+              <ItemTotal $active={active === entry.id}>{fmt(entry.total)}</ItemTotal>
+            )}
+          </Item>
         ),
       )}
-    </nav>
+    </Nav>
   )
 }

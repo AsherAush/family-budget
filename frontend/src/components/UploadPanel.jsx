@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { fmt } from '../utils/format.js'
 import Icon from './icons/Icon.jsx'
+import { Box, BoxIcon, Grid, Hint, Msg, Panel } from './UploadPanel.styles.js'
 
 const UPLOAD_BOXES = [
   { key: 'bank', icon: 'landmark', title: 'דף פירוט בנק / כרטיס אשראי', hint: 'PDF, CSV או Excel — המערכת מקטלגת לבד' },
@@ -34,23 +35,23 @@ export default function UploadPanel({ id, onUpload, notify }) {
   }
 
   return (
-    <section id={id} className="panel upload-panel">
+    <Panel id={id}>
       <h2><Icon name="upload" /> ייבוא אוטומטי</h2>
-      <div className="upload-grid">
+      <Grid>
         {UPLOAD_BOXES.map(box => (
-          <label key={box.key} className={'upload-box' + (busy === box.key ? ' busy' : '')}>
-            <span className="upload-icon"><Icon name={box.icon} size={28} /></span>
+          <Box key={box.key} $busy={busy === box.key}>
+            <BoxIcon><Icon name={box.icon} size={28} /></BoxIcon>
             <strong>{box.title}</strong>
-            <small>{box.hint}</small>
+            <Hint>{box.hint}</Hint>
             <input type="file" hidden onChange={e => { e.target.files[0] && handleFile(box.key, e.target.files[0]); e.target.value = '' }} />
-          </label>
+          </Box>
         ))}
-      </div>
+      </Grid>
       {message && (
-        <p className="upload-msg">
+        <Msg>
           <Icon name={message.kind === 'error' ? 'x' : message.kind === 'info' ? 'info' : 'check'} size={16} /> {message.text}
-        </p>
+        </Msg>
       )}
-    </section>
+    </Panel>
   )
 }

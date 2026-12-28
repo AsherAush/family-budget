@@ -6,15 +6,19 @@ import MonthlySummaryTable from '../components/MonthlySummaryTable.jsx'
 import TransactionsTable from '../components/TransactionsTable.jsx'
 import UploadPanel from '../components/UploadPanel.jsx'
 import Icon from '../components/icons/Icon.jsx'
+import {
+  CatGrid, CenterMuted, Content, Empty, KpiGrid, Layout, Overview, Panel,
+  Skeleton, SkeletonWrap, SummaryBlock,
+} from './MonthlyPage.styles.js'
 
 export function PageSkeleton({ label = 'טוען…' }) {
   return (
-    <div className="skeleton-wrap" aria-label="טוען">
-      <div className="kpis">{[1, 2, 3, 4, 5].map(i => <div key={i} className="skeleton kpi-skel" />)}</div>
-      <div className="skeleton panel-skel" />
-      <div className="cat-grid">{[1, 2, 3].map(i => <div key={i} className="skeleton card-skel" />)}</div>
-      <p className="muted center">{label} <Icon name="sparkles" size={16} /></p>
-    </div>
+    <SkeletonWrap aria-label="טוען">
+      <KpiGrid>{[1, 2, 3, 4, 5].map(i => <Skeleton key={i} $height="104px" />)}</KpiGrid>
+      <Skeleton $height="240px" />
+      <CatGrid>{[1, 2, 3].map(i => <Skeleton key={i} $height="300px" />)}</CatGrid>
+      <CenterMuted>{label} <Icon name="sparkles" size={16} /></CenterMuted>
+    </SkeletonWrap>
   )
 }
 
@@ -25,28 +29,28 @@ export default function MonthlyPage({
   onSetBudget, onDeleteBudget, onExport, notify,
 }) {
   return (
-    <div className="monthly-layout">
+    <Layout>
       <MonthlySideNav structure={structure} catTotals={catTotals} />
-      <div className="monthly-content">
+      <Content>
         {loading && !summary ? <PageSkeleton label="טוען את החודש שלך…" /> : (
           <>
-            <div id="sec-summary" className="summary-block">
+            <SummaryBlock id="sec-summary">
               <KpiRow summary={summary} />
               {summary && (
-                <section className="overview">
-                  <div className="panel reveal">
+                <Overview>
+                  <Panel>
                     <h2>התפלגות הוצאות</h2>
                     {summary.expense > 0
                       ? <DonutChart data={summary.by_category || []} total={summary.expense} />
-                      : <p className="empty-state"><Icon name="donut" /> עדיין אין הוצאות החודש.<br />ברגע שתוסיף, כאן תופיע ההתפלגות.</p>}
-                  </div>
-                  <div className="panel reveal">
+                      : <Empty><Icon name="donut" /> עדיין אין הוצאות החודש.<br />ברגע שתוסיף, כאן תופיע ההתפלגות.</Empty>}
+                  </Panel>
+                  <Panel>
                     <h2>סיכום הוצאות חודשי</h2>
                     <MonthlySummaryTable summary={summary} />
-                  </div>
-                </section>
+                  </Panel>
+                </Overview>
               )}
-            </div>
+            </SummaryBlock>
             <CategoryGrid
               structure={structure}
               summary={summary}
@@ -72,7 +76,7 @@ export default function MonthlyPage({
             />
           </>
         )}
-      </div>
-    </div>
+      </Content>
+    </Layout>
   )
 }

@@ -5,6 +5,7 @@ import InsightsPage from '../pages/InsightsPage.jsx'
 import MonthlyPage from '../pages/MonthlyPage.jsx'
 import PlanningPage from '../pages/PlanningPage.jsx'
 import SettingsPage from '../pages/SettingsPage.jsx'
+import { PageEnter } from './PageRouter.styles.js'
 
 /** Renders the active page, mapping the grouped props object to each page. */
 export default function PageRouter({
@@ -18,7 +19,7 @@ export default function PageRouter({
   } = actions
 
   return (
-    <div key={page} className="page-enter">
+    <PageEnter key={page}>
       {page === 'home' && (
         <HomePage
           summary={monthData.summary}
@@ -101,6 +102,6 @@ export default function PageRouter({
           notify={notify}
         />
       )}
-    </div>
+    </PageEnter>
   )
 }

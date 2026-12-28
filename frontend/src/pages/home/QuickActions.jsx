@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon from '../../components/icons/Icon.jsx'
+import { Actions, Action, UploadAction, ActionIcon } from './QuickActions.styles.js'
 
 /** Home quick actions: quick expense toggle, bank upload, generate recurring, insights. */
 export default function QuickActions({ onToggleQuick, onUpload, onGenerateRecurring, onNavigate, notify, onError }) {
@@ -24,20 +25,20 @@ export default function QuickActions({ onToggleQuick, onUpload, onGenerateRecurr
   }
 
   return (
-    <div className="home-actions reveal">
-      <button className="home-action primary-action" onClick={onToggleQuick}>
-        <span><Icon name="plus" size={18} /></span> הוצאה מהירה
-      </button>
-      <label className={'home-action' + (busy === 'upload' ? ' busy' : '')}>
-        <span><Icon name="landmark" size={18} /></span> {busy === 'upload' ? 'מעלה…' : 'העלה דף בנק'}
+    <Actions>
+      <Action $primary onClick={onToggleQuick}>
+        <ActionIcon><Icon name="plus" size={18} /></ActionIcon> הוצאה מהירה
+      </Action>
+      <UploadAction $busy={busy === 'upload'}>
+        <ActionIcon><Icon name="landmark" size={18} /></ActionIcon> {busy === 'upload' ? 'מעלה…' : 'העלה דף בנק'}
         <input type="file" hidden onChange={e => { e.target.files[0] && uploadBank(e.target.files[0]); e.target.value = '' }} />
-      </label>
-      <button className="home-action" disabled={busy === 'generate'} onClick={generate}>
-        <span><Icon name="repeat" size={18} /></span> {busy === 'generate' ? 'יוצר…' : 'צור קבועות'}
-      </button>
-      <button className="home-action" onClick={() => onNavigate('insights')}>
-        <span><Icon name="sparkles" size={18} /></span> תובנות
-      </button>
-    </div>
+      </UploadAction>
+      <Action disabled={busy === 'generate'} onClick={generate}>
+        <ActionIcon><Icon name="repeat" size={18} /></ActionIcon> {busy === 'generate' ? 'יוצר…' : 'צור קבועות'}
+      </Action>
+      <Action onClick={() => onNavigate('insights')}>
+        <ActionIcon><Icon name="sparkles" size={18} /></ActionIcon> תובנות
+      </Action>
+    </Actions>
   )
 }

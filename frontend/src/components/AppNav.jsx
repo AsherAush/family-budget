@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { PAGES } from '../domain/constants.js'
 import Icon from './icons/Icon.jsx'
+import {
+  Nav, NavPill, NavItem, BottomNav, BottomNavItem, BottomNavIcon, BottomNavLabel,
+} from './AppNav.styles.js'
 
 /**
  * App navigation: animated pill bar on desktop, app-like bottom bar
@@ -24,35 +27,33 @@ export default function AppNav({ page, onPageChange }) {
 
   return (
     <>
-      <nav className="app-nav" ref={navRef} aria-label="ניווט ראשי">
-        {indicator && (
-          <span className="app-nav-pill" style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }} />
-        )}
+      <Nav ref={navRef} aria-label="ניווט ראשי">
+        {indicator && <NavPill $left={indicator.left} $width={indicator.width} />}
         {PAGES.map(([key, icon, label]) => (
-          <button
+          <NavItem
             key={key}
             ref={el => (el ? btnRefs.current.set(key, el) : btnRefs.current.delete(key))}
-            className={'app-nav-item' + (page === key ? ' active' : '')}
+            $active={page === key}
             onClick={() => onPageChange(key)}
             aria-current={page === key ? 'page' : undefined}
           >
-            <span className="app-nav-icon"><Icon name={icon} /></span> {label}
-          </button>
+            <span><Icon name={icon} /></span> {label}
+          </NavItem>
         ))}
-      </nav>
-      <nav className="bottom-nav" aria-label="ניווט ראשי">
+      </Nav>
+      <BottomNav aria-label="ניווט ראשי">
         {PAGES.map(([key, icon, label]) => (
-          <button
+          <BottomNavItem
             key={key}
-            className={'bottom-nav-item' + (page === key ? ' active' : '')}
+            $active={page === key}
             onClick={() => onPageChange(key)}
             aria-current={page === key ? 'page' : undefined}
           >
-            <span className="bottom-nav-icon"><Icon name={icon} /></span>
-            <span className="bottom-nav-label">{label}</span>
-          </button>
+            <BottomNavIcon><Icon name={icon} /></BottomNavIcon>
+            <BottomNavLabel>{label}</BottomNavLabel>
+          </BottomNavItem>
         ))}
-      </nav>
+      </BottomNav>
     </>
   )
 }

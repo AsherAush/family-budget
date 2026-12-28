@@ -39,10 +39,16 @@ One thing per file, named after what it does — no giant files.
   No emojis in the UI; category/type/page icon fields in
   `domain/constants.js` are icon keys.
 - `domain/constants.js` — category structure, type/page metadata, palette.
-- `styles/` — CSS split by concern, imported by `styles/index.css`:
-  tokens (themes), base, layout, buttons, forms, cards, home, monthly,
-  transactions, insights, planning, annual, balance, settings, upload,
-  toasts, modal, login, animations, responsive. Font: Heebo.
+- Styling: **styled-components, zero CSS files.** `theme/themes.js` holds
+  the 5 theme objects (light Google-clean default, dark Apple, ocean,
+  sunset, forest); `theme/AppThemeProvider.jsx` wires ThemeProvider +
+  `theme/GlobalStyle.js` (reset, Heebo, Hebrew-safe typography).
+  Shared primitives in `components/ui/` (Button, Card, Input/fields,
+  Chip, custom Select dropdown, ProgressBar, Dot, text, layout).
+  Every component/page keeps its styled definitions in a sibling
+  `*.styles.js` next to it (e.g. `Header.jsx` + `Header.styles.js`);
+  dynamic colors/sizes flow through `$transient` props. Delete a
+  component and its styles go with it — no dead classes.
 - `utils/format.js` — money/date formatting helpers.
 
 ## Tests

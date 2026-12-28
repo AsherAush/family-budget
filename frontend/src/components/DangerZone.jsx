@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon from './icons/Icon.jsx'
+import { DangerActions, DangerButton, DangerPanel, Intro, UploadMsg } from './DangerZone.styles.js'
 
 /** Settings / danger zone: permanent data deletion with confirmations. */
 export default function DangerZone({ id, onDeleteImported, onDeleteAll, onError, notify }) {
@@ -35,20 +36,20 @@ export default function DangerZone({ id, onDeleteImported, onDeleteAll, onError,
   }
 
   return (
-    <section id={id} className="panel danger-zone">
+    <DangerPanel id={id}>
       <h2><Icon name="settings" /> הגדרות ומחיקת נתונים</h2>
-      <p className="muted">מחיקה כאן היא לצמיתות מהדאטה־בייס, בלי אפשרות שחזור.</p>
-      <div className="danger-actions">
-        <button className="danger-btn" disabled={!!busy} onClick={deleteImported}>
+      <Intro>מחיקה כאן היא לצמיתות מהדאטה־בייס, בלי אפשרות שחזור.</Intro>
+      <DangerActions>
+        <DangerButton disabled={!!busy} onClick={deleteImported}>
           <Icon name="trash" size={16} /> {busy === 'imported' ? 'מוחק…' : 'מחק נתוני ייבוא'}
           <small>רק תנועות מהבנק ומחשבוניות, הידניות נשארות</small>
-        </button>
-        <button className="danger-btn strong" disabled={!!busy} onClick={deleteAll}>
+        </DangerButton>
+        <DangerButton $strong disabled={!!busy} onClick={deleteAll}>
           <Icon name="alert" size={16} /> {busy === 'all' ? 'מוחק…' : 'מחק את כל הנתונים'}
           <small>כל התנועות והמאזן, התחלה נקייה</small>
-        </button>
-      </div>
-      {msg && <p className="upload-msg">{msg}</p>}
-    </section>
+        </DangerButton>
+      </DangerActions>
+      {msg && <UploadMsg>{msg}</UploadMsg>}
+    </DangerPanel>
   )
 }

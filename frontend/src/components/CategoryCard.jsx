@@ -4,6 +4,9 @@ import { fmt } from '../utils/format.js'
 import BudgetBar from './BudgetBar.jsx'
 import SubcategoryRow from './SubcategoryRow.jsx'
 import CategoryIcon from './icons/CategoryIcon.jsx'
+import {
+  CatIcon, Footer, Header, NewSubInput, Root, Table, Title, Total,
+} from './CategoryCard.styles.js'
 
 /**
  * One category table (Excel-style): subcategory rows with monthly
@@ -26,17 +29,17 @@ export default function CategoryCard({
   }
 
   return (
-    <section id={id} className="cat-card reveal" style={{ '--cat': color }}>
-      <header>
-        <span className="cat-icon"><CategoryIcon category={category} /></span>
-        <h3>{category}</h3>
-        <strong className={total ? '' : 'muted'}>{fmt(total)}</strong>
-      </header>
+    <Root id={id} $padding="0">
+      <Header>
+        <CatIcon $color={color}><CategoryIcon category={category} /></CatIcon>
+        <Title>{category}</Title>
+        <Total $muted={!total}>{fmt(total)}</Total>
+      </Header>
       {type === 'expense' && (
         <BudgetBar budget={budget} category={category} onSetBudget={onSetBudget}
                    onDeleteBudget={onDeleteBudget} notify={notify} onError={onError} />
       )}
-      <table>
+      <Table>
         <tbody>
           {subcategories.map(sub => {
             const key = type + '|' + category + '|' + sub
@@ -53,12 +56,12 @@ export default function CategoryCard({
             )
           })}
         </tbody>
-      </table>
-      <footer>
-        <input placeholder="+ תת־קטגוריה חדשה" value={newSub}
+      </Table>
+      <Footer>
+        <NewSubInput placeholder="+ תת־קטגוריה חדשה" value={newSub}
                onChange={e => setNewSub(e.target.value)}
                onKeyDown={e => { if (e.key === 'Enter') submitCustom() }} />
-      </footer>
-    </section>
+      </Footer>
+    </Root>
   )
 }

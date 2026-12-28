@@ -1,5 +1,9 @@
 import { PALETTE } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
+import {
+  BgCircle, Legend, LegendEmpty, LegendItem, LegendName, LegendPct, Seg,
+  SubText, Svg, Swatch, TotalText, Wrap,
+} from './DonutChart.styles.js'
 
 export default function DonutChart({ data, total }) {
   const R = 70, C = 2 * Math.PI * R
@@ -11,26 +15,26 @@ export default function DonutChart({ data, total }) {
     return seg
   })
   return (
-    <div className="donut-wrap">
-      <svg viewBox="0 0 180 180" className="donut">
-        <circle cx="90" cy="90" r={R} className="donut-bg" />
+    <Wrap>
+      <Svg viewBox="0 0 180 180">
+        <BgCircle cx="90" cy="90" r={R} />
         {segs.map(s => (
-          <circle key={s.cat} cx="90" cy="90" r={R} fill="none" stroke={s.color} strokeWidth="26"
+          <Seg key={s.cat} cx="90" cy="90" r={R} fill="none" stroke={s.color} strokeWidth="26"
             strokeDasharray={`${Math.max(s.dash - 2, 0)} ${C - s.dash + 2}`}
-            strokeDashoffset={s.offset} transform="rotate(-90 90 90)" className="donut-seg">
+            strokeDashoffset={s.offset} transform="rotate(-90 90 90)">
             <title>{s.cat}: {fmt(s.v)} ({s.pct.toFixed(1)}%)</title>
-          </circle>
+          </Seg>
         ))}
-        <text x="90" y="86" textAnchor="middle" className="donut-total">{fmt(total)}</text>
-        <text x="90" y="106" textAnchor="middle" className="donut-sub">סך הוצאות</text>
-      </svg>
-      <ul className="legend">
+        <TotalText x="90" y="86" textAnchor="middle">{fmt(total)}</TotalText>
+        <SubText x="90" y="106" textAnchor="middle">סך הוצאות</SubText>
+      </Svg>
+      <Legend>
         {segs.map(s => (
-          <li key={s.cat}><i style={{ background: s.color }} /><span>{s.cat}</span>
-            <b>{fmt(s.v)}</b><em>{s.pct.toFixed(1)}%</em></li>
+          <LegendItem key={s.cat}><Swatch $color={s.color} /><LegendName>{s.cat}</LegendName>
+            <b>{fmt(s.v)}</b><LegendPct>{s.pct.toFixed(1)}%</LegendPct></LegendItem>
         ))}
-        {!segs.length && <li className="muted">אין הוצאות החודש עדיין</li>}
-      </ul>
-    </div>
+        {!segs.length && <LegendEmpty>אין הוצאות החודש עדיין</LegendEmpty>}
+      </Legend>
+    </Wrap>
   )
 }

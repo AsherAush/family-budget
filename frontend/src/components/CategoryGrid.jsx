@@ -3,6 +3,7 @@ import { TRANSACTION_TYPES, TYPE_META, categorySectionId } from '../domain/const
 import { fmt } from '../utils/format.js'
 import CategoryCard from './CategoryCard.jsx'
 import Icon from './icons/Icon.jsx'
+import { CatGrid, TypeSection, TypeTitle, TypeTotal } from './CategoryGrid.styles.js'
 
 /**
  * The Excel-style grid: a section per transaction type, a card per
@@ -51,12 +52,12 @@ export default function CategoryGrid({ structure, summary, subTotals, catTotals,
 
   let colorIdx = 0
   return TRANSACTION_TYPES.map(type => (
-    <section key={type} className="type-section">
-      <h2 className="type-title" style={{ '--cat': TYPE_META[type].color }}>
+    <TypeSection key={type}>
+      <TypeTitle>
         <Icon name={TYPE_META[type].icon} /> {TYPE_META[type].label}
-        {summary && <span>{fmt(summary[type])}</span>}
-      </h2>
-      <div className="cat-grid">
+        {summary && <TypeTotal $color={TYPE_META[type].color}>{fmt(summary[type])}</TypeTotal>}
+      </TypeTitle>
+      <CatGrid>
         {Object.entries(structure[type] || {}).map(([category, subs]) => (
           <CategoryCard
             key={type + category}
@@ -79,7 +80,7 @@ export default function CategoryGrid({ structure, summary, subTotals, catTotals,
             onError={onError}
           />
         ))}
-      </div>
-    </section>
+      </CatGrid>
+    </TypeSection>
   ))
 }

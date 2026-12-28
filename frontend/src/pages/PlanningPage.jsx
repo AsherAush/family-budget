@@ -2,6 +2,12 @@ import { useMemo, useState } from 'react'
 import BudgetsOverview from '../components/BudgetsOverview.jsx'
 import RecurringPanel from '../components/RecurringPanel.jsx'
 import Icon from '../components/icons/Icon.jsx'
+import { CAT_ICONS, PALETTE } from '../domain/constants.js'
+import { Button } from '../components/ui/Button.jsx'
+import Select from '../components/ui/Select.jsx'
+import { PageStack } from '../components/ui/layout.js'
+import { Muted, EmptyState } from '../components/ui/text.js'
+import { Panel, BudgetForm, CategoryWrap, LimitInput } from './PlanningPage.styles.js'
 
 /** Planning page: recurring templates + budgets management. */
 export default function PlanningPage({
@@ -26,7 +32,7 @@ export default function PlanningPage({
   }
 
   return (
-    <div className="page-stack">
+    <PageStack>
       <RecurringPanel
         recurring={recurring}
         structure={structure}
@@ -37,21 +43,28 @@ export default function PlanningPage({
         notify={notify}
         onError={onError}
       />
-      <section className="panel reveal">
+      <Panel>
         <h2><Icon name="target" /> תקציבים חודשיים</h2>
-        <p className="muted">גבול חודשי לכל קטגוריה. הפס מתמלא ככל שמוציאים, ומתריע כשמתקרבים לגבול.</p>
+        <Muted as="p">גבול חודשי לכל קטגוריה. הפס מתמלא ככל שמוציאים, ומתריע כשמתקרבים לגבול.</Muted>
         {budgets?.length
           ? <BudgetsOverview budgets={budgets} />
-          : <p className="empty-state"><Icon name="sprout" /> עדיין לא הוגדרו תקציבים. קבע את הראשון כאן למטה.</p>}
-        <form className="recurring-form" onSubmit={submitBudget}>
-          <select value={category} onChange={e => setForm({ ...form, category: e.target.value })}>
-            {expenseCats.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <input type="number" min="1" placeholder="גבול חודשי ₪" value={form.monthly_limit} required
+          : <EmptyState as="p"><Icon name="sprout" /> עדיין לא הוגדרו תקציבים. קבע את הראשון כאן למטה.</EmptyState>}
+        <BudgetForm onSubmit={submitBudget}>
+          <CategoryWrap>
+            <Select
+              value={category}
+              onChange={value => setForm({ ...form, category: value })}
+              options={expenseCats.map((c, i) => ({
+                value: c, label: c, icon: CAT_ICONS[c], color: PALETTE[i % PALETTE.length],
+              }))}
+              ariaLabel="קטגוריה"
+            />
+          </CategoryWrap>
+          <LimitInput type="number" min="1" placeholder="גבול חודשי ₪" value={form.monthly_limit} required
                  onChange={e => setForm({ ...form, monthly_limit: e.target.value })} />
-          <button className="primary" disabled={busy}><Icon name="target" size={16} /> קבע תקציב</button>
-        </form>
-      </section>
-    </div>
+          <Button $variant="primary" disabled={busy}><Icon name="target" size={16} /> קבע תקציב</Button>
+        </BudgetForm>
+      </Panel>
+    </PageStack>
   )
 }

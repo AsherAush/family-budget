@@ -1,5 +1,6 @@
 import Icon from '../../components/icons/Icon.jsx'
 import { monthLabel } from '../../utils/format.js'
+import { Wrap, Title, Sub } from './Greeting.styles.js'
 
 function greeting() {
   const h = new Date().getHours()
@@ -17,9 +18,9 @@ const hebrewDate = () => new Intl.DateTimeFormat('he-IL', {
 export default function Greeting({ month }) {
   const { text, icon } = greeting()
   return (
-    <div className="home-greeting reveal">
-      <h2><Icon name={icon} size={24} /> {text}</h2>
-      <p className="muted">{hebrewDate()} · {monthLabel(month)}</p>
-    </div>
+    <Wrap>
+      <Title><Icon name={icon} size={24} /> {text}</Title>
+      <Sub>{hebrewDate()} · {monthLabel(month)}</Sub>
+    </Wrap>
   )
 }

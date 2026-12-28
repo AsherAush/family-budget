@@ -4,6 +4,8 @@ import EditTransactionModal from './transactions/EditTransactionModal.jsx'
 import TransactionRow from './transactions/TransactionRow.jsx'
 import TransactionSearchBar from './transactions/TransactionSearchBar.jsx'
 import { useTransactionFilter } from './transactions/useTransactionFilter.js'
+import { Button } from './ui/Button.jsx'
+import { Empty, Panel, PanelHead, TableScroll, Title, TxTable } from './TransactionsTable.styles.js'
 
 /** Transactions with search, type filter, sorting, edit modal, delete. */
 export default function TransactionsTable({ id, transactions, structure, onDelete, onUpdate, onExport, notify, onError }) {
@@ -25,14 +27,14 @@ export default function TransactionsTable({ id, transactions, structure, onDelet
   }, [])
 
   return (
-    <section id={id} className="panel reveal">
-      <div className="panel-head">
-        <h2><Icon name="receipt" size={20} /> תנועות החודש</h2>
-        <button onClick={async () => {
+    <Panel id={id}>
+      <PanelHead>
+        <Title><Icon name="receipt" size={20} /> תנועות החודש</Title>
+        <Button onClick={async () => {
           try { await onExport(); notify('הקובץ ירד למחשב') }
           catch (e) { onError(e.message) }
-        }}><Icon name="download" size={16} /> ייצוא CSV</button>
-      </div>
+        }}><Icon name="download" size={16} /> ייצוא CSV</Button>
+      </PanelHead>
       <TransactionSearchBar
         searchRef={searchRef}
         query={query} setQuery={setQuery}
@@ -41,26 +43,26 @@ export default function TransactionsTable({ id, transactions, structure, onDelet
         visibleCount={visible.length} totalCount={transactions.length}
         visibleTotal={visibleTotal}
       />
-      <div className="table-scroll">
-        <table className="tx-table">
+      <TableScroll>
+        <TxTable>
           <thead><tr><th>תאריך</th><th>קטגוריה</th><th>הערה</th><th>סכום</th><th></th></tr></thead>
           <tbody>
             {visible.map(t => (
               <TransactionRow key={t.id} t={t} onEdit={setEditing} onDelete={onDelete} />
             ))}
           </tbody>
-        </table>
-      </div>
+        </TxTable>
+      </TableScroll>
       {!transactions.length && (
-        <p className="empty-state"><Icon name="sprout" size={20} /> אין תנועות החודש עדיין.<br />לחץ על תת־קטגוריה למעלה כדי להוסיף, או העלה דף פירוט בנק והמערכת תקטלג לבד.</p>
+        <Empty><Icon name="sprout" size={20} /> אין תנועות החודש עדיין.<br />לחץ על תת־קטגוריה למעלה כדי להוסיף, או העלה דף פירוט בנק והמערכת תקטלג לבד.</Empty>
       )}
       {transactions.length > 0 && !visible.length && (
-        <p className="empty-state"><Icon name="search" size={20} /> לא נמצאו תנועות שמתאימות לחיפוש. נסה מילה אחרת.</p>
+        <Empty><Icon name="search" size={20} /> לא נמצאו תנועות שמתאימות לחיפוש. נסה מילה אחרת.</Empty>
       )}
       {editing && (
         <EditTransactionModal tx={editing} structure={structure} onClose={() => setEditing(null)}
                              onSave={onUpdate} notify={notify} onError={onError} />
       )}
-    </section>
+    </Panel>
   )
 }

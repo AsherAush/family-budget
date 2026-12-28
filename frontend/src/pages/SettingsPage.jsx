@@ -2,6 +2,17 @@ import { useState } from 'react'
 import DangerZone from '../components/DangerZone.jsx'
 import { THEMES } from '../hooks/useTheme.js'
 import Icon from '../components/icons/Icon.jsx'
+import { Button } from '../components/ui/Button.jsx'
+import { Muted } from '../components/ui/text.js'
+import {
+  SettingsStack, Panel, AboutPanel, ThemeGrid, ThemeCard, ThemeSwatch,
+  ShortcutList, Kbd,
+} from './SettingsPage.styles.js'
+
+const SWATCHES = {
+  dark: '#1c1c1e', light: '#ffffff', ocean: '#182633',
+  sunset: '#2b1f1a', forest: '#1b261d',
+}
 
 /** Settings page: theme, export, data danger zone, about, shortcuts. */
 export default function SettingsPage({ theme, onThemeChange, onExport, onDeleteImported, onDeleteAll, onError, notify }) {
@@ -15,56 +26,56 @@ export default function SettingsPage({ theme, onThemeChange, onExport, onDeleteI
   }
 
   return (
-    <div className="page-stack settings-page">
-      <section className="panel reveal">
+    <SettingsStack>
+      <Panel>
         <h2><Icon name="palette" /> עיצוב</h2>
-        <div className="theme-grid">
+        <ThemeGrid>
           {THEMES.map(([key, label, icon]) => (
-            <button
+            <ThemeCard
               key={key}
-              className={'theme-card theme-' + key + (theme === key ? ' active' : '')}
+              $active={theme === key}
               onClick={() => onThemeChange(key)}
               aria-pressed={theme === key}
             >
-              <span className="theme-swatch" />
+              <ThemeSwatch $color={SWATCHES[key]} />
               <Icon name={icon} />
               <span>{label}</span>
               {theme === key && <strong><Icon name="check" size={16} /> פעיל</strong>}
-            </button>
+            </ThemeCard>
           ))}
-        </div>
-      </section>
+        </ThemeGrid>
+      </Panel>
 
-      <section className="panel reveal">
+      <Panel>
         <h2><Icon name="database" /> הנתונים שלי</h2>
-        <p className="muted">
+        <Muted as="p">
           הנתונים נשמרים במסד PostgreSQL. במצב ענן הם ב־Supabase וזמינים מכל מחשב;
           במצב מקומי הם ב־Docker על המחשב הזה. בכל מקרה, גיבוי CSV מדי פעם לא מזיק.
-        </p>
-        <button className="primary" disabled={exporting} onClick={exportCsv}>
+        </Muted>
+        <Button $variant="primary" disabled={exporting} onClick={exportCsv}>
           {exporting ? 'מייצא…' : <><Icon name="download" size={16} /> ייצוא כל התנועות ל־CSV</>}
-        </button>
-      </section>
+        </Button>
+      </Panel>
 
-      <section className="panel reveal">
+      <Panel>
         <h2><Icon name="keyboard" /> קיצורי מקלדת</h2>
-        <ul className="shortcut-list">
-          <li><kbd>/</kbd> קפיצה לחיפוש תנועות (בעמוד החודשי)</li>
-          <li><kbd>Esc</kbd> סגירת חלון עריכה</li>
-          <li><kbd><Icon name="chevron-left" size={14} /></kbd> <kbd><Icon name="chevron-right" size={14} /></kbd> מעבר בין חודשים בכותרת</li>
-        </ul>
-      </section>
+        <ShortcutList>
+          <li><Kbd>/</Kbd> קפיצה לחיפוש תנועות (בעמוד החודשי)</li>
+          <li><Kbd>Esc</Kbd> סגירת חלון עריכה</li>
+          <li><Kbd><Icon name="chevron-left" size={14} /></Kbd> <Kbd><Icon name="chevron-right" size={14} /></Kbd> מעבר בין חודשים בכותרת</li>
+        </ShortcutList>
+      </Panel>
 
       <DangerZone onDeleteImported={onDeleteImported} onDeleteAll={onDeleteAll} onError={onError} notify={notify} />
 
-      <section className="panel reveal about-panel">
+      <AboutPanel>
         <h2><Icon name="home" /> על המערכת</h2>
-        <p className="muted">
+        <Muted as="p">
           תקציב משפחתי חכם: קטגוריות כמו באקסל, ייבוא בנק וחשבוניות עם קיטלוג אוטומטי,
           תובנות, תקציבים ותנועות קבועות.
-        </p>
+        </Muted>
         <p>נבנה באהבה למשפחה <Icon name="heart" size={16} /> · פיתוח ועיצוב: Muse</p>
-      </section>
-    </div>
+      </AboutPanel>
+    </SettingsStack>
   )
 }

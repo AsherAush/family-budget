@@ -1,6 +1,9 @@
 import Icon from '../icons/Icon.jsx'
 import { TRANSACTION_TYPES, TYPE_META } from '../../domain/constants.js'
 import { fmt } from '../../utils/format.js'
+import { Chip, ChipRow } from '../ui/Chip.jsx'
+import Select from '../ui/Select.jsx'
+import { FilterInfo, SearchInput, SortWrap, Toolbar } from './TransactionSearchBar.styles.js'
 
 const SORTS = [
   ['date-desc', 'תאריך ↓'], ['date-asc', 'תאריך ↑'],
@@ -14,23 +17,24 @@ export default function TransactionSearchBar({
 }) {
   return (
     <>
-      <div className="tx-toolbar">
-        <input ref={searchRef} className="tx-search" placeholder="חיפוש בהערה או קטגוריה…  ( / )"
+      <Toolbar>
+        <SearchInput ref={searchRef} placeholder="חיפוש בהערה או קטגוריה…  ( / )"
                value={query} onChange={e => setQuery(e.target.value)} />
-        <div className="filter-chips">
-          <button className={typeFilter === 'all' ? 'chip-btn active' : 'chip-btn'} onClick={() => setTypeFilter('all')}>הכול</button>
+        <ChipRow>
+          <Chip $active={typeFilter === 'all'} onClick={() => setTypeFilter('all')}>הכול</Chip>
           {TRANSACTION_TYPES.map(t => (
-            <button key={t} className={typeFilter === t ? 'chip-btn active' : 'chip-btn'} onClick={() => setTypeFilter(t)}>
+            <Chip key={t} $active={typeFilter === t} onClick={() => setTypeFilter(t)}>
               <Icon name={TYPE_META[t].icon} size={16} /> {TYPE_META[t].label}
-            </button>
+            </Chip>
           ))}
-        </div>
-        <select value={sort} onChange={e => setSort(e.target.value)} aria-label="מיון">
-          {SORTS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-        </select>
-      </div>
+        </ChipRow>
+        <SortWrap>
+          <Select value={sort} onChange={setSort} ariaLabel="מיון"
+                  options={SORTS.map(([value, label]) => ({ value, label }))} />
+        </SortWrap>
+      </Toolbar>
       {(query || typeFilter !== 'all') && (
-        <p className="muted tx-filter-info">מציג {visibleCount} מתוך {totalCount} תנועות · סך הכול במסוננות: {fmt(visibleTotal)}</p>
+        <FilterInfo>מציג {visibleCount} מתוך {totalCount} תנועות · סך הכול במסוננות: {fmt(visibleTotal)}</FilterInfo>
       )}
     </>
   )

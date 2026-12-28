@@ -3,6 +3,15 @@ import { CAT_ICONS, TRANSACTION_TYPES, TYPE_META } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import CategoryIcon from './icons/CategoryIcon.jsx'
 import Icon from './icons/Icon.jsx'
+import { Button } from './ui/Button.jsx'
+import Select from './ui/Select.jsx'
+import { Input } from './ui/fields.js'
+import { EmptyState, Muted } from './ui/text.js'
+import {
+  AmountInput, DayField, DayInput, DeleteButton, Intro, Note, PanelHead,
+  PanelTitle, RecurringAmount, RecurringForm, RecurringItem, RecurringList,
+  RecurringName, RecurringPanelCard, SelectWrap,
+} from './RecurringPanel.styles.js'
 
 /** Recurring templates: list, add, delete, generate this month. */
 export default function RecurringPanel({ id, recurring, structure, month, onAdd, onDelete, onGenerate, notify, onError }) {
@@ -33,55 +42,64 @@ export default function RecurringPanel({ id, recurring, structure, month, onAdd,
   }
 
   return (
-    <section id={id} className="panel recurring-panel reveal">
-      <div className="panel-head">
-        <h2><Icon name="repeat" /> תנועות קבועות</h2>
-        <button className="primary" disabled={busy || !recurring.length} onClick={generate}>
+    <RecurringPanelCard id={id}>
+      <PanelHead>
+        <PanelTitle><Icon name="repeat" /> תנועות קבועות</PanelTitle>
+        <Button $variant="primary" disabled={busy || !recurring.length} onClick={generate}>
           <Icon name="zap" size={16} /> צור תנועות קבועות לחודש
-        </button>
-      </div>
-      <p className="muted">שכר דירה, משכורת, מנויים — מגדירים פעם אחת, ובלחיצה הם נכנסים לחודש.</p>
+        </Button>
+      </PanelHead>
+      <Intro>שכר דירה, משכורת, מנויים — מגדירים פעם אחת, ובלחיצה הם נכנסים לחודש.</Intro>
       {recurring.length ? (
-        <ul className="recurring-list">
+        <RecurringList>
           {recurring.map(r => (
-            <li key={r.id}>
-              <span className="recurring-name">
+            <RecurringItem key={r.id}>
+              <RecurringName>
                 {CAT_ICONS[r.category]
                   ? <CategoryIcon category={r.category} size={16} />
                   : <Icon name={TYPE_META[r.type]?.icon || 'tag'} size={16} />} {r.subcategory || r.category}
-                {r.note ? <small className="muted"> · {r.note}</small> : null}
-              </span>
-              <span className="muted">ב־{r.day_of_month} לחודש</span>
-              <strong className={'amt ' + r.type}>{r.type === 'expense' ? '−' : '+'}{fmt(r.amount)}</strong>
-              <button className="del" title="מחק תבנית" onClick={async () => {
+                {r.note ? <Note> · {r.note}</Note> : null}
+              </RecurringName>
+              <Muted>ב־{r.day_of_month} לחודש</Muted>
+              <RecurringAmount $type={r.type}>{r.type === 'expense' ? '−' : '+'}{fmt(r.amount)}</RecurringAmount>
+              <DeleteButton title="מחק תבנית" onClick={async () => {
                 if (!window.confirm('למחוק את התנועה הקבועה ' + (r.subcategory || r.category) + '?')) return
                 try { await onDelete(r.id); notify('התבנית נמחקה', 'info') } catch (err) { onError(err.message) }
-              }}><Icon name="trash" size={16} /></button>
-            </li>
+              }}><Icon name="trash" size={16} /></DeleteButton>
+            </RecurringItem>
           ))}
-        </ul>
+        </RecurringList>
       ) : (
-        <p className="empty-state"><Icon name="sprout" /> עדיין אין תנועות קבועות. הוסף את הראשונה למטה.</p>
+        <EmptyState as="p"><Icon name="sprout" /> עדיין אין תנועות קבועות. הוסף את הראשונה למטה.</EmptyState>
       )}
-      <form className="recurring-form" onSubmit={submit}>
-        <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value, category: '', subcategory: '' })}>
-          {TRANSACTION_TYPES.map(t => <option key={t} value={t}>{TYPE_META[t].label}</option>)}
-        </select>
-        <select value={category} onChange={e => setForm({ ...form, category: e.target.value, subcategory: '' })}>
-          {categories.map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select value={subcategory} onChange={e => setForm({ ...form, subcategory: e.target.value })}>
-          {subcategories.map(s => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <input type="number" min="1" placeholder="סכום ₪" value={form.amount} required
+      <RecurringForm onSubmit={submit}>
+        <SelectWrap>
+          <Select value={form.type} ariaLabel="סוג תנועה"
+            onChange={type => setForm({ ...form, type, category: '', subcategory: '' })}
+            options={TRANSACTION_TYPES.map(t => ({
+              value: t, label: TYPE_META[t].label,
+              icon: TYPE_META[t].icon, color: TYPE_META[t].color,
+            }))} />
+        </SelectWrap>
+        <SelectWrap>
+          <Select value={category} ariaLabel="קטגוריה"
+            onChange={value => setForm({ ...form, category: value, subcategory: '' })}
+            options={categories.map(c => ({ value: c, label: c, icon: CAT_ICONS[c] }))} />
+        </SelectWrap>
+        <SelectWrap>
+          <Select value={subcategory} ariaLabel="תת־קטגוריה"
+            onChange={value => setForm({ ...form, subcategory: value })}
+            options={subcategories.map(s => ({ value: s, label: s }))} />
+        </SelectWrap>
+        <AmountInput type="number" min="1" placeholder="סכום ₪" value={form.amount} required
                onChange={e => setForm({ ...form, amount: e.target.value })} />
-        <input placeholder="הערה" value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
-        <label className="day-field">יום
-          <input type="number" min="1" max="31" value={form.day_of_month}
+        <Input placeholder="הערה" value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
+        <DayField>יום
+          <DayInput type="number" min="1" max="31" value={form.day_of_month}
                  onChange={e => setForm({ ...form, day_of_month: e.target.value })} />
-        </label>
-        <button className="primary" disabled={busy}><Icon name="plus" size={16} /> הוסף קבועה</button>
-      </form>
-    </section>
+        </DayField>
+        <Button $variant="primary" disabled={busy}><Icon name="plus" size={16} /> הוסף קבועה</Button>
+      </RecurringForm>
+    </RecurringPanelCard>
   )
 }

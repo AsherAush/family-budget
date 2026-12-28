@@ -2,19 +2,20 @@ import { Fragment } from 'react'
 import { fmt } from '../utils/format.js'
 import QuickAddForm from './QuickAddForm.jsx'
 import Icon from './icons/Icon.jsx'
+import { AmtCell, InlineCell, PlusCell, Row } from './SubcategoryRow.styles.js'
 
 export default function SubcategoryRow({ name, amount, open, busy, onToggle, onAdd }) {
   return (
     <Fragment>
-      <tr className={'sub-row' + (open ? ' open' : '')} onClick={onToggle} title="לחץ להוספת תנועה">
+      <Row $open={open} onClick={onToggle} title="לחץ להוספת תנועה">
         <td>{name}</td>
-        <td className={'amt' + (amount ? '' : ' zero')}>{amount ? fmt(amount) : '—'}</td>
-        <td className="plus"><Icon name={open ? 'x' : 'plus'} size={16} /></td>
-      </tr>
+        <AmtCell $zero={!amount}>{amount ? fmt(amount) : '—'}</AmtCell>
+        <PlusCell><Icon name={open ? 'x' : 'plus'} size={16} /></PlusCell>
+      </Row>
       {open && (
-        <tr className="inline-row"><td colSpan="3">
+        <tr><InlineCell colSpan="3">
           <QuickAddForm busy={busy} onSubmit={onAdd} />
-        </td></tr>
+        </InlineCell></tr>
       )}
     </Fragment>
   )

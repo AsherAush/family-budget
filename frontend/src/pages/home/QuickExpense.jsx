@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react'
 import { fmt, today } from '../../utils/format.js'
+import { CAT_ICONS, PALETTE } from '../../domain/constants.js'
+import { Button } from '../../components/ui/Button.jsx'
+import Select from '../../components/ui/Select.jsx'
+import { QuickForm, SelectWrap, AmountInput, NoteInput } from './QuickExpense.styles.js'
 
 /** Fast expense entry from the home screen. */
 export default function QuickExpense({ structure, onAdd, notify, onError, onClose }) {
@@ -9,6 +13,7 @@ export default function QuickExpense({ structure, onAdd, notify, onError, onClos
   const category = form.category || cats[0] || ''
   const subs = structure.expense?.[category] || []
   const subcategory = form.subcategory || subs[0] || ''
+  const catColor = PALETTE[Math.max(cats.indexOf(category), 0) % PALETTE.length]
 
   const submit = async e => {
     e.preventDefault()
@@ -22,19 +27,31 @@ export default function QuickExpense({ structure, onAdd, notify, onError, onClos
   }
 
   return (
-    <form className="quick-expense reveal" onSubmit={submit}>
-      <select value={category} onChange={e => setForm({ ...form, category: e.target.value, subcategory: '' })}>
-        {cats.map(c => <option key={c} value={c}>{c}</option>)}
-      </select>
-      <select value={subcategory} onChange={e => setForm({ ...form, subcategory: e.target.value })}>
-        {subs.map(s => <option key={s} value={s}>{s}</option>)}
-      </select>
-      <input type="number" min="1" placeholder="סכום ₪" autoFocus required value={form.amount}
+    <QuickForm onSubmit={submit}>
+      <SelectWrap>
+        <Select
+          value={category}
+          onChange={value => setForm({ ...form, category: value, subcategory: '' })}
+          options={cats.map((c, i) => ({
+            value: c, label: c, icon: CAT_ICONS[c], color: PALETTE[i % PALETTE.length],
+          }))}
+          ariaLabel="קטגוריה"
+        />
+      </SelectWrap>
+      <SelectWrap>
+        <Select
+          value={subcategory}
+          onChange={value => setForm({ ...form, subcategory: value })}
+          options={subs.map(s => ({ value: s, label: s, color: catColor }))}
+          ariaLabel="תת־קטגוריה"
+        />
+      </SelectWrap>
+      <AmountInput type="number" min="1" placeholder="סכום ₪" autoFocus required value={form.amount}
              onChange={e => setForm({ ...form, amount: e.target.value })} />
-      <input placeholder="הערה (איזו חנות?)" value={form.note}
+      <NoteInput placeholder="הערה (איזו חנות?)" value={form.note}
              onChange={e => setForm({ ...form, note: e.target.value })} />
-      <button className="primary" disabled={busy}>הוסף</button>
-      <button type="button" className="ghost" onClick={onClose}>ביטול</button>
-    </form>
+      <Button $variant="primary" disabled={busy}>הוסף</Button>
+      <Button type="button" $variant="ghost" onClick={onClose}>ביטול</Button>
+    </QuickForm>
   )
 }

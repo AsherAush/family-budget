@@ -16,6 +16,9 @@ import { usePageNavigation } from './hooks/usePageNavigation.js'
 import { useTheme } from './hooks/useTheme.js'
 import { useToasts } from './hooks/useToasts.js'
 import { thisMonth } from './utils/format.js'
+import AppThemeProvider from './theme/AppThemeProvider.jsx'
+import { ErrorBanner } from './components/ui/text.js'
+import { Main } from './components/ui/layout.js'
 
 /**
  * Composition root: wires services -> hooks -> pages.
@@ -44,16 +47,16 @@ export default function App() {
 
   if (!token) {
     return (
-      <LoginScreen
+      <AppThemeProvider themeKey={theme}><LoginScreen
         error={err}
         onAuthenticate={(mode, email, password) =>
           authenticate(services.authService, mode, email, password)}
-      />
+      /></AppThemeProvider>
     )
   }
 
   return (
-    <>
+    <AppThemeProvider themeKey={theme}>
       <Header
         page={page}
         onPageChange={navigate}
@@ -63,8 +66,8 @@ export default function App() {
         theme={theme}
         onThemeChange={setTheme}
       />
-      <main>
-        {err && <p className="err banner">{err}</p>}
+      <Main>
+        {err && <ErrorBanner>{err}</ErrorBanner>}
         <PageRouter
           page={page}
           month={month}
@@ -84,7 +87,7 @@ export default function App() {
         />
         <Footer />
         <Toasts toasts={toasts} onDismiss={dismiss} />
-      </main>
-    </>
+      </Main>
+    </AppThemeProvider>
   )
 }
