@@ -1,4 +1,6 @@
 """ORM models. Persistence only, no business logic."""
+from datetime import datetime
+
 from sqlalchemy import Column, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 from ..core.database import Base
@@ -8,6 +10,10 @@ class User(Base):
     id = Column(Integer, primary_key=True)
     email = Column(String, unique=True, index=True, nullable=False)
     password_hash = Column(String, nullable=False)
+    # approved | pending | blocked. Existing rows migrate to
+    # approved; new registrations are created pending explicitly.
+    status = Column(String, default="approved", nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=True)
     reset_token_hash = Column(String, nullable=True)
     reset_expires_at = Column(DateTime, nullable=True)
     transactions = relationship("Transaction", back_populates="user")

@@ -12,6 +12,7 @@ export function createServices(client) {
       client.request('/auth/change-password',
         jsonPost({ current_password: currentPassword, new_password: newPassword })),
     config: () => client.publicRequest('/auth/config'),
+    me: () => client.request('/auth/me'),
     googleLogin: credential =>
       client.publicRequest('/auth/google', jsonPost({ credential })),
     forgotPassword: email =>
@@ -105,5 +106,15 @@ export function createServices(client) {
     remove: id => client.request('/category-rules/' + id, { method: 'DELETE' }),
   }
 
-  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, goalService, exportService, backupService, categoryRuleService }
+  // Admin-only user approval (backend 403s for non-admins; the
+  // Settings panel also hides itself unless /auth/me says is_admin).
+  const adminService = {
+    listUsers: () => client.request('/admin/users'),
+    approveUser: id => client.request('/admin/users/' + id + '/approve', { method: 'POST' }),
+    rejectUser: id => client.request('/admin/users/' + id + '/reject', { method: 'POST' }),
+    blockUser: id => client.request('/admin/users/' + id + '/block', { method: 'POST' }),
+    unblockUser: id => client.request('/admin/users/' + id + '/unblock', { method: 'POST' }),
+  }
+
+  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, goalService, exportService, backupService, categoryRuleService, adminService }
 }

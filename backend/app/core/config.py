@@ -12,6 +12,10 @@ class Settings:
     # Public OAuth client id for "Sign in with Google" (no secret needed
     # for the ID-token flow). Empty = Google login disabled.
     google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    # Approver account: new registrations stay pending until this
+    # user approves them in Settings. Read at call time in
+    # services/approval so tests/Render env changes apply live.
+    admin_email: str = os.getenv("ADMIN_EMAIL", "").strip().lower()
     static_dir: Path = Path(os.getenv("STATIC_DIR", "/app/static"))
     upload_dir: Path = Path(os.getenv("UPLOAD_DIR", "/app/uploads" if os.path.exists("/app") else "./uploads"))
 

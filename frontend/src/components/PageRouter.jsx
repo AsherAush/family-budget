@@ -183,6 +183,8 @@ export default function PageRouter({
           onDeleteAll={handleDeleteAll}
           onChangePassword={services.authService.changePassword}
           categoryRuleService={services.categoryRuleService}
+          authService={services.authService}
+          adminService={services.adminService}
           backupService={services.backupService}
           onRestored={() => {
             monthData.reload(); extras.reload()

@@ -84,7 +84,9 @@ def init_db():
     # Tiny migrations for columns added after first release.
     wanted = {
         "transactions": {"subcategory": "VARCHAR DEFAULT ''"},
-        "users": {"reset_token_hash": "VARCHAR", "reset_expires_at": "TIMESTAMP"},
+        "users": {"reset_token_hash": "VARCHAR", "reset_expires_at": "TIMESTAMP",
+                  "status": "VARCHAR DEFAULT 'approved'",
+                  "created_at": "TIMESTAMP"},
     }
     insp = inspect(engine)
     for table, columns in wanted.items():

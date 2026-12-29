@@ -11,6 +11,7 @@ os.environ.setdefault("DATABASE_URL", f"sqlite:///{tempfile.mktemp(suffix='.db')
 from fastapi.testclient import TestClient
 
 from app.main import app
+from approval_helpers import approve_email
 from app.routers import auth as auth_router
 from app.services.google_auth import GoogleAuthError
 
@@ -42,6 +43,7 @@ def test_email_case_insensitive():
     mixed = email.replace("g-", "G-", 1).replace("@test.com", "@Test.COM")
     r = c.post('/auth/register', json={'email': mixed, 'password': 'password123'})
     assert r.status_code == 200
+    approve_email(email)  # new accounts wait for admin approval
     # Login with the all-lowercase spelling finds the same account.
     r = c.post('/auth/login', data={'username': email, 'password': 'password123'})
     assert r.status_code == 200
@@ -53,6 +55,7 @@ def test_email_case_insensitive():
 def test_google_login_existing_user(monkeypatch):
     email = unique_email()
     c.post('/auth/register', json={'email': email, 'password': 'password123'})
+    approve_email(email)
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id")
     # Google returns the email with different casing: same account.
     monkeypatch.setattr(auth_router, "verify_google_credential",
@@ -69,16 +72,21 @@ def test_google_login_creates_new_user_once(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id")
     monkeypatch.setattr(auth_router, "verify_google_credential",
                         lambda credential, client_id: email)
+    # A brand-new Google account is pending: no token until approved,
+    # and retrying does not create a duplicate user.
     first = c.post('/auth/google', json={'credential': 'fake-id-token-123'})
-    assert first.status_code == 200 and first.json()['email'] == email
+    assert first.status_code == 403
     second = c.post('/auth/google', json={'credential': 'fake-id-token-123'})
-    assert second.status_code == 200
-    # Same account both times (JWT subject), not a duplicate user.
-    from jose import jwt
-    from app.core.config import settings
-    sub = lambda tok: jwt.decode(tok, settings.jwt_secret,
-                                 algorithms=["HS256"])["sub"]
-    assert sub(first.json()['access_token']) == sub(second.json()['access_token'])
+    assert second.status_code == 403
+    from app.core.database import SessionLocal
+    from app.domain.models import User
+    session = SessionLocal()
+    rows = session.query(User).filter_by(email=email).all()
+    session.close()
+    assert len(rows) == 1 and rows[0].status == "pending"
+    approve_email(email)
+    third = c.post('/auth/google', json={'credential': 'fake-id-token-123'})
+    assert third.status_code == 200 and third.json()['email'] == email
 
 
 def test_google_login_unconfigured_and_invalid(monkeypatch):

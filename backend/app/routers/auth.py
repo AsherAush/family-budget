@@ -10,6 +10,8 @@ from ..domain.models import User
 from ..domain.schemas import (ChangePasswordIn, ForgotPasswordIn, GoogleLoginIn,
                               RegisterIn, ResetPasswordIn)
 from ..repositories.repositories import UserRepository
+from ..services.approval import (PENDING_MESSAGE, ensure_approved,
+                                 initial_status, is_admin)
 from ..services.google_auth import (GoogleAuthError, configured_client_id,
                                     verify_google_credential)
 
@@ -20,20 +22,36 @@ def register(body: RegisterIn, session: Session = Depends(get_db)):
     repo = UserRepository(session)
     if repo.by_email(body.email):
         raise HTTPException(400, "Email already registered")
-    user = repo.add(User(email=body.email.strip().lower(), password_hash=hash_password(body.password)))
-    return {"access_token": make_token(user.id), "token_type": "bearer"}
+    email = body.email.strip().lower()
+    user = repo.add(User(email=email,
+                         password_hash=hash_password(body.password),
+                         status=initial_status(session, email)))
+    if user.status != "approved":
+        # No token until the admin approves (Settings -> user approval).
+        return {"status": "pending", "message": PENDING_MESSAGE}
+    return {"access_token": make_token(user.id), "token_type": "bearer",
+            "status": "approved"}
 
 @router.post("/auth/login")
 def login(form: OAuth2PasswordRequestForm = Depends(), session: Session = Depends(get_db)):
     user = UserRepository(session).by_email(form.username)
     if not user or not verify_password(form.password, user.password_hash):
         raise HTTPException(401, "Wrong email or password")
+    ensure_approved(session, user)  # 403 Hebrew while pending/blocked
     return {"access_token": make_token(user.id), "token_type": "bearer"}
 
 @router.get("/auth/config")
 def auth_config():
     """Public login options for the frontend (client id is not a secret)."""
     return {"google_client_id": configured_client_id() or None}
+
+@router.get("/auth/me")
+def me(user: User = Depends(current_user)):
+    """Who am I: email, approval status, admin flag (Settings UI)."""
+    return {"id": user.id, "email": user.email,
+            "status": user.status or "approved",
+            "is_admin": is_admin(user)}
+
 
 @router.post("/auth/google")
 def google_login(body: GoogleLoginIn, session: Session = Depends(get_db)):
@@ -55,7 +73,9 @@ def google_login(body: GoogleLoginIn, session: Session = Depends(get_db)):
     if not user:
         user = repo.add(User(
             email=email,
-            password_hash=hash_password(secrets.token_urlsafe(32))))
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+            status=initial_status(session, email)))
+    ensure_approved(session, user)  # new Google accounts wait for approval
     return {"access_token": make_token(user.id), "token_type": "bearer",
             "email": user.email}
 

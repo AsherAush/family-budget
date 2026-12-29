@@ -29,4 +29,8 @@ def current_user(token: str = Depends(oauth2_scheme), session: Session = Depends
     user = session.get(User, user_id)
     if not user:
         raise HTTPException(401, "User not found")
+    # Pending/blocked accounts cannot use the API even with an old
+    # token issued before they were blocked.
+    from ..services.approval import ensure_approved
+    ensure_approved(session, user)
     return user

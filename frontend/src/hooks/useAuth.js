@@ -5,7 +5,7 @@ const EMAIL_KEY = 'account-email'
 
 /** Owns the session token; credential form state stays in LoginScreen. */
 
-export function useAuth({ onError } = {}) {
+export function useAuth({ onError, onNotice } = {}) {
   const [token, setToken] = useState(tokenStorage.get)
   // The JWT carries only the user id, so the login email is remembered
   // locally for the sidebar account row; sessions from before this
@@ -25,6 +25,13 @@ export function useAuth({ onError } = {}) {
       const data = mode === 'register'
         ? await authService.register(email, password)
         : await authService.login(email, password)
+      if (!data.access_token) {
+        // Registration created a pending account: no token until the
+        // admin approves. Show it as a notice, not an error.
+        onNotice?.(data.message
+          || 'החשבון נוצר וממתין לאישור מנהל המערכת.')
+        return
+      }
       tokenStorage.set(data.access_token)
       setToken(data.access_token)
       const normalized = email.trim().toLowerCase()
@@ -33,7 +40,7 @@ export function useAuth({ onError } = {}) {
     } catch (e) {
       onError?.(e.message)
     }
-  }, [onError])
+  }, [onError, onNotice])
 
   const authenticateWithGoogle = useCallback(async (authService, credential) => {
     onError?.('')

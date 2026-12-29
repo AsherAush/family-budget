@@ -3,12 +3,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["DATABASE_URL"] = "sqlite:///" + tempfile.mktemp(suffix=".db")
 from fastapi.testclient import TestClient
 from app.main import app
+from approval_helpers import register_approved_token
 
 client = TestClient(app)
 
 def auth_headers():
-    r = client.post("/auth/register", json={"email": "t@test.com", "password": "password123"})
-    return {"Authorization": "Bearer " + r.json()["access_token"]}
+    tok = register_approved_token(client, "t@test.com")
+    return {"Authorization": "Bearer " + tok}
 
 def test_full_flow():
     h = auth_headers()

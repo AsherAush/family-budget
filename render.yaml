@@ -30,3 +30,7 @@ services:
       # (public identifier, no secret). Empty = button hidden.
       - key: GOOGLE_CLIENT_ID
         sync: false
+      # Approver account: new registrations wait for this user's
+      # approval in Settings. MUST be set to the owner's email.
+      - key: ADMIN_EMAIL
+        sync: false

@@ -82,7 +82,7 @@ export default function LoginScreen({ error, notice, onAuthenticate, onForgotPas
                   onChange={setPassword}
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
                 />
-                {isRegister && <FieldHint>לפחות 8 תווים.</FieldHint>}
+                {isRegister && <FieldHint>לפחות 8 תווים. החשבון ייפתח אחרי אישור מנהל המערכת.</FieldHint>}
               </Field>
               <Button $variant="primary" $big $loading={busy} disabled={busy}>
                 {busy

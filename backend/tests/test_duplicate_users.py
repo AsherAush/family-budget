@@ -23,6 +23,7 @@ from app.domain.models import (
     BalanceItem, Budget, CategoryRule, Goal, RecurringRule, Transaction, User,
 )
 from app.main import app
+from approval_helpers import approve_email
 
 c = TestClient(app)
 
@@ -125,6 +126,7 @@ def test_register_and_login_case_variants_rejected_and_ok():
     r = c.post('/auth/register',
                json={'email': email, 'password': 'password123'})
     assert r.status_code == 400
+    approve_email(email)
     # Login with yet another casing works.
     r = c.post('/auth/login',
                data={'username': email.replace('@', '@').title(),

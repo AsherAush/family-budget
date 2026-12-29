@@ -2,13 +2,14 @@ import os, tempfile
 os.environ.setdefault("DATABASE_URL", f"sqlite:///{tempfile.mktemp(suffix='.db')}")
 from fastapi.testclient import TestClient
 from app.main import app
+from approval_helpers import register_approved_token
 
 c = TestClient(app)
 _n = [0]
 def user():
     _n[0] += 1
     email = f"u{_n[0]}@test.com"
-    tok = c.post('/auth/register', json={'email': email, 'password': 'password123'}).json()['access_token']
+    tok = register_approved_token(c, email)
     return email, {'Authorization': 'Bearer ' + tok}
 
 def test_login_and_change_password():

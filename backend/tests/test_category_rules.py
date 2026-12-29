@@ -3,13 +3,14 @@ import os, tempfile, uuid
 os.environ.setdefault("DATABASE_URL", f"sqlite:///{tempfile.mktemp(suffix='.db')}")
 from fastapi.testclient import TestClient
 from app.main import app
+from approval_helpers import register_approved_token
 from app.services.category_rules import match_rules, normalize_pattern
 
 c = TestClient(app)
 
 def user():
     email = f"rules-{uuid.uuid4().hex[:8]}@test.com"
-    tok = c.post('/auth/register', json={'email': email, 'password': 'password123'}).json()['access_token']
+    tok = register_approved_token(c, email)
     return {'Authorization': 'Bearer ' + tok}
 
 def add_tx(h, note, category='סופר, מזון ופארם', subcategory='קניות בסופר'):

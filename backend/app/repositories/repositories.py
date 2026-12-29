@@ -10,6 +10,14 @@ class UserRepository:
     def by_email(self, email: str): return self.session.query(User).filter_by(email=email.strip().lower()).first()
     def add(self, user: User) -> User:
         self.session.add(user); self.session.commit(); self.session.refresh(user); return user
+    def count(self) -> int:
+        return self.session.query(User).count()
+    def list_all(self):
+        return self.session.query(User).order_by(User.id).all()
+    def get(self, user_id: int):
+        return self.session.get(User, user_id)
+    def delete(self, user: User) -> None:
+        self.session.delete(user); self.session.commit()
 
 class TransactionRepository:
     def __init__(self, session: Session): self.session = session
