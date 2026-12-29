@@ -16,6 +16,7 @@ import {
 export default function CategoryCard({
   id, type, category, subcategories, colorIndex, total, subTotals,
   openKey, busy, onToggleRow, onAdd, onAddCustomSubcategory,
+  transactions, onDeleteTransaction,
   budget, onSetBudget, onDeleteBudget, notify, onError,
 }) {
   const [newSub, setNewSub] = useState('')
@@ -52,6 +53,11 @@ export default function CategoryCard({
                 busy={busy}
                 onToggle={() => onToggleRow(key)}
                 onAdd={form => onAdd(type, category, sub, form)}
+                transactions={(transactions || []).filter(t =>
+                  t.type === type && t.category === category && (t.subcategory || '') === sub)}
+                onDelete={onDeleteTransaction}
+                notify={notify}
+                onError={onError}
               />
             )
           })}

@@ -1,18 +1,46 @@
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { fmt } from '../utils/format.js'
 import QuickAddForm from './QuickAddForm.jsx'
 import Icon from './icons/Icon.jsx'
-import { AmtCell, InlineCell, PlusCell, Row, ToggleButton } from './SubcategoryRow.styles.js'
+import {
+  AmtCell, DeleteButton, EmptyNote, InlineCell, PlusCell, Row, ToggleButton,
+  TxAmount, TxDate, TxItem, TxList, TxNote,
+} from './SubcategoryRow.styles.js'
 
-export default function SubcategoryRow({ name, amount, open, busy, onToggle, onAdd }) {
+const shortDate = iso => (iso && iso.length >= 10 ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : iso || '')
+
+/**
+ * One subcategory row: monthly sum, and when open — the month's
+ * transactions in this cell (each deletable) plus the quick-add form.
+ */
+export default function SubcategoryRow({
+  name, amount, open, busy, onToggle, onAdd,
+  transactions = [], onDelete, notify, onError,
+}) {
+  const [deletingId, setDeletingId] = useState(null)
+  const rows = [...transactions].sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+
+  const remove = async t => {
+    if (!window.confirm(`למחוק לצמיתות את התנועה ${name} ${fmt(t.amount)}?`)) return
+    setDeletingId(t.id)
+    try {
+      await onDelete(t.id)
+      notify?.('התנועה נמחקה')
+    } catch (e) {
+      onError?.(e.message)
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
   return (
     <Fragment>
-      <Row $open={open} onClick={onToggle} title="לחץ להוספת תנועה">
+      <Row $open={open} onClick={onToggle} title="לחץ להוספה או מחיקה">
         <td>{name}</td>
         <AmtCell $zero={!amount}>{amount ? fmt(amount) : '—'}</AmtCell>
         <PlusCell>
           <ToggleButton type="button" aria-expanded={open}
-            aria-label={(open ? 'סגירת הוספת תנועה ל' : 'הוספת תנועה ל') + name}
+            aria-label={(open ? 'סגירת ' : 'פתיחת ') + name}
             onClick={e => { e.stopPropagation(); onToggle() }}>
             <Icon name={open ? 'x' : 'plus'} size={16} />
           </ToggleButton>
@@ -20,6 +48,25 @@ export default function SubcategoryRow({ name, amount, open, busy, onToggle, onA
       </Row>
       {open && (
         <tr><InlineCell colSpan="3">
+          {rows.length ? (
+            <TxList>
+              {rows.map(t => (
+                <TxItem key={t.id}>
+                  <TxDate>{shortDate(t.date)}</TxDate>
+                  <TxNote>{t.note || name}</TxNote>
+                  <TxAmount>{fmt(t.amount)}</TxAmount>
+                  <DeleteButton type="button" title="מחיקה לצמיתות"
+                    aria-label={`מחיקת תנועה ${name} ${fmt(t.amount)}`}
+                    disabled={deletingId === t.id}
+                    onClick={() => remove(t)}>
+                    <Icon name="trash" size={15} />
+                  </DeleteButton>
+                </TxItem>
+              ))}
+            </TxList>
+          ) : (
+            <EmptyNote>אין תנועות החודש בתת־הקטגוריה הזו.</EmptyNote>
+          )}
           <QuickAddForm busy={busy} onSubmit={onAdd} />
         </InlineCell></tr>
       )}

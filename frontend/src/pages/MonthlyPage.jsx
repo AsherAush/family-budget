@@ -57,7 +57,9 @@ export default function MonthlyPage({
               subTotals={subTotals}
               catTotals={catTotals}
               budgets={budgets}
+              transactions={transactions}
               onAddTransaction={onAddTransaction}
+              onDeleteTransaction={onDeleteTransaction}
               onSetBudget={onSetBudget}
               onDeleteBudget={onDeleteBudget}
               notify={notify}
