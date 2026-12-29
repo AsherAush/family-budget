@@ -1,13 +1,16 @@
 import { useState } from 'react'
+import { useAsyncAction } from '../../hooks/useAsyncAction.js'
 import Icon from '../icons/Icon.jsx'
 import { Button } from '../ui/Button.jsx'
-import { Muted, ErrorText } from '../ui/text.js'
-import { AuthForm, EmailInput, FormTitle, Notice } from './AuthForms.styles.js'
-import { useAsyncAction } from '../../hooks/useAsyncAction.js'
+import { ErrorText, Muted } from '../ui/text.js'
+import { AuthForm, EmailField, EmailInput, EmailLabel, FormTitle, Notice } from './AuthForms.styles.js'
 
 const GENERIC = 'אם קיים חשבון עם האימייל הזה, נשלח אליו קישור לאיפוס הסיסמה. כדאי לבדוק גם בתיקיית הספאם.'
 
-/** Forgot-password form shown from the login screen. */
+/**
+ * Forgot-password form shown from the login screen. The result
+ * copy stays generic and never exposes server configuration.
+ */
 export default function ForgotPasswordForm({ initialEmail, onForgotPassword, onBack }) {
   const [email, setEmail] = useState(initialEmail || '')
   const { busy, run, isBusy } = useAsyncAction()
@@ -27,20 +30,26 @@ export default function ForgotPasswordForm({ initialEmail, onForgotPassword, onB
       <FormTitle>שכחתי סיסמה</FormTitle>
       <Muted as="p">הזן את האימייל של החשבון ונשלח קישור לאיפוס.</Muted>
       <AuthForm onSubmit={submit}>
-        <EmailInput type="email" placeholder="אימייל" value={email} required disabled={busy}
-          autoComplete="email" onChange={e => setEmail(e.target.value)} />
-        <Button $variant="primary" $big disabled={busy}>
+        <EmailField>
+          <EmailLabel htmlFor="forgot-email">אימייל</EmailLabel>
+          <EmailInput id="forgot-email" type="email" dir="ltr"
+            placeholder="name@example.com" value={email} required
+            disabled={busy} autoComplete="email" inputMode="email"
+            onChange={e => setEmail(e.target.value)} />
+        </EmailField>
+        <Button $variant="primary" $big $loading={busy} disabled={busy}>
           {busy ? 'שולח…' : <><Icon name="lock" size={17} /> שליחת קישור לאיפוס</>}
         </Button>
-        <Button type="button" $variant="ghost" disabled={busy} onClick={onBack}>חזרה לכניסה</Button>
+        <Button type="button" $variant="ghost" disabled={busy} onClick={onBack}>
+          חזרה לכניסה
+        </Button>
       </AuthForm>
       {error && <ErrorText role="alert">{error}</ErrorText>}
       {result && (
         <Notice role="status">
-          {result.message || GENERIC}
+          {GENERIC}
           {result.email_sent === false && (
-            <><br />שימו לב: שליחת אימייל עדיין לא מוגדרת בשרת הזה, ולכן הקישור לא נשלח בפועל.
-            כדי להפעיל אותה יש להגדיר SMTP בקובץ ‎.env‎ של השרת ולהפעיל מחדש.</>
+            <><br />אם לא הגיע מייל תוך כמה דקות, בדקו שוב את כתובת האימייל ונסו פעם נוספת.</>
           )}
         </Notice>
       )}

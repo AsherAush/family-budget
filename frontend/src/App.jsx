@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createApiClient } from './api/client.js'
 import { createServices } from './api/services.js'
-import Footer from './components/Footer.jsx'
 import GlobalErrorBanner from './components/GlobalErrorBanner.jsx'
 import LoginScreen from './components/LoginScreen.jsx'
 import ResetPasswordScreen from './components/auth/ResetPasswordScreen.jsx'
@@ -210,9 +209,10 @@ export default function App() {
                 notify={notify}
                 onError={onError}
                 actions={actions}
+                email={email}
+                onLogout={logout}
               />
             </ErrorBoundary>
-            <Footer />
           </Main>
         </ContentColumn>
       </ShellGrid>

@@ -89,5 +89,12 @@ export function createServices(client) {
     downloadCsv: () => client.download('/export.csv', 'family-budget.csv'),
   }
 
-  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, goalService, exportService }
+  // Learned categorization rules (GET/DELETE /category-rules exist on
+  // the backend; rules are created by manual re-categorization only).
+  const categoryRuleService = {
+    list: () => client.request('/category-rules'),
+    remove: id => client.request('/category-rules/' + id, { method: 'DELETE' }),
+  }
+
+  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, goalService, exportService, categoryRuleService }
 }

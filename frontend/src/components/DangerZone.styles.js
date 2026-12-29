@@ -1,31 +1,58 @@
 import styled, { css } from 'styled-components'
 import { Button } from './ui/Button.jsx'
-import { Card } from './ui/Card.jsx'
 
-export const DangerPanel = styled(Card)`
-  border-color: color-mix(in srgb, ${({ theme }) => theme.red} 35%, transparent);
-  @media (max-width: 820px) { padding: 19px; }`
-export const Intro = styled.p`color: ${({ theme }) => theme.muted};`
+export const DangerPanel = styled.div`
+  border: 1px solid color-mix(in srgb, ${({ theme }) => theme.expense} 35%, transparent);
+  border-radius: ${({ theme }) => theme.radii.lg};
+  padding: ${({ theme }) => theme.spacing[5]};
+  display: grid; gap: ${({ theme }) => theme.spacing[3]};
+  h3 {
+    margin: 0; display: inline-flex; align-items: center;
+    gap: ${({ theme }) => theme.spacing[2]};
+    color: ${({ theme }) => theme.expense};
+  }
+`
+export const Intro = styled.p`
+  margin: 0; color: ${({ theme }) => theme.muted}; line-height: 1.6;
+`
 export const DangerActions = styled.div`
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px; margin-top: 16px;`
+  display: grid; gap: ${({ theme }) => theme.spacing[4]};
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+`
 export const DangerButton = styled(Button)`
-  display: grid; gap: 5px; justify-items: center; text-align: center;
-  padding: 20px 16px; font-size: 16px; font-weight: 700;
-  color: ${({ theme }) => theme.red};
-  border: 1.5px dashed color-mix(in srgb, ${({ theme }) => theme.red} 50%, transparent);
-  background: ${({ theme }) => theme.panel}; border-radius: 16px;
-  small { color: ${({ theme }) => theme.muted}; font-weight: 400; font-size: 13px; }
-  .icon { margin-inline-end: 0; }
-  &:hover { background: color-mix(in srgb, ${({ theme }) => theme.red} 8%,
-    ${({ theme }) => theme.panel}); }
+  display: grid; gap: ${({ theme }) => theme.spacing[2]};
+  justify-items: center; text-align: center;
+  padding: ${({ theme }) => theme.spacing[5]} ${({ theme }) => theme.spacing[4]};
+  min-height: 44px; font-weight: 700;
+  color: ${({ theme }) => theme.expense};
+  border: 1.5px dashed color-mix(in srgb, ${({ theme }) => theme.expense} 50%, transparent);
+  background: ${({ theme }) => theme.panel};
+  border-radius: ${({ theme }) => theme.radii.lg};
+  small {
+    color: ${({ theme }) => theme.muted}; font-weight: 400; line-height: 1.6;
+    font-size: ${({ theme }) => theme.typography.bodySm.size};
+  }
+  &:hover:not(:disabled) { background: ${({ theme }) => theme.expenseSoft}; }
   ${({ theme, $strong }) => $strong && css`
-    color: #fff; border-style: solid; border-color: ${theme.redStrong};
-    background: ${theme.redStrong};
-    small { color: rgba(255, 255, 255, .92); }
-    &:hover, &:active { background: color-mix(in srgb, ${theme.redStrong} 88%, #000); }`}`
+    color: ${theme.onAccent}; border-style: solid;
+    border-color: ${theme.expenseStrong};
+    background: ${theme.expenseStrong};
+    small { color: ${theme.onAccentNegative}; }
+    &:hover:not(:disabled), &:active:not(:disabled) {
+      background: color-mix(in srgb, ${theme.expenseStrong} 88%, #000);
+    }`}
+`
 export const UploadMsg = styled.p`
-  margin-top: 14px; padding: 12px 16px; border-radius: 14px;
-  background: color-mix(in srgb, ${({ theme }) => theme.green} 9%,
-    ${({ theme }) => theme.panel});
-  border: 1px solid color-mix(in srgb, ${({ theme }) => theme.green} 35%, transparent);`
+  margin: 0; padding: ${({ theme }) => theme.spacing[3]} ${({ theme }) => theme.spacing[4]};
+  border-radius: ${({ theme }) => theme.radii.md};
+  background: ${({ theme }) => theme.incomeSoft};
+  border: 1px solid color-mix(in srgb, ${({ theme }) => theme.income} 35%, transparent);
+`
+export const TypedField = styled.div`
+  display: grid; gap: ${({ theme }) => theme.spacing[2]};
+  input { min-height: 44px; }
+`
+export const TypedLabel = styled.label`
+  font-weight: 600;
+  font-size: ${({ theme }) => theme.typography.bodySm.size};
+`

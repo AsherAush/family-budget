@@ -1,6 +1,13 @@
 import BalanceView from '../components/BalanceView.jsx'
-import { PageStack } from '../components/ui/layout.js'
+import { PageContext, PageStack } from '../components/ui/layout.js'
 
 export default function BalancePage(props) {
-  return <PageStack><BalanceView {...props} /></PageStack>
+  return (
+    <PageStack>
+      <PageContext>
+        תמונת מצב נוכחית של נכסים מול התחייבויות · לעדכון סכום של פריט מוחקים ומוסיפים מחדש
+      </PageContext>
+      <BalanceView {...props} />
+    </PageStack>
+  )
 }

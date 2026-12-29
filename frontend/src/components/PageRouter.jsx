@@ -25,7 +25,7 @@ function PageLoading() {
 /** Renders the active page, mapping the grouped props object to each page. */
 export default function PageRouter({
   page, month, year, monthData, extras, annualData, balanceData, goalsData, services,
-  theme, setTheme, navigate, notify, onError, actions,
+  theme, setTheme, navigate, notify, onError, actions, email, onLogout,
 }) {
   const {
     handleUpload, withExtrasReload, handleGenerateRecurring,
@@ -92,12 +92,11 @@ export default function PageRouter({
         <InsightsPage
           insights={extras.insights}
           summary={monthData.summary}
-          budgets={extras.budgets}
+          month={month}
           loading={extras.loading}
           summaryError={monthData.error}
           onRetrySummary={monthData.reload}
           insightsError={extras.errors.insights}
-          budgetsError={extras.errors.budgets}
           onRetry={extras.reload}
           onNavigate={navigate}
         />
@@ -126,6 +125,7 @@ export default function PageRouter({
           error={extras.errors.budgets}
           onRetry={extras.reload}
           onSetBudget={extras.setBudget}
+          onDeleteBudget={extras.deleteBudget}
           notify={notify}
           onError={onError}
         />
@@ -150,6 +150,7 @@ export default function PageRouter({
           loading={annualData.loading}
           error={annualData.error}
           onRetry={annualData.reload}
+          onNavigate={navigate}
         />
       )}
       {page === 'balance' && (
@@ -160,6 +161,7 @@ export default function PageRouter({
           onRetry={balanceData.reload}
           onAdd={balanceData.addItem}
           onDelete={balanceData.deleteItem}
+          notify={notify}
           onError={onError}
         />
       )}
@@ -167,10 +169,13 @@ export default function PageRouter({
         <SettingsPage
           theme={theme}
           onThemeChange={setTheme}
+          email={email}
+          onLogout={onLogout}
           onExport={() => services.exportService.downloadCsv()}
           onDeleteImported={handleDeleteImported}
           onDeleteAll={handleDeleteAll}
           onChangePassword={services.authService.changePassword}
+          categoryRuleService={services.categoryRuleService}
           onError={onError}
           notify={notify}
         />

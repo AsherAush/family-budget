@@ -1,53 +1,103 @@
 import { useState } from 'react'
-import Icon from './icons/Icon.jsx'
-import { Button } from './ui/Button.jsx'
-import { Muted, ErrorText } from './ui/text.js'
+import { useAsyncAction } from '../hooks/useAsyncAction.js'
+import AuthBrand from './auth/AuthBrand.jsx'
 import ForgotPasswordForm from './auth/ForgotPasswordForm.jsx'
 import PasswordField from './auth/PasswordField.jsx'
-import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import { SuccessText } from './auth/AuthForms.styles.js'
-import { Screen, LoginCard, Logo, Title, LoginForm, LoginInput } from './LoginScreen.styles.js'
+import Icon from './icons/Icon.jsx'
+import { Button } from './ui/Button.jsx'
+import { ErrorText } from './ui/text.js'
+import {
+  Field, FieldHint, FieldLabel, LoginCard, LoginForm, LoginInput,
+  Screen, Tab, Tabs,
+} from './LoginScreen.styles.js'
 
+/**
+ * Login / register with real tabs, labels and autoComplete.
+ * Email and password fields are dir="ltr". Register validates the
+ * 8-character minimum before submit; login does not nag about it.
+ * Flows and guards are unchanged (onAuthenticate / onForgotPassword).
+ */
 export default function LoginScreen({ error, notice, onAuthenticate, onForgotPassword }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [mode, setMode] = useState('login')
-  const [pendingMode, setPendingMode] = useState('')
+  const [mode, setMode] = useState('login') // login | register | forgot
+  const [localError, setLocalError] = useState('')
   const { busy, run, isBusy } = useAsyncAction()
+  const isRegister = mode === 'register'
 
-  const authenticate = async authMode => {
+  const switchMode = next => {
+    setMode(next)
+    setLocalError('')
+  }
+
+  const submit = async e => {
+    e.preventDefault()
     if (isBusy()) return
-    setPendingMode(authMode)
-    try { await run(() => onAuthenticate(authMode, email, password)) }
-    finally { setPendingMode('') }
+    if (isRegister && password.length < 8) {
+      setLocalError('הסיסמה חייבת להכיל לפחות 8 תווים')
+      return
+    }
+    setLocalError('')
+    await run(() => onAuthenticate(mode, email.trim(), password))
   }
 
   return (
     <Screen>
       <LoginCard as="div">
-        <Logo><Icon name="home" size={40} /></Logo>
-        <Title>התקציב שלנו</Title>
+        <AuthBrand />
         {mode === 'forgot' ? (
           <ForgotPasswordForm initialEmail={email} onForgotPassword={onForgotPassword}
-            onBack={() => setMode('login')} />
+            onBack={() => switchMode('login')} />
         ) : (
           <>
-            <Muted as="p">ניהול תקציב משפחתי חכם, חודש אחרי חודש</Muted>
-            <LoginForm onSubmit={e => { e.preventDefault(); authenticate('login') }}>
-              <LoginInput type="email" placeholder="אימייל" value={email} disabled={busy}
-                autoComplete="email" onChange={e => setEmail(e.target.value)} required />
-              <PasswordField placeholder="סיסמה, לפחות 8 תווים" value={password} disabled={busy}
-                onChange={setPassword} autoComplete="current-password" />
-              <Button $variant="primary" $big disabled={busy}>
-                {pendingMode === 'login' ? 'נכנס…' : 'כניסה'}
+            <Tabs role="tablist" aria-label="כניסה או הרשמה">
+              <Tab type="button" role="tab" id="auth-tab-login"
+                aria-selected={mode === 'login'} $active={mode === 'login'}
+                disabled={busy} onClick={() => switchMode('login')}>
+                כניסה
+              </Tab>
+              <Tab type="button" role="tab" id="auth-tab-register"
+                aria-selected={isRegister} $active={isRegister}
+                disabled={busy} onClick={() => switchMode('register')}>
+                הרשמה
+              </Tab>
+            </Tabs>
+            <LoginForm onSubmit={submit}
+              aria-labelledby={isRegister ? 'auth-tab-register' : 'auth-tab-login'}>
+              <Field>
+                <FieldLabel htmlFor="auth-email">אימייל</FieldLabel>
+                <LoginInput id="auth-email" type="email" dir="ltr"
+                  placeholder="name@example.com" value={email} required
+                  disabled={busy} autoComplete="email" inputMode="email"
+                  onChange={e => setEmail(e.target.value)} />
+              </Field>
+              <Field>
+                <PasswordField
+                  label="סיסמה"
+                  placeholder={isRegister ? 'לפחות 8 תווים' : 'הסיסמה שלך'}
+                  value={password} disabled={busy}
+                  onChange={setPassword}
+                  autoComplete={isRegister ? 'new-password' : 'current-password'}
+                />
+                {isRegister && <FieldHint>לפחות 8 תווים.</FieldHint>}
+              </Field>
+              <Button $variant="primary" $big $loading={busy} disabled={busy}>
+                {busy
+                  ? (isRegister ? 'נרשם…' : 'נכנס…')
+                  : <><Icon name={isRegister ? 'plus' : 'check'} size={17} /> {isRegister ? 'יצירת חשבון' : 'כניסה'}</>}
               </Button>
-              <Button type="button" $variant="ghost" disabled={busy} onClick={() => setMode('forgot')}>שכחתי סיסמה</Button>
-              <Button type="button" $variant="ghost" disabled={busy} onClick={() => authenticate('register')}>
-                {pendingMode === 'register' ? 'נרשם…' : 'משתמש חדש? הרשמה'}
-              </Button>
+              {!isRegister && (
+                <Button type="button" $variant="ghost" disabled={busy}
+                  onClick={() => switchMode('forgot')}>
+                  שכחתי סיסמה
+                </Button>
+              )}
             </LoginForm>
             {notice && <SuccessText role="status">{notice}</SuccessText>}
-            {error && <ErrorText>{error}</ErrorText>}
+            {(localError || error) && (
+              <ErrorText role="alert">{localError || error}</ErrorText>
+            )}
           </>
         )}
       </LoginCard>
