@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://family-budget-djr8.onrender.com/sitemap.xml
