@@ -47,7 +47,7 @@ def google_login(body: GoogleLoginIn, session: Session = Depends(get_db)):
     if not client_id:
         raise HTTPException(503, "ההתחברות עם Google לא מוגדרת במערכת")
     try:
-        email = verify_google_credential(body.credential, client_id)
+        email = verify_google_credential(body.credential, client_id).strip().lower()
     except GoogleAuthError:
         raise HTTPException(401, "ההתחברות עם Google נכשלה, נסה שוב")
     repo = UserRepository(session)
