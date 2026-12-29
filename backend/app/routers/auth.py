@@ -12,6 +12,7 @@ from ..domain.schemas import (ChangePasswordIn, ForgotPasswordIn, GoogleLoginIn,
 from ..repositories.repositories import UserRepository
 from ..services.approval import (PENDING_MESSAGE, ensure_approved,
                                  initial_status, is_admin)
+from ..services.household import join_invited_household
 from ..services.google_auth import (GoogleAuthError, configured_client_id,
                                     verify_google_credential)
 
@@ -26,6 +27,7 @@ def register(body: RegisterIn, session: Session = Depends(get_db)):
     user = repo.add(User(email=email,
                          password_hash=hash_password(body.password),
                          status=initial_status(session, email)))
+    join_invited_household(session, user)  # invite = join + approval
     if user.status != "approved":
         # No token until the admin approves (Settings -> user approval).
         return {"status": "pending", "message": PENDING_MESSAGE}
@@ -50,7 +52,8 @@ def me(user: User = Depends(current_user)):
     """Who am I: email, approval status, admin flag (Settings UI)."""
     return {"id": user.id, "email": user.email, "name": user.name,
             "status": user.status or "approved",
-            "is_admin": is_admin(user)}
+            "is_admin": is_admin(user),
+            "household_role": user.household_role}
 
 
 @router.post("/auth/google")
@@ -76,6 +79,7 @@ def google_login(body: GoogleLoginIn, session: Session = Depends(get_db)):
             email=email, name=name,
             password_hash=hash_password(secrets.token_urlsafe(32)),
             status=initial_status(session, email)))
+        join_invited_household(session, user)
     elif name and user.name != name:
         # Keep the display name fresh from Google on every sign-in,
         # even while pending, so it is ready once approved.

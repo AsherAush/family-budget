@@ -15,7 +15,7 @@ router = APIRouter(tags=["backup"])
 def export_all(user: User = Depends(current_user),
                session: Session = Depends(get_db)):
     return JSONResponse(
-        export_backup(session, user.id),
+        export_backup(session, user.data_owner_id),
         headers={"Content-Disposition":
                  "attachment; filename=family-budget-backup.json"})
 
@@ -30,7 +30,7 @@ async def import_all(request: Request, user: User = Depends(current_user),
     if not isinstance(body, dict):
         raise HTTPException(422, "קובץ הגיבוי אינו תקין")
     try:
-        return import_backup(session, user.id, body.get("backup"),
+        return import_backup(session, user.data_owner_id, body.get("backup"),
                              body.get("mode", "merge"))
     except BackupError as exc:
         raise HTTPException(422, f"קובץ הגיבוי אינו תקין: {exc}")

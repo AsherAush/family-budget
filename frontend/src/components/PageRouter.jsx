@@ -186,6 +186,7 @@ export default function PageRouter({
           categoryRuleService={services.categoryRuleService}
           authService={services.authService}
           adminService={services.adminService}
+          householdService={services.householdService}
           backupService={services.backupService}
           onRestored={() => {
             monthData.reload(); extras.reload()

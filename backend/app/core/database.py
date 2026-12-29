@@ -31,7 +31,8 @@ def _merge_duplicate_users(eng):
     if "users" not in insp.get_table_names():
         return
     owned = [t for t in insp.get_table_names()
-             if t != "users"
+             if t not in ("users", "household_members", "household_invites",
+                          "households")
              and "user_id" in [c["name"] for c in insp.get_columns(t)]]
     with eng.begin() as conn:
         if eng.dialect.name == "postgresql":
@@ -61,6 +62,18 @@ def _merge_duplicate_users(eng):
                         "AND k.category = budgets.category "
                         "AND COALESCE(k.subcategory, '') = "
                         "COALESCE(budgets.subcategory, ''))"),
+                        {"dup": dup, "keeper": keeper})
+                if "household_members" in insp.get_table_names():
+                    conn.execute(text(
+                        "DELETE FROM household_members WHERE user_id = :dup"),
+                        {"dup": dup})
+                    conn.execute(text(
+                        "UPDATE households SET owner_id = :keeper "
+                        "WHERE owner_id = :dup"),
+                        {"dup": dup, "keeper": keeper})
+                    conn.execute(text(
+                        "UPDATE household_invites SET invited_by = :keeper "
+                        "WHERE invited_by = :dup"),
                         {"dup": dup, "keeper": keeper})
                 for table in owned:
                     conn.execute(text(
@@ -96,3 +109,38 @@ def init_db():
                 with engine.begin() as conn:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
     _merge_duplicate_users(engine)
+    _backfill_households(engine)
+
+
+def _backfill_households(eng):
+    """Every existing user gets a personal household as owner.
+
+    Idempotent, one transaction, advisory-locked on Postgres like
+    the duplicate-user merge. New tables come from create_all; this
+    only fills memberships for users who predate sharing.
+    """
+    insp = inspect(eng)
+    if "households" not in insp.get_table_names():
+        return
+    with eng.begin() as conn:
+        if eng.dialect.name == "postgresql":
+            conn.execute(text("SELECT pg_advisory_xact_lock(727273)"))
+        missing = conn.execute(text(
+            "SELECT u.id FROM users u LEFT JOIN household_members m "
+            "ON m.user_id = u.id WHERE m.id IS NULL ORDER BY u.id"
+        )).fetchall()
+        for (uid,) in missing:
+            house = conn.execute(text(
+                "SELECT id FROM households WHERE owner_id = :uid "
+                "ORDER BY id LIMIT 1"), {"uid": uid}).fetchone()
+            if house is None:
+                conn.execute(text(
+                    "INSERT INTO households (owner_id) VALUES (:uid)"),
+                    {"uid": uid})
+                house = conn.execute(text(
+                    "SELECT id FROM households WHERE owner_id = :uid "
+                    "ORDER BY id LIMIT 1"), {"uid": uid}).fetchone()
+            conn.execute(text(
+                "INSERT INTO household_members "
+                "(household_id, user_id, role) VALUES (:hid, :uid, 'owner')"),
+                {"hid": house[0], "uid": uid})

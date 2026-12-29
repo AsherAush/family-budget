@@ -15,14 +15,14 @@ async def import_bank(file: UploadFile = File(...), user: User = Depends(current
                       session: Session = Depends(get_db)):
     service = BankImportService(TransactionRepository(session),
                                 CategoryRuleService(CategoryRuleRepository(session)))
-    return service.import_file(user.id, file.filename or "", await read_limited(file))
+    return service.import_file(user.data_owner_id, file.filename or "", await read_limited(file))
 
 @router.post("/import/invoice")
 async def import_invoice(file: UploadFile = File(...), user: User = Depends(current_user),
                          session: Session = Depends(get_db)):
     service = InvoiceImportService(TransactionRepository(session),
                                    CategoryRuleService(CategoryRuleRepository(session)))
-    return service.import_file(user.id, file.filename or "", await read_limited(file))
+    return service.import_file(user.data_owner_id, file.filename or "", await read_limited(file))
 
 
 MAX_UPLOAD = 15 * 1024 * 1024  # 15 MB

@@ -5,7 +5,8 @@ from .core.config import settings
 from .core.database import init_db
 from .core.middleware import AuthRateLimitMiddleware, SecurityHeadersMiddleware
 from .core.static_site import mount_static_site
-from .routers import admin, auth, backup, balance, goals, imports, planning, transactions
+from .routers import (admin, auth, backup, balance, goals, household,
+                      imports, planning, transactions)
 
 init_db()
 app = FastAPI(title="Family Budget API")
@@ -19,7 +20,7 @@ app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
 def health():
     return {"ok": True}
 
-for router in (auth.router, admin.router, transactions.router, imports.router, balance.router, planning.router, goals.router, backup.router):
+for router in (auth.router, admin.router, transactions.router, imports.router, balance.router, planning.router, goals.router, backup.router, household.router):
     app.include_router(router)
     app.include_router(router, prefix="/api")
 

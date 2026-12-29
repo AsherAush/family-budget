@@ -94,3 +94,49 @@ class CategoryRule(Base):
     category = Column(String, nullable=False)
     subcategory = Column(String, default="")
     user = relationship("User", back_populates="category_rules")
+
+class Household(Base):
+    """A family household: one owner's data, shared with members.
+
+    Data rows stay scoped by the owner's user_id; members resolve to
+    the owner id (see services.household.data_owner_id), so sharing
+    needed no change to any data table.
+    """
+    __tablename__ = "households"
+    id = Column(Integer, primary_key=True)
+    owner_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=True)
+
+class HouseholdMember(Base):
+    """Membership of one user in exactly one household at a time.
+
+    role: owner | editor | viewer. A user's personal household (owned
+    by them) is kept while they belong to someone else's, so leaving
+    or being removed returns them to their own data untouched.
+    """
+    __tablename__ = "household_members"
+    __table_args__ = (UniqueConstraint("user_id", name="uq_household_member_user"),)
+    id = Column(Integer, primary_key=True)
+    household_id = Column(Integer, ForeignKey("households.id"), index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    role = Column(String, nullable=False, default="editor")
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=True)
+
+class HouseholdInvite(Base):
+    """Owner's invitation to an email, with the role it grants.
+
+    status: pending | accepted | declined | revoked. A brand-new
+    account registering with an invited email joins automatically
+    (the invite is also its approval); an existing account accepts
+    explicitly in Settings.
+    """
+    __tablename__ = "household_invites"
+    __table_args__ = (UniqueConstraint("household_id", "email",
+                                       name="uq_household_invite_email"),)
+    id = Column(Integer, primary_key=True)
+    household_id = Column(Integer, ForeignKey("households.id"), index=True, nullable=False)
+    email = Column(String, index=True, nullable=False)
+    role = Column(String, nullable=False, default="editor")
+    status = Column(String, nullable=False, default="pending")
+    invited_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=True)

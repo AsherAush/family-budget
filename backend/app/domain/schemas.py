@@ -79,3 +79,10 @@ class GoalPatch(BaseModel):
     target_amount: float | None = Field(default=None, gt=0)
     saved_amount: float | None = Field(default=None, ge=0)
     target_date: date_type | None = None
+
+class HouseholdInviteIn(BaseModel):
+    email: EmailStr
+    role: Literal["editor", "viewer"] = "editor"
+
+class HouseholdRoleIn(BaseModel):
+    role: Literal["editor", "viewer"]

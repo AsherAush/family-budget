@@ -116,5 +116,23 @@ export function createServices(client) {
     unblockUser: id => client.request('/admin/users/' + id + '/unblock', { method: 'POST' }),
   }
 
-  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, goalService, exportService, backupService, categoryRuleService, adminService }
+  // Family household sharing: invite by email, roles, accept/leave.
+  const householdService = {
+    get: () => client.request('/household'),
+    invite: (email, role) =>
+      client.request('/household/invites', jsonPost({ email, role })),
+    revokeInvite: id =>
+      client.request('/household/invites/' + id, { method: 'DELETE' }),
+    acceptInvite: id =>
+      client.request('/household/invites/' + id + '/accept', { method: 'POST' }),
+    declineInvite: id =>
+      client.request('/household/invites/' + id + '/decline', { method: 'POST' }),
+    setRole: (userId, role) =>
+      client.request('/household/members/' + userId, jsonPatch({ role })),
+    removeMember: userId =>
+      client.request('/household/members/' + userId, { method: 'DELETE' }),
+    leave: () => client.request('/household/leave', { method: 'POST' }),
+  }
+
+  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, goalService, exportService, backupService, categoryRuleService, adminService, householdService }
 }

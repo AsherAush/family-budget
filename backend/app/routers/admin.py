@@ -13,6 +13,7 @@ from ..core.security import current_user
 from ..domain.models import User
 from ..repositories.repositories import UserRepository
 from ..services.approval import is_admin
+from ..services.household import delete_user_household_rows
 
 router = APIRouter(tags=["admin"])
 
@@ -68,6 +69,7 @@ def reject_user(user_id: int, admin: User = Depends(require_admin),
     if target.status != "pending":
         raise HTTPException(400, "אפשר לדחות רק חשבון שממתין לאישור; "
                                  "חשבון פעיל אפשר לחסום")
+    delete_user_household_rows(session, target)
     UserRepository(session).delete(target)
     return {"ok": True}
 

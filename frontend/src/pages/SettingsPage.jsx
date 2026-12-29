@@ -2,6 +2,7 @@ import {
   AboutSection, AccountSection, AppearanceSection, DataSection,
 } from '../components/settings/SettingsSections.jsx'
 import AdminUsersPanel from '../components/settings/AdminUsersPanel.jsx'
+import HouseholdPanel from '../components/settings/HouseholdPanel.jsx'
 import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import { SettingsStack } from './SettingsPage.styles.js'
 
@@ -15,7 +16,7 @@ export default function SettingsPage({
   theme, onThemeChange, email, displayName, onLogout, onExport,
   onDeleteImported, onDeleteAll, onChangePassword,
   categoryRuleService, backupService, onRestored, onError, notify,
-  authService, adminService,
+  authService, adminService, householdService,
 }) {
   const { busy: exporting, run, isBusy } = useAsyncAction()
   const exportCsv = async () => {
@@ -30,6 +31,10 @@ export default function SettingsPage({
       <AccountSection email={email} displayName={displayName} onLogout={onLogout}
         onChangePassword={onChangePassword} notify={notify} />
       <AppearanceSection theme={theme} onThemeChange={onThemeChange} />
+      {householdService && (
+        <HouseholdPanel householdService={householdService}
+          onDataChanged={onRestored} notify={notify} onError={onError} />
+      )}
       {authService && adminService && (
         <AdminUsersPanel authService={authService} adminService={adminService}
           notify={notify} onError={onError} />
