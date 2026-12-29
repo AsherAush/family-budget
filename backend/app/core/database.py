@@ -18,7 +18,15 @@ def get_db():
 def init_db():
     from ..domain import models  # noqa: F401  (register tables)
     Base.metadata.create_all(engine)
-    cols = [c["name"] for c in inspect(engine).get_columns("transactions")]
-    if "subcategory" not in cols:
-        with engine.begin() as conn:
-            conn.execute(text("ALTER TABLE transactions ADD COLUMN subcategory VARCHAR DEFAULT ''"))
+    # Tiny migrations for columns added after first release.
+    wanted = {
+        "transactions": {"subcategory": "VARCHAR DEFAULT ''"},
+        "users": {"reset_token_hash": "VARCHAR", "reset_expires_at": "TIMESTAMP"},
+    }
+    insp = inspect(engine)
+    for table, columns in wanted.items():
+        existing = [c["name"] for c in insp.get_columns(table)]
+        for name, ddl in columns.items():
+            if name not in existing:
+                with engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
