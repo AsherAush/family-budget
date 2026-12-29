@@ -8,7 +8,7 @@ export const Toolbar = styled.div`
 
 export const SearchInput = styled(Input)`
   flex: 1; min-width: min(220px, 100%); min-height: 44px; padding: 11px 16px; border-radius: 99px;
-  @media (max-width: 640px) { min-width: 100%; }`
+  @media ${({ theme }) => theme.media.sm} { min-width: 100%; }`
 
 export const SortWrap = styled.div`min-width: 150px;`
 

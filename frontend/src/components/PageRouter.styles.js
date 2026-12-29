@@ -1,9 +1,12 @@
 import styled, { keyframes } from 'styled-components'
 
-const pageEnter = keyframes`from { opacity: 0; } to { opacity: 1; }`
+const pageEnter = keyframes`
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }`
 
 export const PageEnter = styled.div`
-  animation: ${pageEnter} .2s ease both;
+  animation: ${pageEnter} ${({ theme }) => theme.motion.page}
+    ${({ theme }) => theme.motion.easeOut} both;
   @media (prefers-reduced-motion: reduce) { animation: none; }`
 
 const spin = keyframes`to { transform: rotate(360deg); }`

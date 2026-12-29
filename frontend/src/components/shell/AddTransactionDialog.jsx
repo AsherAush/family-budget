@@ -3,7 +3,7 @@ import { useTheme } from 'styled-components'
 import { CAT_ICONS, TYPE_META } from '../../domain/constants.js'
 import { useAsyncAction } from '../../hooks/useAsyncAction.js'
 import { getCategoryColor } from '../../theme/tokens.js'
-import { dateInMonth, fmt } from '../../utils/format.js'
+import { dateInMonth, fmt, formatDate } from '../../utils/format.js'
 import AmountInput from '../ui/AmountInput.jsx'
 import { Button } from '../ui/Button.jsx'
 import Dialog from '../ui/Dialog.jsx'
@@ -75,7 +75,7 @@ export default function AddTransactionDialog({ month, structure, onAdd, onClose,
         await onAdd({ ...snapshot, amount: Number(snapshot.amount) })
         const where = snapshot.subcategory || snapshot.category
         const when = snapshot.date.slice(0, 7) !== month
-          ? ' · ' + snapshot.date.split('-').reverse().join('.')
+          ? ' · ' + formatDate(snapshot.date)
           : ''
         notify('נוספה ' + TYPE_META[snapshot.type].singular + ': ' +
           where + ' ' + fmt(snapshot.amount) + when)

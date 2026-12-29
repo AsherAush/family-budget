@@ -25,7 +25,7 @@ function PageLoading() {
 /** Renders the active page, mapping the grouped props object to each page. */
 export default function PageRouter({
   page, month, year, monthData, extras, annualData, balanceData, goalsData, services,
-  theme, setTheme, navigate, notify, onError, actions, email, onLogout,
+  theme, setTheme, navigate, notify, restoreDeleted, onError, actions, email, onLogout,
 }) {
   const {
     handleUpload, withExtrasReload, handleGenerateRecurring,
@@ -79,6 +79,8 @@ export default function PageRouter({
           onRetryExtras={extras.reload}
           onAddTransaction={withExtrasReload(monthData.addTransaction)}
           onDeleteTransaction={withExtrasReload(monthData.deleteTransaction)}
+          onRestoreTransaction={snap => restoreDeleted('transaction', snap)}
+          onRestoreBudget={snap => restoreDeleted('budget', snap)}
           onUpdateTransaction={withExtrasReload(monthData.updateTransaction)}
           onSetBudget={extras.setBudget}
           onDeleteBudget={extras.deleteBudget}
@@ -111,6 +113,7 @@ export default function PageRouter({
           onRetry={extras.reload}
           onAdd={extras.addRecurring}
           onDelete={extras.deleteRecurring}
+          onRestore={snap => restoreDeleted('recurring', snap)}
           onGenerate={handleGenerateRecurring}
           notify={notify}
           onError={onError}
@@ -126,6 +129,7 @@ export default function PageRouter({
           onRetry={extras.reload}
           onSetBudget={extras.setBudget}
           onDeleteBudget={extras.deleteBudget}
+          onRestoreBudget={snap => restoreDeleted('budget', snap)}
           notify={notify}
           onError={onError}
         />
@@ -139,6 +143,7 @@ export default function PageRouter({
           onAdd={goalsData.addGoal}
           onUpdate={goalsData.updateGoal}
           onDelete={goalsData.deleteGoal}
+          onRestore={snap => restoreDeleted('goal', snap)}
           notify={notify}
           onError={onError}
         />
@@ -161,6 +166,7 @@ export default function PageRouter({
           onRetry={balanceData.reload}
           onAdd={balanceData.addItem}
           onDelete={balanceData.deleteItem}
+          onRestore={snap => restoreDeleted('balance', snap)}
           notify={notify}
           onError={onError}
         />

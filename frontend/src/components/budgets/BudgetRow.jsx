@@ -7,7 +7,7 @@ import Icon from '../icons/Icon.jsx'
 import AmountInput from '../ui/AmountInput.jsx'
 import { Button } from '../ui/Button.jsx'
 import ProgressBar from '../ui/ProgressBar.jsx'
-import { useConfirmDialog } from '../ui/useConfirmDialog.jsx'
+import { budgetSnapshot, notifyUndo } from '../../hooks/useUndoDelete.js'
 import {
   AlertText, EditForm, IconButton, Row, RowActions, RowHead, RowName,
   RowNumbers,
@@ -17,10 +17,11 @@ const levelOf = percent => (percent >= 100 ? 'over' : percent >= 75 ? 'warn' : '
 
 /**
  * One budget row, editable in place: progress + alert level, inline
- * limit edit (upsert, subcategory preserved), delete with confirm.
+ * limit edit (upsert, subcategory preserved), delete with undo
+ * toast (undo re-upserts the same category/subcategory/limit).
  * The limit is a fixed monthly cap; spent is for the viewed month.
  */
-export default function BudgetRow({ budget, monthName, onSetBudget, onDeleteBudget, notify, onError }) {
+export default function BudgetRow({ budget, monthName, onSetBudget, onDeleteBudget, onRestore, notify, onError }) {
   const theme = useTheme()
   const [editing, setEditing] = useState(false)
   const [limit, setLimit] = useState('')
@@ -28,7 +29,6 @@ export default function BudgetRow({ budget, monthName, onSetBudget, onDeleteBudg
   const { busy, run, isBusy } = useAsyncAction()
   const [deleting, setDeleting] = useState(false)
   const deletingRef = useRef(false)
-  const [confirm, confirmDialog] = useConfirmDialog()
   const name = budget.category + (budget.subcategory ? ' · ' + budget.subcategory : '')
   const level = levelOf(budget.percent || 0)
   const fill = level === 'over' ? theme.expense
@@ -58,17 +58,17 @@ export default function BudgetRow({ budget, monthName, onSetBudget, onDeleteBudg
 
   const remove = async () => {
     if (deletingRef.current) return
-    const ok = await confirm({
-      title: 'מחיקת תקציב',
-      message: `למחוק את התקציב החודשי של ${name} (${fmt(budget.monthly_limit)})? התנועות עצמן לא יימחקו.`,
-      confirmLabel: 'מחק תקציב',
-      danger: true,
-    })
-    if (!ok) return
     deletingRef.current = true
     setDeleting(true)
-    try { await onDeleteBudget(budget.id); notify('התקציב נמחק', 'info') }
-    catch (err) { onError(err.message) }
+    const snapshot = budgetSnapshot(budget)
+    try {
+      await onDeleteBudget(budget.id)
+      notifyUndo(notify, {
+        text: 'התקציב נמחק',
+        restoredText: 'התקציב שוחזר',
+        restore: () => onRestore(snapshot),
+      })
+    } catch (err) { onError(err.message) }
     finally { deletingRef.current = false; setDeleting(false) }
   }
 
@@ -91,7 +91,6 @@ export default function BudgetRow({ budget, monthName, onSetBudget, onDeleteBudg
             ביטול
           </Button>
         </EditForm>
-        {confirmDialog}
       </Row>
     )
   }
@@ -128,7 +127,6 @@ export default function BudgetRow({ budget, monthName, onSetBudget, onDeleteBudg
             ? <><Icon name="alert" size={14} /> מתקרבים לגבול — נשארו {fmt(budget.remaining)} ב{monthName}</>
             : <>נשארו {fmt(budget.remaining)} ב{monthName}</>}
       </AlertText>
-      {confirmDialog}
     </Row>
   )
 }

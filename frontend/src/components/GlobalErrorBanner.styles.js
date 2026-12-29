@@ -12,11 +12,11 @@ export const Banner = styled.div`
   background: color-mix(in srgb, ${({ theme }) => theme.red} 9%, ${({ theme }) => theme.panel});
   border: 1px solid color-mix(in srgb, ${({ theme }) => theme.red} 40%, transparent);
   box-shadow: 0 6px 24px ${({ theme }) => theme.shadow};
-  @media (max-width: 820px) { bottom: calc(96px + env(safe-area-inset-bottom)); inset-inline: 14px; }
+  @media ${({ theme }) => theme.media.md} { bottom: calc(96px + env(safe-area-inset-bottom)); inset-inline: 14px; }
 `
 export const BannerText = styled.span`flex: 1; line-height: 1.5;`
 export const DismissButton = styled(Button)`
-  flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%;
+  flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
   color: ${({ theme }) => theme.red}; background: transparent; border-color: transparent;
   .icon { margin-inline-end: 0; }

@@ -58,7 +58,7 @@ export const LegendDot = styled(Dot)`margin-inline-end: 6px;`
 export const BalanceGrid = styled.section`
   display: grid; grid-template-columns: 1fr 1fr;
   gap: ${({ theme }) => theme.spacing[5]}; align-items: start;
-  @media (max-width: 900px) { grid-template-columns: 1fr; }
+  @media ${({ theme }) => theme.media.monthly} { grid-template-columns: 1fr; }
 `
 export const BalanceCard = styled(Card)`
   display: grid; gap: ${({ theme }) => theme.spacing[4]};

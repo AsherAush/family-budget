@@ -1,6 +1,13 @@
 export const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר']
 
 export const fmt = n => ((n||0) < 0 ? '-₪' : '₪') + Math.abs(Math.round(n || 0)).toLocaleString('he-IL')
+/** Compact axis/bar label: ₪950 / ₪12.5K / -₪3K (full fmt elsewhere). */
+export const fmtCompact = n => {
+  const abs = Math.abs(n || 0)
+  if (abs < 1000) return fmt(n)
+  const k = (abs / 1000).toFixed(1).replace(/\.0$/, '')
+  return `${n < 0 ? '-₪' : '₪'}${k}K`
+}
 export const percent = (part, total, digits = 1) =>
   total ? (part / total * 100).toFixed(digits) : 0
 export const today = () => { const d = new Date()

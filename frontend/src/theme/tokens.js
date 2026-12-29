@@ -30,12 +30,13 @@ export const typography = {
   kpi: { size: '28px', weight: 700, lineHeight: 1.35 },
 }
 
-export const breakpoints = { sm: 640, md: 820, lg: 1024 }
+export const breakpoints = { sm: 640, md: 820, monthly: 900, lg: 1024 }
 /** Ready-made media queries: `@media ${({ theme }) => theme.media.md}`. */
 export const media = {
   sm: `(max-width: ${breakpoints.sm}px)`,
   md: `(max-width: ${breakpoints.md}px)`,
   lg: `(max-width: ${breakpoints.lg}px)`,
+  monthly: `(max-width: ${breakpoints.monthly}px)`,
   upMd: `(min-width: ${breakpoints.md + 1}px)`,
   upLg: `(min-width: ${breakpoints.lg + 1}px)`,
 }

@@ -7,7 +7,7 @@ import { monthLabel } from '../utils/format.js'
     "צור תנועות" generates into the viewed month. */
 export default function RecurringPage({
   recurring, structure, month, loading, error, onRetry,
-  onAdd, onDelete, onGenerate, notify, onError,
+  onAdd, onDelete, onRestore, onGenerate, notify, onError,
 }) {
   if (loading && !recurring.length && !error) {
     return <PageSkeleton label="טוען את התנועות הקבועות…" />
@@ -26,6 +26,7 @@ export default function RecurringPage({
         month={month}
         onAdd={onAdd}
         onDelete={onDelete}
+        onRestore={onRestore}
         onGenerate={onGenerate}
         notify={notify}
         onError={onError}

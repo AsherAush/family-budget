@@ -6,7 +6,7 @@ import PageSkeleton from './ui/PageSkeleton.jsx'
 import { BalanceGrid } from './BalanceView.styles.js'
 
 /** Balance sheet: net-worth hero + assets / liabilities sections. */
-export default function BalanceView({ balance, loading, error, onRetry, onAdd, onDelete, notify, onError }) {
+export default function BalanceView({ balance, loading, error, onRetry, onAdd, onDelete, onRestore, notify, onError }) {
   if (error && !balance) {
     return <ErrorState title="לא הצלחנו לטעון את המאזן"
       message={error} onRetry={onRetry} />
@@ -32,6 +32,7 @@ export default function BalanceView({ balance, loading, error, onRetry, onAdd, o
             total={dataByKind[section.kind].total}
             onAdd={onAdd}
             onDelete={onDelete}
+            onRestore={onRestore}
             notify={notify}
             onError={onError}
           />

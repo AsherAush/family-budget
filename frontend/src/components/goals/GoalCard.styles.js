@@ -1,7 +1,9 @@
 import styled, { css } from 'styled-components'
+import { rowEnter } from '../ui/layout.js'
 import { Button } from '../ui/Button.jsx'
 
 export const Card = styled.article`
+  animation: ${rowEnter} ${({ theme }) => theme.motion.base} ${({ theme }) => theme.motion.easeOut} both;
   border: 1px solid ${({ theme }) => theme.border};
   background: ${({ theme }) => theme.panel2};
   border-radius: ${({ theme }) => theme.radii.lg};

@@ -25,7 +25,7 @@ export const BarItem = styled.button`
   cursor: pointer;
   .icon { margin: 0; }
   ${({ $active, theme }) => $active && css`
-    color: ${theme.accent};
+    color: ${theme.accentText};
     font-weight: 800;
   `}
 `
@@ -82,7 +82,7 @@ export const MoreItem = styled.button`
   &:hover { background: ${({ theme }) => theme.hover}; }
   ${({ $active, theme }) => $active && css`
     background: ${theme.accentSoft};
-    color: ${theme.accent};
+    color: ${theme.accentText};
     font-weight: 800;
     &:hover { background: ${theme.accentSoft}; }
   `}

@@ -29,7 +29,7 @@ export const Aside = styled.aside`
   transition: width ${({ theme }) => theme.motion.base} ${({ theme }) => theme.motion.easing};
   .sb-only-collapsed { display: none; }
   ${({ $collapsed }) => $collapsed && collapsedCss}
-  @media (min-width: 821px) and (max-width: ${({ theme }) => theme.breakpoints.lg}px) {
+  @media ${({ theme }) => theme.media.upMd} and ${({ theme }) => theme.media.lg} {
     ${collapsedCss}
     .sb-toggle { display: none; }
   }
@@ -103,9 +103,9 @@ export const NavItem = styled.button`
   &:hover { background: ${({ theme }) => theme.hover}; color: ${({ theme }) => theme.text}; }
   ${({ $active, theme }) => $active && css`
     background: ${theme.accentSoft};
-    color: ${theme.accent};
+    color: ${theme.accentText};
     font-weight: 800;
-    &:hover { background: ${theme.accentSoft}; color: ${theme.accent}; }
+    &:hover { background: ${theme.accentSoft}; color: ${theme.accentText}; }
     &::before {
       content: ''; position: absolute;
       inset-inline-start: 0; top: 10px; bottom: 10px; width: 3px;
@@ -133,7 +133,7 @@ export const Avatar = styled.span`
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 50%;
   background: ${({ theme }) => theme.accentSoft};
-  color: ${({ theme }) => theme.accent};
+  color: ${({ theme }) => theme.accentText};
   font-weight: 800; text-transform: uppercase;
   .icon { margin: 0; }
 `

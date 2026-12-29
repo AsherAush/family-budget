@@ -5,23 +5,22 @@ import Icon from './icons/Icon.jsx'
 import AmountInput from './ui/AmountInput.jsx'
 import { Button } from './ui/Button.jsx'
 import ProgressBar from './ui/ProgressBar.jsx'
-import { useConfirmDialog } from './ui/useConfirmDialog.jsx'
+import { budgetSnapshot, notifyUndo } from '../hooks/useUndoDelete.js'
 import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import { Actions, Bar, IconButton, Meta, Remaining, SetChip } from './BudgetBar.styles.js'
 
 /**
  * Per-category budget: progress bar green->amber->red, inline set
- * limit. Deleting asks first via the shared ConfirmDialog, consistent
- * with every other delete in the app (it used to delete instantly).
+ * limit. Delete is immediate with an undo toast, like every other
+ * single-item delete (undo re-upserts the same limit).
  */
-export default function BudgetBar({ budget, category, onSetBudget, onDeleteBudget, notify, onError }) {
+export default function BudgetBar({ budget, category, onSetBudget, onDeleteBudget, onRestore, notify, onError }) {
   const [editing, setEditing] = useState(false)
   const [limit, setLimit] = useState('')
   const [limitError, setLimitError] = useState('')
   const { busy, run, isBusy } = useAsyncAction()
   const [deleting, setDeleting] = useState(false)
   const deletingRef = useRef(false)
-  const [confirm, confirmDialog] = useConfirmDialog()
   const theme = useTheme()
 
   const save = async e => {
@@ -46,17 +45,17 @@ export default function BudgetBar({ budget, category, onSetBudget, onDeleteBudge
 
   const remove = async () => {
     if (deletingRef.current) return
-    const ok = await confirm({
-      title: 'מחיקת תקציב',
-      message: 'למחוק את התקציב החודשי של ' + category + ' (' +
-        fmt(budget.monthly_limit) + ')? התנועות עצמן לא יימחקו.',
-      confirmLabel: 'מחק תקציב', danger: true,
-    })
-    if (!ok) return
     deletingRef.current = true
     setDeleting(true)
-    try { await onDeleteBudget(budget.id); notify('התקציב נמחק', 'info') }
-    catch (e) { onError(e.message) }
+    const snapshot = budgetSnapshot(budget)
+    try {
+      await onDeleteBudget(budget.id)
+      notifyUndo(notify, {
+        text: 'התקציב נמחק',
+        restoredText: 'התקציב שוחזר',
+        restore: () => onRestore(snapshot),
+      })
+    } catch (e) { onError(e.message) }
     finally { deletingRef.current = false; setDeleting(false) }
   }
 
@@ -126,7 +125,6 @@ export default function BudgetBar({ budget, category, onSetBudget, onDeleteBudge
           ? <><Icon name="alert" size={14} /> חריגה של {fmt(Math.abs(budget.remaining))}</>
           : 'נשארו ' + fmt(budget.remaining) + ' החודש'}
       </Remaining>
-      {confirmDialog}
     </Bar>
   )
 }

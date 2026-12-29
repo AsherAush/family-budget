@@ -8,7 +8,7 @@ import RecurringForm from './recurring/RecurringForm.jsx'
 import { Button } from './ui/Button.jsx'
 import EmptyState from './ui/EmptyState.jsx'
 import ErrorState from './ui/ErrorState.jsx'
-import { useConfirmDialog } from './ui/useConfirmDialog.jsx'
+import { notifyUndo, recurringSnapshot } from '../hooks/useUndoDelete.js'
 import {
   DayBadge, DeleteButton, FormBox, GenerateScope, HeadActions, Intro,
   Note, PanelHead, PanelTitle, RecurringAmount, RecurringItem,
@@ -17,19 +17,18 @@ import {
 
 /**
  * Recurring templates: add form above the list (behind an add
- * button), generate into the viewed month, delete with confirm.
+ * button), generate into the viewed month, delete with undo toast.
  * There is no edit endpoint for templates, so changing one means
  * deleting and re-adding — the intro says so instead of faking it.
  */
 export default function RecurringPanel({
   recurring, structure, month, loading, error, onRetry,
-  onAdd, onDelete, onGenerate, notify, onError,
+  onAdd, onDelete, onRestore, onGenerate, notify, onError,
 }) {
   const [formOpen, setFormOpen] = useState(false)
   const { busy, run, isBusy } = useAsyncAction()
   const [deletingId, setDeletingId] = useState(null)
   const deleting = useRef(false)
-  const [confirm, confirmDialog] = useConfirmDialog()
   const viewedMonth = monthLabel(month)
 
   const generate = async () => {
@@ -49,17 +48,17 @@ export default function RecurringPanel({
 
   const remove = async r => {
     if (deleting.current) return
-    const ok = await confirm({
-      title: 'מחיקת תנועה קבועה',
-      message: `למחוק את התבנית "${r.subcategory || r.category}" (${fmt(r.amount)} ב־${r.day_of_month} לחודש)? תנועות שכבר נוצרו ממנה לא יימחקו.`,
-      confirmLabel: 'מחק תבנית',
-      danger: true,
-    })
-    if (!ok) return
     deleting.current = true
     setDeletingId(r.id)
-    try { await onDelete(r.id); notify('התבנית נמחקה', 'info') }
-    catch (err) { onError(err.message) }
+    const snapshot = recurringSnapshot(r)
+    try {
+      await onDelete(r.id)
+      notifyUndo(notify, {
+        text: 'התבנית נמחקה',
+        restoredText: 'התבנית שוחזרה',
+        restore: () => onRestore(snapshot),
+      })
+    } catch (err) { onError(err.message) }
     finally { deleting.current = false; setDeletingId(null) }
   }
 
@@ -139,7 +138,6 @@ export default function RecurringPanel({
           )}
         />
       )}
-      {confirmDialog}
     </RecurringPanelCard>
   )
 }

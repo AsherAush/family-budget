@@ -25,14 +25,14 @@ const variants = {
     }`,
   soft: css`
     background: ${({ theme }) => theme.accentSoft}; border-color: transparent;
-    color: ${({ theme }) => theme.accent};
+    color: ${({ theme }) => theme.accentText};
     &:hover:not(:disabled) {
       background: color-mix(in srgb, ${({ theme }) => theme.accentSoft} 70%, ${({ theme }) => theme.accent});
     }`,
 }
 
 const sizes = {
-  sm: css`padding: 6px 14px; font-size: ${({ theme }) => theme.typography.bodySm.size}; min-height: 36px;`,
+  sm: css`padding: 6px 14px; font-size: ${({ theme }) => theme.typography.bodySm.size}; min-height: 40px;`,
   md: css`padding: 9px 18px; min-height: 42px;`,
   lg: css`padding: 13px 24px; font-size: ${({ theme }) => theme.typography.body.size}; min-height: 50px;`,
 }

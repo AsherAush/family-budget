@@ -15,11 +15,11 @@ import { Actions, TableScroll, TxTable } from './TransactionsTable.styles.js'
  * Transactions of the viewed month: search/filter/sort sit at the top
  * of the section (right under its header), then the table — which
  * scrolls inside its own box on narrow screens, never widening the
- * page. Edit, duplicate (into the viewed month), delete with
- * confirmation, and CSV export keep their previous behavior.
+ * page. Edit, duplicate (into the viewed month), delete with undo
+ * toast, and CSV export.
  */
 export default function TransactionsTable({
-  id, month, transactions, structure, onDelete, onUpdate, onDuplicate,
+  id, month, transactions, structure, onDelete, onRestore, onUpdate, onDuplicate,
   onExport, onAddClick, notify, onError,
 }) {
   const {
@@ -104,6 +104,8 @@ export default function TransactionsTable({
                   t={t}
                   onEdit={setEditing}
                   onDelete={onDelete}
+                  onRestore={onRestore}
+                  notify={notify}
                   onError={onError}
                   onDuplicate={onDuplicate ? duplicate : undefined}
                 />

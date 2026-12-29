@@ -1,7 +1,9 @@
 import styled from 'styled-components'
+import { rowEnter } from '../ui/layout.js'
 import { Button } from '../ui/Button.jsx'
 
 export const Row = styled.li`
+  animation: ${rowEnter} ${({ theme }) => theme.motion.base} ${({ theme }) => theme.motion.easeOut} both;
   display: grid; gap: ${({ theme }) => theme.spacing[2]};
   padding: ${({ theme }) => theme.spacing[4]} ${({ theme }) => theme.spacing[1]};
   border-bottom: 1px solid ${({ theme }) => theme.rowBorder};

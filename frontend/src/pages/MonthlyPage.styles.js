@@ -3,7 +3,7 @@ import styled from 'styled-components'
 export const Layout = styled.div`
   display: grid; grid-template-columns: 236px minmax(0, 1fr);
   gap: ${({ theme }) => theme.spacing[5]}; align-items: start;
-  @media (max-width: 900px) {
+  @media ${({ theme }) => theme.media.monthly} {
     grid-template-columns: minmax(0, 1fr);
     gap: ${({ theme }) => theme.spacing[3]};
   }
@@ -12,7 +12,7 @@ export const Content = styled.div`
   display: grid; gap: ${({ theme }) => theme.spacing[5]}; min-width: 0;
   & > * { min-width: 0; }
   & [id] { scroll-margin-top: calc(var(--header-h, 72px) + 16px); }
-  @media (max-width: 900px) {
+  @media ${({ theme }) => theme.media.monthly} {
     & [id] { scroll-margin-top: calc(var(--header-h, 72px) + 72px); }
   }
 `

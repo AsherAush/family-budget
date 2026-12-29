@@ -1,4 +1,4 @@
-import { fmt, MONTHS, monthLabel } from '../../utils/format.js'
+import { fmt, fmtCompact, MONTHS, monthLabel } from '../../utils/format.js'
 import Icon from '../icons/Icon.jsx'
 import {
   Bar, BarValue, BarWrap, Bars, Col, Day, DayAmount, DayMeta, DayName,
@@ -13,13 +13,7 @@ const SERIES = [
   ['saving', 'חיסכון'],
 ]
 
-/** Compact bar label (₪12.5K); full values are in the sr-only table. */
-const compact = n => {
-  const abs = Math.abs(n || 0)
-  if (abs < 1000) return fmt(n)
-  const k = (abs / 1000).toFixed(1).replace(/\.0$/, '')
-  return `${n < 0 ? '-₪' : '₪'}${k}K`
-}
+/** Compact bar labels via fmtCompact; full values in the sr-only table. */
 
 /**
  * Monthly trend (income / expense / saving) + weekday spending.
@@ -47,13 +41,13 @@ export default function TrendChart({ trend, weekday }) {
                   <Pair>
                     {SERIES.map(([kind]) => (
                       <BarWrap key={kind}>
-                        <BarValue>{compact(m[kind] || 0)}</BarValue>
+                        <BarValue>{fmtCompact(m[kind] || 0)}</BarValue>
                         <Bar $kind={kind} $h={((m[kind] || 0) / max) * 82} />
                       </BarWrap>
                     ))}
                   </Pair>
                   <MonthLabel>{MONTHS[Number(m.month.slice(5, 7)) - 1]}</MonthLabel>
-                  <MonthNet $neg={net < 0}>נטו {compact(net)}</MonthNet>
+                  <MonthNet $neg={net < 0}>נטו {fmtCompact(net)}</MonthNet>
                 </Col>
               )
             })}

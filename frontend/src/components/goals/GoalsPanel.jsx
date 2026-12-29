@@ -22,7 +22,7 @@ const EMPTY = { name: '', target_amount: '', saved_amount: '', target_date: '' }
  * Savings goals: add form above the grid (behind an add button),
  * goal cards with progress ring, add-money, edit and delete.
  */
-export default function GoalsPanel({ goals, loading, error, onRetry, onAdd, onUpdate, onDelete, notify, onError }) {
+export default function GoalsPanel({ goals, loading, error, onRetry, onAdd, onUpdate, onDelete, onRestore, notify, onError }) {
   const theme = useTheme()
   const [form, setForm] = useState(EMPTY)
   const [formOpen, setFormOpen] = useState(false)
@@ -120,7 +120,8 @@ export default function GoalsPanel({ goals, loading, error, onRetry, onAdd, onUp
                 color={getCategoryColor(theme, goal.name)}
                 onAddMoney={(g, value) => onUpdate(g.id, { saved_amount: g.saved_amount + value })}
                 onUpdate={onUpdate}
-                onDelete={onDelete} notify={notify} onError={onError} />
+                onDelete={onDelete} onRestore={onRestore}
+                notify={notify} onError={onError} />
             ))}
           </Grid>
         </>

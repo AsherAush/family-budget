@@ -10,8 +10,8 @@ export const Chip = styled(Button)`
   ${({ $dashed }) => $dashed && css`
     border-style: dashed; background: transparent; padding: 6px 14px;
     &:hover:not(:disabled) {
-      color: ${({ theme }) => theme.accent};
-      border-color: ${({ theme }) => theme.accent};
+      color: ${({ theme }) => theme.accentText};
+      border-color: ${({ theme }) => theme.accentText};
       background: ${({ theme }) => theme.accentSoft};
     }`}
   ${({ $active }) => $active && css`

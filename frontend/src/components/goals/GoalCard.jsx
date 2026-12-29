@@ -5,7 +5,7 @@ import { fmt, formatDate } from '../../utils/format.js'
 import Icon from '../icons/Icon.jsx'
 import AmountInput from '../ui/AmountInput.jsx'
 import { Button } from '../ui/Button.jsx'
-import { useConfirmDialog } from '../ui/useConfirmDialog.jsx'
+import { goalSnapshot, notifyUndo } from '../../hooks/useUndoDelete.js'
 import GoalEditForm from './GoalEditForm.jsx'
 import {
   Actions, Amounts, Card, CardActions, Head, IconButton, Meta, Name,
@@ -25,15 +25,15 @@ function monthlyNeeded(goal) {
 
 /**
  * One savings goal: progress ring (progressbar semantics), remaining,
- * add-money, edit name/target (PATCH), delete with confirmation.
+ * add-money, edit name/target (PATCH), delete with undo toast
+ * (snapshot keeps saved_amount/target_date; create accepts both).
  */
-export default function GoalCard({ goal, color, onAddMoney, onUpdate, onDelete, notify, onError }) {
+export default function GoalCard({ goal, color, onAddMoney, onUpdate, onDelete, onRestore, notify, onError }) {
   const theme = useTheme()
   const [amount, setAmount] = useState('')
   const [amountError, setAmountError] = useState('')
   const [editing, setEditing] = useState(false)
   const { busy, run, isBusy } = useAsyncAction()
-  const [confirm, confirmDialog] = useConfirmDialog()
   const done = goal.remaining <= 0
   const ringColor = done ? theme.income : color
   const perMonth = monthlyNeeded(goal)
@@ -59,15 +59,16 @@ export default function GoalCard({ goal, color, onAddMoney, onUpdate, onDelete, 
 
   const remove = async () => {
     if (isBusy()) return
-    const ok = await confirm({
-      title: 'מחיקת יעד חיסכון',
-      message: `למחוק את היעד "${goal.name}"? נחסכו בו עד כה ${fmt(goal.saved_amount)} מתוך ${fmt(goal.target_amount)}. המחיקה לא משנה תנועות חיסכון.`,
-      confirmLabel: 'מחק יעד',
-      danger: true,
-    })
-    if (!ok) return
+    const snapshot = goalSnapshot(goal)
     try {
-      await run(async () => { await onDelete(goal.id); notify('היעד נמחק', 'info') })
+      await run(async () => {
+        await onDelete(goal.id)
+        notifyUndo(notify, {
+          text: 'היעד נמחק',
+          restoredText: 'היעד שוחזר',
+          restore: () => onRestore(snapshot),
+        })
+      })
     } catch (err) { onError(err.message) }
   }
 
@@ -132,7 +133,6 @@ export default function GoalCard({ goal, color, onAddMoney, onUpdate, onDelete, 
           </Button>
         </Actions>
       )}
-      {confirmDialog}
     </Card>
   )
 }

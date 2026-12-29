@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import ConfirmDialog from './ConfirmDialog.jsx'
 
 /**
- * Promise confirmation, drop-in for window.confirm:
+ * Promise-based confirmation dialog:
  *   const [confirm, confirmDialog] = useConfirmDialog()
  *   const remove = async () => {
  *     if (!await confirm({ title: 'מחיקת תנועה', message: '…',

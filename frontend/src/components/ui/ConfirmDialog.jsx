@@ -2,7 +2,7 @@ import { Button } from './Button.jsx'
 import Dialog from './Dialog.jsx'
 
 /**
- * Confirmation dialog built on Dialog (replaces window.confirm).
+ * Confirmation dialog built on Dialog (no native browser dialogs).
  * Callback API here; useConfirmDialog wraps it in a promise:
  *   const [confirm, confirmDialog] = useConfirmDialog()
  *   if (!await confirm({ title, message, danger: true })) return

@@ -47,11 +47,11 @@ export default function App() {
   const { page, month, year, navigate, setMonth, setYear } = usePageNavigation()
   const onError = useCallback(message => setErr(message), [])
   const { theme, resolvedTheme, setTheme } = useTheme()
-  const { toasts, notify: pushToast, dismiss } = useToasts()
+  const { toasts, notify: pushToast, dismiss, pause, resume } = useToasts()
 
-  const notify = useCallback((text, kind = 'success') => {
+  const notify = useCallback((text, kind = 'success', options) => {
     if (kind === 'success') setErr('')
-    pushToast(text, kind)
+    pushToast(text, kind, options)
   }, [pushToast])
 
   const handleNavigate = useCallback((next, period) => {
@@ -83,6 +83,20 @@ export default function App() {
   const actions = useBudgetActions({
     services, monthData, extras, reloadAnnual: annualData.reload, balanceData,
   })
+
+  // Undo restores always run against the latest hooks/month, even if
+  // the user navigated while the undo toast was up: the toast holds
+  // this stable callback, the ref holds the current recreators.
+  const restoreRef = useRef({})
+  restoreRef.current = {
+    transaction: snap => actions.withExtrasReload(monthData.addTransaction)(snap),
+    balance: snap => balanceData.addItem(snap),
+    goal: snap => goalsData.addGoal(snap),
+    recurring: snap => extras.addRecurring(snap),
+    budget: snap => extras.setBudget(snap),
+  }
+  const restoreDeleted = useCallback(
+    (kind, snapshot) => restoreRef.current[kind](snapshot), [])
 
   // document.title per page (+ period where the page has one).
   useEffect(() => {
@@ -146,7 +160,7 @@ export default function App() {
           }}
           onBack={closeReset}
         />
-        <Toasts toasts={toasts} onDismiss={dismiss} />
+        <Toasts toasts={toasts} onDismiss={dismiss} onPause={pause} onResume={resume} />
       </AppThemeProvider>
     )
   }
@@ -207,6 +221,7 @@ export default function App() {
                 setTheme={setTheme}
                 navigate={handleNavigate}
                 notify={notify}
+                restoreDeleted={restoreDeleted}
                 onError={onError}
                 actions={actions}
                 email={email}
@@ -233,7 +248,7 @@ export default function App() {
         />
       )}
       <GlobalErrorBanner message={err} onDismiss={() => setErr('')} />
-      <Toasts toasts={toasts} onDismiss={dismiss} />
+      <Toasts toasts={toasts} onDismiss={dismiss} onPause={pause} onResume={resume} />
     </AppThemeProvider>
   )
 }

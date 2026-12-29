@@ -21,7 +21,7 @@ export const REVEAL_CATEGORY_EVENT = 'monthly:reveal-category'
  * Owns only grid interaction state (open row, custom subcategories,
  * expanded zero sections); data and persistence come in via props.
  */
-export default function CategoryGrid({ month, structure, summary, subTotals, catTotals, budgets, transactions, onAddTransaction, onDeleteTransaction, onSetBudget, onDeleteBudget, notify, onError }) {
+export default function CategoryGrid({ month, structure, summary, subTotals, catTotals, budgets, transactions, onAddTransaction, onDeleteTransaction, onRestoreTransaction, onSetBudget, onDeleteBudget, onRestoreBudget, notify, onError }) {
   const theme = useTheme()
   const [openKey, setOpenKey] = useState('')
   const [customSubs, setCustomSubs] = useState({})
@@ -104,6 +104,8 @@ export default function CategoryGrid({ month, structure, summary, subTotals, cat
       onAdd={addInline}
       transactions={transactions}
       onDeleteTransaction={onDeleteTransaction}
+      onRestoreTransaction={onRestoreTransaction}
+      onRestoreBudget={onRestoreBudget}
       onAddCustomSubcategory={addCustomSubcategory}
       budget={budgetFor(category)}
       onSetBudget={onSetBudget}

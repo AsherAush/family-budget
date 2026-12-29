@@ -31,6 +31,9 @@ export const SkipLink = styled.a`
   transition: transform ${({ theme }) => theme.motion.fast} ${({ theme }) => theme.motion.easing};
   &:focus-visible { transform: none; }`
 export const PageStack = styled.div`display: grid; gap: 22px;`
+/** Subtle mount fade for list rows/cards (opacity only, no delay,
+    never blocks the action that created the row). */
+export const rowEnter = keyframes`from { opacity: 0; } to { opacity: 1; }`
 const revealUp = keyframes`
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }`

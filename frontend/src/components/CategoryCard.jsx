@@ -20,8 +20,8 @@ import {
 export default function CategoryCard({
   id, month, type, category, subcategories, total, subTotals,
   openKey, busy, onToggleRow, onAdd, onAddCustomSubcategory,
-  transactions, onDeleteTransaction,
-  budget, onSetBudget, onDeleteBudget, notify, onError,
+  transactions, onDeleteTransaction, onRestoreTransaction,
+  budget, onSetBudget, onDeleteBudget, onRestoreBudget, notify, onError,
 }) {
   const [newSub, setNewSub] = useState('')
   const theme = useTheme()
@@ -44,7 +44,8 @@ export default function CategoryCard({
       </Header>
       {type === 'expense' && (
         <BudgetBar budget={budget} category={category} onSetBudget={onSetBudget}
-                   onDeleteBudget={onDeleteBudget} notify={notify} onError={onError} />
+                   onDeleteBudget={onDeleteBudget} onRestore={onRestoreBudget}
+                   notify={notify} onError={onError} />
       )}
       <Table>
         <caption className="visually-hidden-caption">
@@ -66,6 +67,7 @@ export default function CategoryCard({
                 transactions={(transactions || []).filter(t =>
                   t.type === type && t.category === category && (t.subcategory || '') === sub)}
                 onDelete={onDeleteTransaction}
+                onRestore={onRestoreTransaction}
                 notify={notify}
                 onError={onError}
               />

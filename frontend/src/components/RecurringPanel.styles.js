@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { rowEnter } from './ui/layout.js'
 import { Button } from './ui/Button.jsx'
 import { Card } from './ui/Card.jsx'
 
@@ -34,6 +35,7 @@ export const RecurringList = styled.ul`
   list-style: none; padding: 0; margin: 0; display: grid;
 `
 export const RecurringItem = styled.li`
+  animation: ${rowEnter} ${({ theme }) => theme.motion.base} ${({ theme }) => theme.motion.easeOut} both;
   display: flex; align-items: center; gap: ${({ theme }) => theme.spacing[3]};
   padding: ${({ theme }) => theme.spacing[3]} ${({ theme }) => theme.spacing[1]};
   border-bottom: 1px solid ${({ theme }) => theme.rowBorder}; flex-wrap: wrap;

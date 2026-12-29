@@ -1,4 +1,4 @@
-import { MONTHS, fmt } from '../../utils/format.js'
+import { MONTHS, fmt, fmtCompact } from '../../utils/format.js'
 import Icon from '../icons/Icon.jsx'
 import Panel from '../ui/Panel.jsx'
 import {
@@ -10,11 +10,6 @@ const SERIES = [
   ['expense', 'הוצאות'],
   ['saving', 'חיסכון'],
 ]
-const compact = n => {
-  const abs = Math.abs(n || 0)
-  if (abs < 1000) return fmt(n)
-  return `${n < 0 ? '-₪' : '₪'}${(abs / 1000).toFixed(1).replace(/\.0$/, '')}K`
-}
 
 /**
  * Income / expense / saving bars per month. Each month is a button
@@ -43,7 +38,7 @@ export default function AnnualChart({ year, months, onOpenMonth }) {
                 ))}
               </Bars>
               <BarLabel>{MONTHS[i]}</BarLabel>
-              <BarNet $neg={net < 0}>{compact(net)}</BarNet>
+              <BarNet $neg={net < 0}>{fmtCompact(net)}</BarNet>
             </BarCol>
           )
         })}

@@ -13,11 +13,11 @@ import { AlertsSummary, BudgetList, FormBox } from './BudgetsPage.styles.js'
 /**
  * Monthly budgets page. The limit is a fixed monthly cap per
  * category; usage/alerts are computed against the viewed month.
- * Rows are editable in place and deletable with confirmation.
+ * Rows are editable in place; delete is immediate with an undo toast.
  */
 export default function BudgetsPage({
   budgets, structure, month, loading, error, onRetry,
-  onSetBudget, onDeleteBudget, notify, onError,
+  onSetBudget, onDeleteBudget, onRestoreBudget, notify, onError,
 }) {
   if (loading && !budgets?.length && !error) {
     return <PageSkeleton label="טוען את התקציבים…" />
@@ -61,6 +61,7 @@ export default function BudgetsPage({
               {sorted.map(budget => (
                 <BudgetRow key={budget.id} budget={budget} monthName={monthName}
                   onSetBudget={onSetBudget} onDeleteBudget={onDeleteBudget}
+                  onRestore={onRestoreBudget}
                   notify={notify} onError={onError} />
               ))}
             </BudgetList>

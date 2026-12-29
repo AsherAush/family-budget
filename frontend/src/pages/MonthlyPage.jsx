@@ -30,8 +30,9 @@ import {
 export default function MonthlyPage({
   month, summary, structure, subTotals, catTotals, transactions, loading, budgets,
   error, onRetry, budgetsError, budgetsLoading, onRetryExtras,
-  onAddTransaction, onDeleteTransaction, onUpdateTransaction, onUpload, onError,
-  onSetBudget, onDeleteBudget, onExport, notify,
+  onAddTransaction, onDeleteTransaction, onRestoreTransaction,
+  onUpdateTransaction, onUpload, onError,
+  onSetBudget, onDeleteBudget, onRestoreBudget, onExport, notify,
 }) {
   const [addOpen, setAddOpen] = useState(false)
   const openAdd = () => setAddOpen(true)
@@ -97,6 +98,8 @@ export default function MonthlyPage({
               transactions={transactions}
               onAddTransaction={onAddTransaction}
               onDeleteTransaction={onDeleteTransaction}
+              onRestoreTransaction={onRestoreTransaction}
+              onRestoreBudget={onRestoreBudget}
               onSetBudget={onSetBudget}
               onDeleteBudget={onDeleteBudget}
               notify={notify}
@@ -109,6 +112,7 @@ export default function MonthlyPage({
               transactions={transactions}
               structure={structure}
               onDelete={onDeleteTransaction}
+              onRestore={onRestoreTransaction}
               onUpdate={onUpdateTransaction}
               onDuplicate={onAddTransaction}
               onExport={onExport}

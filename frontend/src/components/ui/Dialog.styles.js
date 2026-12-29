@@ -39,7 +39,7 @@ export const DialogDescription = styled.p`
   color: ${({ theme }) => theme.muted}; line-height: 1.7; white-space: pre-line;
 `
 export const DialogClose = styled(Button)`
-  flex: none; width: 38px; height: 38px; min-height: 38px; padding: 0;
+  flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0;
   border-color: transparent; background: transparent; color: ${({ theme }) => theme.muted};
   .icon { margin: 0; }
   &:hover:not(:disabled) { background: ${({ theme }) => theme.hover}; color: ${({ theme }) => theme.text}; }
