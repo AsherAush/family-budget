@@ -7,7 +7,8 @@ from ..domain.models import Transaction, User
 from ..domain.schemas import TransactionIn, transaction_out
 from ..repositories.repositories import (BalanceRepository, CategoryRuleRepository,
                                          TransactionRepository)
-from ..services.categorize import STRUCTURE
+from ..services.categorize import STRUCTURE, suggest_category
+from ..services.category_rules import CategoryRuleService, match_rules
 from ..services.reports import monthly_summary
 
 router = APIRouter(tags=["transactions"])
@@ -24,10 +25,27 @@ def list_transactions(month: str | None = None, user: User = Depends(current_use
         rows = [t for t in rows if t.date.isoformat().startswith(month)]
     return [transaction_out(t) for t in rows]
 
+@router.get("/categorize/suggest")
+def categorize_suggest(q: str = "", user: User = Depends(current_user),
+                       session: Session = Depends(get_db)):
+    """Smart-field suggestion: learned rules first, then dictionary."""
+    rules = CategoryRuleRepository(session).list_for_user(user.data_owner_id)
+    learned = match_rules(rules, q)
+    if learned:
+        tx_type, category, subcategory = learned
+        return {"type": tx_type, "category": category, "subcategory": subcategory,
+                "source": "learned", "confidence": 0.99}
+    return suggest_category(q)
+
 @router.post("/transactions")
 def create_transaction(body: TransactionIn, user: User = Depends(current_user),
                        session: Session = Depends(get_db)):
     tx = TransactionRepository(session).add(Transaction(user_id=user.data_owner_id, **body.model_dump()))
+    # Saving with a store/expense name teaches the smart field: next
+    # time this name is typed, this classification is suggested.
+    if (tx.note or "").strip():
+        CategoryRuleService(CategoryRuleRepository(session)).learn(
+            user.data_owner_id, tx.note, tx.type, tx.category, tx.subcategory)
     return transaction_out(tx)
 
 @router.delete("/transactions/{tx_id}")

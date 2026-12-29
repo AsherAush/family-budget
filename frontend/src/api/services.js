@@ -34,6 +34,7 @@ export function createServices(client) {
     remove: id => client.request('/transactions/' + id, { method: 'DELETE' }),
     update: (id, patch) => client.request('/transactions/' + id, jsonPatch(patch)),
     summary: month => client.request('/summary/' + month),
+    suggest: q => client.request('/categorize/suggest?q=' + encodeURIComponent(q)),
   }
 
   const structureService = {

@@ -9,6 +9,7 @@ import { Button } from '../ui/Button.jsx'
 import Dialog from '../ui/Dialog.jsx'
 import Select from '../ui/Select.jsx'
 import Icon from '../icons/Icon.jsx'
+import SmartCategorizeField from './SmartCategorizeField.jsx'
 import {
   Actions, DateInput, Field, Form, FormError, SelectField, TextInput,
   TypeButton, TypeGroup,
@@ -49,6 +50,20 @@ export default function AddTransactionDialog({ month, structure, onAdd, onClose,
     () => Object.keys(structure[form.type] || {}), [structure, form.type])
   const subcategories = structure[form.type]?.[form.category] || []
 
+  const [smart, setSmart] = useState('')
+  const applySmart = (text, suggestion) => {
+    setSmart(text)
+    setForm(f => {
+      const next = { ...f, note: text }
+      if (suggestion && structure[suggestion.type]?.[suggestion.category]) {
+        next.type = suggestion.type
+        next.category = suggestion.category
+        next.subcategory = suggestion.subcategory || ''
+      }
+      return next
+    })
+  }
+
   const pickType = type => {
     const category = firstCategory(type)
     setForm({ ...form, type, category, subcategory: firstSub(type, category) })
@@ -69,7 +84,7 @@ export default function AddTransactionDialog({ month, structure, onAdd, onClose,
     setAmountError('')
     setFormError('')
     const snapshot = form
-    setForm({ ...form, amount: '', note: '' })
+    setForm({ ...form, amount: '', note: '' }); setSmart('')
     try {
       await run(async () => {
         await onAdd({ ...snapshot, amount: Number(snapshot.amount) })
@@ -82,7 +97,7 @@ export default function AddTransactionDialog({ month, structure, onAdd, onClose,
         onClose()
       })
     } catch (err) {
-      setForm(snapshot)
+      setForm(snapshot); setSmart(snapshot.note || '')
       setFormError(err.message || 'ההוספה נכשלה, נסה שוב')
     }
   }
@@ -96,6 +111,7 @@ export default function AddTransactionDialog({ month, structure, onAdd, onClose,
       dismissible={!busy}
     >
       <Form onSubmit={submit}>
+        <SmartCategorizeField value={smart} disabled={busy} onChange={applySmart} />
         <SelectField>
           סוג
           <TypeGroup role="radiogroup" aria-label="סוג תנועה">
@@ -153,6 +169,8 @@ export default function AddTransactionDialog({ month, structure, onAdd, onClose,
             options={[
               { value: '', label: '—' },
               ...subcategories.map(s => ({ value: s, label: s })),
+              ...(form.subcategory && !subcategories.includes(form.subcategory)
+                ? [{ value: form.subcategory, label: form.subcategory }] : []),
             ]}
           />
         </SelectField>

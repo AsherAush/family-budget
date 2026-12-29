@@ -9,6 +9,7 @@ import AmountInput from '../../components/ui/AmountInput.jsx'
 import { Button } from '../../components/ui/Button.jsx'
 import Panel from '../../components/ui/Panel.jsx'
 import Select from '../../components/ui/Select.jsx'
+import SmartCategorizeField from '../../components/shell/SmartCategorizeField.jsx'
 import {
   DateInput, Field, Form, Hint, NoteInput, SelectWrap,
   TypeButton, TypeGroup,
@@ -45,11 +46,23 @@ export default function QuickAdd({ structure, month, onAdd, notify, onError, onC
   const category = form.category && cats.includes(form.category)
     ? form.category : cats[0] || ''
   const subs = structure[form.type]?.[category] || []
-  const subcategory = form.subcategory && subs.includes(form.subcategory)
-    ? form.subcategory : subs[0] || ''
+  const subcategory = form.subcategory || subs[0] || ''
   const catColor = getCategoryColor(theme, category)
 
   const pickType = type => setForm({ ...form, type, category: '', subcategory: '' })
+  const [smart, setSmart] = useState('')
+  const applySmart = (text, suggestion) => {
+    setSmart(text)
+    setForm(f => {
+      const next = { ...f, note: text }
+      if (suggestion && structure[suggestion.type]?.[suggestion.category]) {
+        next.type = suggestion.type
+        next.category = suggestion.category
+        next.subcategory = suggestion.subcategory || ''
+      }
+      return next
+    })
+  }
 
   const submit = async e => {
     e.preventDefault()
@@ -61,7 +74,7 @@ export default function QuickAdd({ structure, month, onAdd, notify, onError, onC
     if (!category || !form.date) return
     setAmountError('')
     const snapshot = { ...form, category, subcategory }
-    setForm({ ...form, amount: '', note: '' })
+    setForm({ ...form, amount: '', note: '' }); setSmart('')
     try {
       await run(async () => {
         await onAdd({
@@ -74,12 +87,13 @@ export default function QuickAdd({ structure, month, onAdd, notify, onError, onC
           (subcategory || category) + ' ' + fmt(snapshot.amount) + when)
         onClose()
       })
-    } catch (err) { setForm(snapshot); onError(err.message) }
+    } catch (err) { setForm(snapshot); setSmart(snapshot.note || ''); onError(err.message) }
   }
 
   return (
     <Panel title="הוספה מהירה" icon="plus">
       <Form onSubmit={submit}>
+        <SmartCategorizeField value={smart} disabled={busy} onChange={applySmart} />
         <TypeGroup role="radiogroup" aria-label="סוג תנועה">
           {TYPES.map(type => (
             <TypeButton
@@ -114,7 +128,9 @@ export default function QuickAdd({ structure, month, onAdd, notify, onError, onC
             disabled={busy}
             value={subcategory}
             onChange={value => setForm({ ...form, subcategory: value })}
-            options={subs.map(s => ({ value: s, label: s, color: catColor }))}
+            options={[...subs.map(s => ({ value: s, label: s, color: catColor })),
+              ...(subcategory && !subs.includes(subcategory)
+                ? [{ value: subcategory, label: subcategory, color: catColor }] : [])]}
             ariaLabel="תת־קטגוריה"
           />
         </SelectWrap>

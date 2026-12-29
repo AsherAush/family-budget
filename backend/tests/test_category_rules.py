@@ -27,7 +27,8 @@ def import_bank(h, desc, amount=-55, day='02'):
 def test_learn_on_edit_and_apply_on_bank_import():
     h = user()
     tx = add_tx(h, 'שופרסל דיל')
-    assert c.get('/category-rules', headers=h).json() == []
+    # Saving with a name already teaches the smart field.
+    assert len(c.get('/category-rules', headers=h).json()) == 1
     # User corrects the auto-category: for them this is eating out.
     c.patch(f"/transactions/{tx['id']}",
             json={'category': 'פנאי ובילויים', 'subcategory': 'מסעדות'}, headers=h)
@@ -44,10 +45,12 @@ def test_learn_on_edit_and_apply_on_bank_import():
 def test_no_learning_without_classification_change():
     h = user()
     tx = add_tx(h, 'רמי לוי')
+    before = c.get('/category-rules', headers=h).json()
+    assert len(before) == 1  # learned on create
     c.patch(f"/transactions/{tx['id']}", json={'amount': 42}, headers=h)
     c.patch(f"/transactions/{tx['id']}",
             json={'category': 'סופר, מזון ופארם', 'subcategory': 'קניות בסופר'}, headers=h)
-    assert c.get('/category-rules', headers=h).json() == []
+    assert c.get('/category-rules', headers=h).json() == before
 
 def test_relearn_overwrites_same_pattern():
     h = user()

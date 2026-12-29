@@ -62,6 +62,31 @@ RULES = [
     ("saving","השקעות וחסכונות",'הפקדה קופ"ג להשקעה',["קופת גמל",'קופ"ג']),
     ("saving","השקעות וחסכונות","הפקדה לקרן כספית",["קרן כספית"]),
     ("saving","השקעות וחסכונות","הפקדה לחשבון מסחר",["חשבון מסחר","אקסלנס","מיטב טרייד"]),
+    ("expense","סופר, מזון ופארם","קניות בסופר",["מחסני השוק","טיב טעם","קרפור","carrefour","מגה","חצי חינם","יינות ביתן","סופר דוש","נטו חיסכון","יש חסד","ברכל","זול ובגדול","שפע שוק","אושר-עד","שופרסל דיל","רמי-לוי"]),
+    ("expense","סופר, מזון ופארם","רשתות פארם",["סופר-פארם","בי פארם","be pharm","גוד פארם"]),
+    ("expense","ביטוח ובריאות","תרופות",["בית-מרקחת","מרקחת"]),
+    ("expense","רכב ותחבורה","דלק",["פז","דלק ישראל","טן דלק","מיקה","סדש"]),
+    ("expense","רכב ותחבורה","נסיעה באוטובוס",["אגד","דן תחבורה","קווים","מטרופולין","סופרבוס","אלקטרה אפיקים"]),
+    ("expense","רכב ותחבורה","נסיעה ברכבת",["רכבת ישראל","הרכבת הקלה"]),
+    ("expense","לבוש וטיפוח","ביגוד והנעלה",["פוקס","גולף","רנואר","אמריקן איגל","נייקי","אדידס","דקטלון","h&m","זארה הום","קסטרו הום","תמנון","בזאר שטראוס"]),
+    ("expense","פנאי ובילויים","מסעדות",["מקדונלד","בורגר","פיצה","סושי","שווארמה","פלאפל","חומוס","וולט","wolt","תן ביס","משלוחה"]),
+    ("expense","פנאי ובילויים","בתי קפה",["ארומה","קפה גרג","לנדוור","קופיקס","סטארבקס"]),
+    ("expense","דיור","חשמל",["חברת החשמל","iec"]),
+    ("expense","דיור","מים",["מי שבע","פלגי שרון","מי גבעתיים","מים"]),
+    ("expense","תקשורת","חשבון פלאפון",["הוט מובייל","019","רמי לוי תקשורת","אקספון"]),
+    ("expense","תקשורת","אינטרנט",["סיבים","פרטנר tv","yes","יס"]),
+    ("expense","ביטוח ובריאות","קופת חולים",["כללית מושלם","מכבי שלי","מאוחדת עדיף"]),
+    ("expense","ביטוח ובריאות","טיפולים רפואיים",["רופא","מרפאה","בית חולים","אסותא","שיבא","הדסה"]),
+    ("expense","חינוך וילדים","בית ספר",["בית ספר","יסודי"]),
+    ("expense","חינוך וילדים","ספרי לימוד ועזרים",["סטימצקי","צומת ספרים","ספרים"]),
+    ("expense","אחרות / חריגות","לימודים וקורסים",["קורס","אוניברסיטה","מכללה","udemy"]),
+    ("expense","אחרות / חריגות","תרומות",["תרומה","צדקה","עמותה"]),
+    ("expense","סופר, מזון ופארם","מאפיה",["אנג'ל","ברמן","מאפיית"]),
+    ("expense","סופר, מזון ופארם","השלמות במכולת",["מכולת","מינימרקט"]),
+    ("expense","סופר, מזון ופארם","השלמות בקיוסק",["קיוסק"]),
+    ("expense","פנאי ובילויים","מכון כושר/אימונים",["חדר כושר","הולמס פלייס","גו אקטיב"]),
+    ("expense","פנאי ובילויים","סרטים",["סינמה סיטי","יס פלאנט","קולנוע"]),
+    ("income","הכנסות","הכנסה צדדית",["הכנסה צדדית","פרילנס"]),
 ]
 def categorize(description, amount):
     text=(description or "").lower()
@@ -71,3 +96,49 @@ def categorize(description, amount):
             return tx_type,category,subcategory
     if amount>0: return "income","הכנסות","אחר"
     return "expense","אחרות / חריגות","אחר"
+
+
+import re as _re
+import unicodedata as _ud
+
+_FINALS = str.maketrans("ךםןףץ", "כמנפצ")
+
+def _norm(text):
+    text = _ud.normalize("NFKC", text or "").casefold().translate(_FINALS)
+    return _re.sub(r"[^\w]+", " ", text, flags=_re.UNICODE).strip()
+
+def suggest_category(description):
+    """Best built-in suggestion for a store/expense name, or None.
+
+    Longest keyword match wins so specific names beat generic ones
+    (סופר פארם -> פארם, not סופר; פזגז -> גז, not פז fuel).
+    Partial typing also matches (אושר -> אושר עד) at lower confidence.
+    Only combos that exist in STRUCTURE are returned.
+    """
+    text = _norm(description)
+    if len(text) < 2:
+        return None
+    best = None
+    for tx_type, category, subcategory, keywords in RULES:
+        if subcategory not in STRUCTURE.get(tx_type, {}).get(category, []):
+            continue
+        for keyword in keywords:
+            kw = _norm(keyword)
+            if not kw:
+                continue
+            if kw == text:
+                score = 1000 + len(kw)
+            elif kw in text:
+                score = 500 + len(kw)
+            elif len(text) >= 3 and text in kw:
+                score = 100 + len(text)
+            else:
+                continue
+            if best is None or score > best[0]:
+                best = (score, tx_type, category, subcategory)
+    if best is None:
+        return None
+    score, tx_type, category, subcategory = best
+    confidence = 0.95 if score >= 1000 else 0.9 if score >= 500 else 0.7
+    return {"type": tx_type, "category": category, "subcategory": subcategory,
+            "source": "dictionary", "confidence": confidence}

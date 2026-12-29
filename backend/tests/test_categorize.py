@@ -10,3 +10,16 @@ def test_unknown_expense():
     assert categorize("משהו לא מוכר", -50) == ("expense", "אחרות / חריגות", "אחר")
 def test_fuel_subcategory():
     assert categorize("דלק פז", -200)[2] == "דלק"
+
+from app.services.categorize import suggest_category
+
+def test_suggest_known_stores():
+    assert suggest_category("אושר עד")["subcategory"] == "קניות בסופר"
+    assert suggest_category("סופר פארם")["subcategory"] == "רשתות פארם"
+    assert suggest_category("פז")["subcategory"] == "דלק"
+    assert suggest_category("פזגז")["subcategory"] == "גז"
+    assert suggest_category("רב קו")["category"] == "רכב ותחבורה"
+    assert suggest_category("אושר")["confidence"] < 0.9  # partial typing
+def test_suggest_unknown_is_none():
+    assert suggest_category("משהו לא מוכר בכלל") is None
+    assert suggest_category("") is None
