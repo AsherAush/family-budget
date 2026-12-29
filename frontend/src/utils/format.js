@@ -35,3 +35,19 @@ export const monthLabel = m => {
   const [y, mo] = m.split('-').map(Number)
   return MONTHS[mo - 1] + ' ' + y
 }
+
+/**
+ * Human Hebrew date for an ISO date ("2026-12-29" -> "29 בדצמבר",
+ * with the year appended when it is not the current year, or always
+ * with { year: true }). Falls back to the raw value when unparsable,
+ * so a malformed date is shown rather than hidden.
+ */
+export const formatDate = (iso, { year = false } = {}) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '')
+  if (!match) return iso || ''
+  const [, y, mo, d] = match
+  const monthIndex = Number(mo) - 1
+  if (monthIndex < 0 || monthIndex > 11) return iso
+  const base = Number(d) + ' ב' + MONTHS[monthIndex]
+  return year || Number(y) !== new Date().getFullYear() ? base + ' ' + y : base
+}

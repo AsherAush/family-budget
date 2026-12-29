@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { dateInMonth } from '../utils/format.js'
 import Icon from './icons/Icon.jsx'
+import AmountInput from './ui/AmountInput.jsx'
 import { Button } from './ui/Button.jsx'
-import { AmountInput, DateInput, Form, NoteInput } from './QuickAddForm.styles.js'
+import { DateField, DateInput, Form, NoteInput } from './QuickAddForm.styles.js'
 
 /**
  * Inline add-transaction form shown under an open subcategory row.
@@ -15,6 +16,7 @@ export default function QuickAddForm({ busy, month, onSubmit }) {
   const defaultDate = dateInMonth(month)
   const [form, setForm] = useState({ amount: '', note: '', date: defaultDate })
   const [dateTouched, setDateTouched] = useState(false)
+  const [amountError, setAmountError] = useState('')
   const patch = fields => setForm(f => ({ ...f, ...fields }))
 
   // If the viewed month changes while the row is open, follow it —
@@ -29,7 +31,12 @@ export default function QuickAddForm({ busy, month, onSubmit }) {
 
   const submit = async e => {
     e.preventDefault()
-    if (submitting.current || busy || !form.amount) return
+    if (submitting.current || busy) return
+    if (!(Number(form.amount) > 0)) {
+      setAmountError('הסכום חייב להיות גדול מאפס')
+      return
+    }
+    setAmountError('')
     submitting.current = true
     setLocalBusy(true)
     const snapshot = form
@@ -48,14 +55,34 @@ export default function QuickAddForm({ busy, month, onSubmit }) {
 
   return (
     <Form onSubmit={submit}>
-      <AmountInput type="number" min="0" step="0.01" placeholder="סכום ₪" autoFocus
-             disabled={disabled}
-             value={form.amount} onChange={e => patch({ amount: e.target.value })} required />
-      <NoteInput placeholder="הערה (איזו חנות?)" value={form.note} disabled={disabled}
-             onChange={e => patch({ note: e.target.value })} />
-      <DateInput type="date" value={form.date} required disabled={disabled}
-             onChange={e => { setDateTouched(true); patch({ date: e.target.value }) }} />
-      <Button $variant="primary" disabled={disabled}>
+      <AmountInput
+        label="סכום"
+        hideLabel
+        required
+        autoFocus
+        disabled={disabled}
+        value={form.amount}
+        error={amountError}
+        onChange={amount => patch({ amount })}
+      />
+      <NoteInput
+        placeholder="הערה (איזו חנות?)"
+        aria-label="הערה"
+        value={form.note}
+        disabled={disabled}
+        onChange={e => patch({ note: e.target.value })}
+      />
+      <DateField>
+        תאריך
+        <DateInput
+          type="date"
+          value={form.date}
+          required
+          disabled={disabled}
+          onChange={e => { setDateTouched(true); patch({ date: e.target.value }) }}
+        />
+      </DateField>
+      <Button $variant="primary" $loading={disabled} disabled={disabled}>
         {disabled ? 'שומר…' : <><Icon name="plus" size={16} /> הוסף</>}
       </Button>
     </Form>

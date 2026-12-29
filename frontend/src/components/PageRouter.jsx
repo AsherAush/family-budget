@@ -49,10 +49,13 @@ export default function PageRouter({
           onRetry={monthData.reload}
           extrasError={extras.error}
           onRetryExtras={extras.reload}
+          extrasLoading={extras.loading}
           goalsError={goalsData.error}
           onRetryGoals={goalsData.reload}
+          goalsLoading={goalsData.loading}
           onNavigate={navigate}
           onAddTransaction={withExtrasReload(monthData.addTransaction)}
+          onUpdateTransaction={withExtrasReload(monthData.updateTransaction)}
           onUpload={handleUpload}
           onGenerateRecurring={handleGenerateRecurring}
           notify={notify}

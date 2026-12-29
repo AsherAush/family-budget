@@ -1,28 +1,41 @@
 import styled, { css } from 'styled-components'
-import { Input } from './ui/fields.js'
+import { Chip } from './ui/Chip.jsx'
 
 export const Bar = styled.div`
-  padding: 12px 20px; display: grid; gap: 7px;
+  padding: ${({ theme }) => theme.spacing[3]} ${({ theme }) => theme.spacing[5]};
+  display: grid; gap: ${({ theme }) => theme.spacing[2]};
   border-bottom: 1px solid ${({ theme }) => theme.rowBorder};
-  ${({ $variant }) => $variant === 'empty' && css`padding: 9px 20px;`}
-  ${({ $variant }) => $variant === 'editing' && css`
-    display: flex; gap: 8px; align-items: center;`}`
-
-export const LimitInput = styled(Input)`width: 130px;`
-
+  ${({ $variant, theme }) => $variant === 'empty' && css`
+    padding: ${theme.spacing[2]} ${theme.spacing[5]};`}
+  ${({ $variant, theme }) => $variant === 'editing' && css`
+    display: flex; gap: ${theme.spacing[2]}; align-items: end; flex-wrap: wrap;
+    & > button { min-height: 44px; }`}
+  @media ${({ theme }) => theme.media.sm} {
+    padding-inline: ${({ theme }) => theme.spacing[3]};
+  }
+`
+export const SetChip = styled(Chip)`min-height: 40px;`
 export const Meta = styled.div`
   display: flex; justify-content: space-between; align-items: center;
-  gap: 10px; font-size: 14px; font-variant-numeric: tabular-nums;`
-
+  gap: ${({ theme }) => theme.spacing[2]};
+  font-size: ${({ theme }) => theme.typography.bodySm.size};
+  font-variant-numeric: tabular-nums;
+`
 export const Actions = styled.span`
-  display: flex; align-items: center; gap: 4px;`
-
+  display: flex; align-items: center; gap: ${({ theme }) => theme.spacing[1]};
+`
 export const IconButton = styled.button`
-  padding: 3px 7px; border: none; background: transparent; font-size: 14px;
-  border-radius: 99px; cursor: pointer; font-weight: 600; line-height: 1.45;
-  color: ${({ theme }) => theme.text};
-  transition: background .15s ease, color .15s ease;
-  &:hover { background: ${({ theme }) => theme.hover}; }`
-
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 40px; min-height: 40px; padding: ${({ theme }) => theme.spacing[2]};
+  border: none; background: transparent;
+  border-radius: ${({ theme }) => theme.radii.pill};
+  cursor: pointer; color: ${({ theme }) => theme.text};
+  transition: background ${({ theme }) => theme.motion.fast} ${({ theme }) => theme.motion.easing};
+  .icon { margin-inline-end: 0; }
+  &:hover:not(:disabled) { background: ${({ theme }) => theme.hover}; }
+  &:disabled { opacity: .5; cursor: wait; }
+`
 export const Remaining = styled.small`
-  color: ${({ theme, $neg }) => ($neg ? theme.red : theme.muted)};`
+  color: ${({ theme, $neg }) => ($neg ? theme.expense : theme.muted)};
+  font-variant-numeric: tabular-nums;
+`

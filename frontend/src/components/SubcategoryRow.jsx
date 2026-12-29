@@ -1,18 +1,18 @@
 import { Fragment, useRef, useState } from 'react'
-import { fmt } from '../utils/format.js'
+import { fmt, formatDate } from '../utils/format.js'
 import QuickAddForm from './QuickAddForm.jsx'
 import { useConfirmDialog } from './ui/useConfirmDialog.jsx'
 import Icon from './icons/Icon.jsx'
 import {
-  AmtCell, DeleteButton, EmptyNote, InlineCell, PlusCell, Row, ToggleButton,
-  TxAmount, TxDate, TxItem, TxList, TxNote,
+  AmtCell, DeleteButton, EmptyNote, InlineCell, NameCell, PlusCell, Row,
+  ToggleButton, TxAmount, TxDate, TxItem, TxList, TxNote,
 } from './SubcategoryRow.styles.js'
-
-const shortDate = iso => (iso && iso.length >= 10 ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : iso || '')
 
 /**
  * One subcategory row: monthly sum, and when open — the month's
- * transactions in this cell (each deletable) plus the quick-add form.
+ * transactions in this cell (each deletable, with confirmation) plus
+ * the inline quick-add form. Exactly the previous behavior, with
+ * 40px touch targets and formatted Hebrew dates.
  */
 export default function SubcategoryRow({
   name, month, amount, open, busy, onToggle, onAdd,
@@ -47,11 +47,11 @@ export default function SubcategoryRow({
   return (
     <Fragment>
       <Row $open={open} onClick={onToggle} title="לחץ להוספה או מחיקה">
-        <td>{name}</td>
+        <NameCell>{name}</NameCell>
         <AmtCell $zero={!amount}>{amount ? fmt(amount) : '—'}</AmtCell>
         <PlusCell>
           <ToggleButton type="button" aria-expanded={open}
-            aria-label={(open ? 'סגירת ' : 'פתיחת ') + name}
+            aria-label={(open ? 'סגירת ' : 'פתיחת ') + name + ' להוספה או מחיקה'}
             onClick={e => { e.stopPropagation(); onToggle() }}>
             <Icon name={open ? 'x' : 'plus'} size={16} />
           </ToggleButton>
@@ -63,7 +63,9 @@ export default function SubcategoryRow({
             <TxList>
               {rows.map(t => (
                 <TxItem key={t.id}>
-                  <TxDate>{shortDate(t.date)}</TxDate>
+                  <TxDate>
+                    <time dateTime={t.date}>{formatDate(t.date)}</time>
+                  </TxDate>
                   <TxNote>{t.note || name}</TxNote>
                   <TxAmount>{fmt(t.amount)}</TxAmount>
                   <DeleteButton type="button" title="מחיקה לצמיתות"

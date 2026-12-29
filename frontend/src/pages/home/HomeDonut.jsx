@@ -1,8 +1,9 @@
 import DonutChart from '../../components/DonutChart.jsx'
 import Icon from '../../components/icons/Icon.jsx'
 import { Button } from '../../components/ui/Button.jsx'
-import { EmptyState } from '../../components/ui/text.js'
-import { Panel, PanelHead, PanelTitle } from './HomeDonut.styles.js'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import Panel from '../../components/ui/Panel.jsx'
+import { DonutWrap } from './HomeDonut.styles.js'
 
 /** Top 5 categories plus an 'אחר' bucket for the rest, so the
  *  legend percentages always sum to 100% of the month's expense. */
@@ -18,16 +19,34 @@ function topWithOther(summary) {
   return top
 }
 
-export default function HomeDonut({ summary, onNavigate }) {
+export default function HomeDonut({ summary, onNavigate, onQuickAdd }) {
   return (
-    <Panel>
-      <PanelHead>
-        <PanelTitle><Icon name="donut" size={20} /> לאן הולך הכסף?</PanelTitle>
-        <Button $variant="ghost" onClick={() => onNavigate('monthly')}>לפירוט <Icon name="chevron-left" size={16} /></Button>
-      </PanelHead>
-      {summary?.expense > 0
-        ? <DonutChart data={topWithOther(summary)} total={summary.expense} />
-        : <EmptyState as="p"><Icon name="donut" size={20} /> עדיין אין הוצאות החודש.<br />הוסף הוצאה מהירה למעלה, ונתחיל.</EmptyState>}
+    <Panel
+      title="לאן הולך הכסף?"
+      icon="donut"
+      actions={(
+        <Button $variant="ghost" onClick={() => onNavigate('monthly')}>
+          לפירוט <Icon name="chevron-left" size={16} />
+        </Button>
+      )}
+    >
+      {summary?.expense > 0 ? (
+        <DonutWrap>
+          <DonutChart data={topWithOther(summary)} total={summary.expense} />
+        </DonutWrap>
+      ) : (
+        <EmptyState
+          compact
+          icon="donut"
+          title="עדיין אין הוצאות החודש"
+          description="ברגע שתתווסף הוצאה, כאן תופיע ההתפלגות לפי קטגוריות."
+          action={(
+            <Button $variant="soft" onClick={onQuickAdd}>
+              <Icon name="plus" size={16} /> הוספה מהירה
+            </Button>
+          )}
+        />
+      )}
     </Panel>
   )
 }

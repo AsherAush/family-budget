@@ -18,12 +18,16 @@ export default function TransactionSearchBar({
   return (
     <>
       <Toolbar>
-        <SearchInput ref={searchRef} placeholder="חיפוש בהערה או קטגוריה…  ( / )"
+        <SearchInput ref={searchRef} type="search"
+               placeholder="חיפוש בהערה או קטגוריה…  ( / )"
+               aria-label="חיפוש תנועות בהערה או בקטגוריה"
                value={query} onChange={e => setQuery(e.target.value)} />
         <ChipRow>
-          <Chip $active={typeFilter === 'all'} onClick={() => setTypeFilter('all')}>הכול</Chip>
+          <Chip $active={typeFilter === 'all'} aria-pressed={typeFilter === 'all'}
+                onClick={() => setTypeFilter('all')}>הכול</Chip>
           {TRANSACTION_TYPES.map(t => (
-            <Chip key={t} $active={typeFilter === t} onClick={() => setTypeFilter(t)}>
+            <Chip key={t} $active={typeFilter === t} aria-pressed={typeFilter === t}
+                  onClick={() => setTypeFilter(t)}>
               <Icon name={TYPE_META[t].icon} size={16} /> {TYPE_META[t].label}
             </Chip>
           ))}

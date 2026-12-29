@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import CategoryIcon from '../icons/CategoryIcon.jsx'
 import Icon from '../icons/Icon.jsx'
-import { fmt } from '../../utils/format.js'
+import { fmt, formatDate } from '../../utils/format.js'
 import { useConfirmDialog } from '../ui/useConfirmDialog.jsx'
 import { ActionsCell, AmtCell, DeleteButton, DuplicateButton, EditButton, MutedCell } from './TransactionRow.styles.js'
 
@@ -34,13 +34,13 @@ export default function TransactionRow({ t, onEdit, onDelete, onDuplicate, onErr
   return (
     <>
     <tr>
-      <MutedCell>{t.date}</MutedCell>
+      <MutedCell><time dateTime={t.date}>{formatDate(t.date)}</time></MutedCell>
       <td><CategoryIcon category={t.category} /> {t.category}{t.subcategory ? ' · ' + t.subcategory : ''}</td>
       <MutedCell>{t.note || ''}</MutedCell>
       <AmtCell $type={t.type}>{t.type === 'expense' ? '−' : '+'}{fmt(t.amount)}</AmtCell>
       <ActionsCell>
         {onDuplicate && (
-          <DuplicateButton title="שכפל לתאריך היום" aria-label={'שכפול תנועה ' + t.category + ' לתאריך היום'}
+          <DuplicateButton title="שכפל לחודש הנצפה" aria-label={'שכפול תנועה ' + t.category + ' לחודש הנצפה'}
             disabled={duplicating || deleting} onClick={duplicate}>
             <Icon name="copy" size={16} />
           </DuplicateButton>

@@ -4,11 +4,15 @@ import { getCategoryColor } from '../theme/tokens.js'
 import { CAT_ICONS, TRANSACTION_TYPES, TYPE_META, categorySectionId } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import Icon from './icons/Icon.jsx'
+import { REVEAL_CATEGORY_EVENT } from './CategoryGrid.jsx'
 import { Group, Item, ItemIcon, ItemLabel, ItemTotal, Nav } from './MonthlySideNav.styles.js'
 
 /**
- * Sticky side navigation for the monthly view: summary, every category
- * (icon + month total, color matching its card), uploads, transactions.
+ * Second-level navigation inside the monthly page content (the app
+ * sidebar is the first level): summary, every category (icon + month
+ * total, color matching its card), import, transactions. Jumping to a
+ * zero category first asks the grid to expand its collapsed
+ * "ללא תנועות החודש" section so the card exists before scrolling.
  * Clicking smooth-scrolls to the section; the section currently
  * in view is highlighted via IntersectionObserver. On narrow screens it
  * turns into a horizontal sticky chip bar (see MonthlySideNav.styles.js).
@@ -36,7 +40,7 @@ export default function MonthlySideNav({ structure, catTotals, hideTotals = fals
       })
     })
     list.push(
-      { id: 'sec-uploads', icon: 'upload', label: 'העלאות' },
+      { id: 'sec-uploads', icon: 'upload', label: 'ייבוא' },
       { id: 'sec-transactions', icon: 'receipt', label: 'תנועות' },
     )
     return list
@@ -89,14 +93,19 @@ export default function MonthlySideNav({ structure, catTotals, hideTotals = fals
   const jump = id => {
     setActive(id)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    document.getElementById(id)?.scrollIntoView({
+    const scroll = () => document.getElementById(id)?.scrollIntoView({
       behavior: reduced ? 'auto' : 'smooth',
       block: 'start',
     })
+    if (document.getElementById(id)) { scroll(); return }
+    // Collapsed zero category: expand its section, then scroll once
+    // the card has rendered.
+    window.dispatchEvent(new CustomEvent(REVEAL_CATEGORY_EVENT, { detail: id }))
+    requestAnimationFrame(() => requestAnimationFrame(scroll))
   }
 
   return (
-    <Nav ref={navRef} aria-label="ניווט מהיר לקטגוריות" $padding="12px 10px">
+    <Nav ref={navRef} aria-label="ניווט בתוך עמוד חודשי" $padding="12px 10px">
       {entries.map((entry, i) =>
         entry.group ? (
           <Group key={'group-' + i}><Icon name={entry.groupIcon} size={16} /> {entry.group}</Group>

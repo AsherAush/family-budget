@@ -1,17 +1,20 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTheme } from 'styled-components'
 import { getCategoryColor } from '../theme/tokens.js'
 import { fmt } from '../utils/format.js'
 import BudgetBar from './BudgetBar.jsx'
 import SubcategoryRow from './SubcategoryRow.jsx'
 import CategoryIcon from './icons/CategoryIcon.jsx'
+import Icon from './icons/Icon.jsx'
+import { Button } from './ui/Button.jsx'
 import {
-  CatIcon, Footer, Header, NewSubInput, Root, Table, Title, Total,
+  CatIcon, Footer, Header, NewSubInput, NewSubLabel, Root, Table, Title, Total,
 } from './CategoryCard.styles.js'
 
 /**
  * One category table (Excel-style): subcategory rows with monthly
- * totals, inline add, and a custom-subcategory input.
+ * totals, inline add, cell delete, and a custom-subcategory form with
+ * a visible label and an explicit add button (Enter still works).
  * Interaction state is owned by CategoryGrid and passed in.
  */
 export default function CategoryCard({
@@ -23,6 +26,7 @@ export default function CategoryCard({
   const [newSub, setNewSub] = useState('')
   const theme = useTheme()
   const color = getCategoryColor(theme, category)
+  const inputId = useId()
 
   const submitCustom = () => {
     const value = newSub.trim()
@@ -43,6 +47,9 @@ export default function CategoryCard({
                    onDeleteBudget={onDeleteBudget} notify={notify} onError={onError} />
       )}
       <Table>
+        <caption className="visually-hidden-caption">
+          תת־קטגוריות של {category} החודש
+        </caption>
         <tbody>
           {subcategories.map(sub => {
             const key = type + '|' + category + '|' + sub
@@ -66,10 +73,19 @@ export default function CategoryCard({
           })}
         </tbody>
       </Table>
-      <Footer>
-        <NewSubInput placeholder="+ תת־קטגוריה חדשה" value={newSub}
-               onChange={e => setNewSub(e.target.value)}
-               onKeyDown={e => { if (e.key === 'Enter') submitCustom() }} />
+      <Footer
+        onSubmit={e => { e.preventDefault(); submitCustom() }}
+      >
+        <NewSubLabel htmlFor={inputId}>תת־קטגוריה חדשה ב{category}</NewSubLabel>
+        <NewSubInput
+          id={inputId}
+          placeholder="שם התת־קטגוריה"
+          value={newSub}
+          onChange={e => setNewSub(e.target.value)}
+        />
+        <Button type="submit" $variant="soft" disabled={!newSub.trim()}>
+          <Icon name="plus" size={16} /> הוסף
+        </Button>
       </Footer>
     </Root>
   )

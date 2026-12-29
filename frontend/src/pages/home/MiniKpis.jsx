@@ -1,22 +1,37 @@
-import Icon from '../../components/icons/Icon.jsx'
+import KpiCard from '../../components/ui/KpiCard.jsx'
 import AnimatedNumber from './AnimatedNumber.jsx'
-import { Minis, Mini, MiniLabel, MiniValue } from './MiniKpis.styles.js'
+import { deltaHint, previousTotals } from './previousPeriod.js'
+import { Minis } from './MiniKpis.styles.js'
 
 const MINIS = [
-  ['income', 'wallet', 'הכנסות'],
-  ['expense', 'shopping-cart', 'הוצאות'],
-  ['saving', 'trending-up', 'חיסכון'],
+  ['income', 'wallet', 'הכנסות החודש', true],
+  ['expense', 'shopping-cart', 'הוצאות החודש', false],
+  ['saving', 'trending-up', 'חיסכון החודש', true],
 ]
 
-export default function MiniKpis({ summary, onNavigate }) {
+/**
+ * Earned / spent / saved this month, each with its change vs the
+ * previous data month. Information cards (shared KpiCard), not doors:
+ * acting happens in the quick actions and the monthly page nav.
+ */
+export default function MiniKpis({ summary, insights }) {
+  const prev = previousTotals(insights)
   return (
-    <Minis>
-      {MINIS.map(([key, icon, label]) => (
-        <Mini key={key} onClick={() => onNavigate('monthly')}>
-          <MiniLabel><Icon name={icon} size={16} /> {label}</MiniLabel>
-          <MiniValue $tone={key}><AnimatedNumber value={summary?.[key]} /></MiniValue>
-        </Mini>
-      ))}
+    <Minis aria-label="הכנסות, הוצאות וחיסכון החודש">
+      {MINIS.map(([key, icon, label, goodWhenUp]) => {
+        const delta = prev && deltaHint(summary?.[key], prev[key], prev.label, goodWhenUp)
+        return (
+          <KpiCard
+            key={key}
+            label={label}
+            icon={icon}
+            tone={key}
+            value={<AnimatedNumber value={summary?.[key]} />}
+            hint={delta ? delta.text : 'אין חודש קודם להשוואה'}
+            hintTone={delta?.tone}
+          />
+        )
+      })}
     </Minis>
   )
 }

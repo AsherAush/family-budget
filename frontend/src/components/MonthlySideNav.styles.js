@@ -12,14 +12,14 @@ export const Nav = styled(Card).attrs({ as: 'nav' })`
     &::-webkit-scrollbar { display: none; } }`
 
 export const Group = styled.div`
-  color: ${({ theme }) => theme.muted}; font-size: 12.5px; font-weight: 700;
+  color: ${({ theme }) => theme.muted}; font-size: 12px; font-weight: 700;
   padding: 12px 12px 4px;
   @media (max-width: 900px) { display: none; }`
 
 export const Item = styled.button`
   display: flex; align-items: center; gap: 8px; width: 100%; text-align: right;
   background: transparent; border: none; border-radius: 12px; cursor: pointer;
-  padding: 8px 12px; font-size: 14.5px; font-weight: 500; line-height: 1.45;
+  min-height: 40px; padding: 8px 12px; font-size: 15px; font-weight: 500; line-height: 1.45;
   color: ${({ theme }) => theme.text};
   transition: background .15s ease, color .15s ease;
   & .icon { margin-inline-end: 0; }
@@ -40,6 +40,6 @@ export const ItemLabel = styled.span`
   flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;`
 
 export const ItemTotal = styled.span`
-  font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums;
+  font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums;
   color: ${({ $active, theme }) => ($active ? theme.accent : theme.muted)};
-  @media (max-width: 900px) { font-size: 11.5px; }`
+  @media (max-width: 900px) { font-size: 12px; }`
