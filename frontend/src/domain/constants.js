@@ -21,10 +21,13 @@ export const FALLBACK_STRUCTURE = {
   },
 }
 
+/** Label/icon only — type colors are semantic theme tokens
+    (theme.income/expense/saving via getTypeColor in theme/tokens.js),
+    so they stay correct in dark. */
 export const TYPE_META = {
-  income: { label: 'הכנסות', icon: 'wallet', color: '#188038' },
-  expense: { label: 'הוצאות', icon: 'shopping-cart', color: '#d93025' },
-  saving: { label: 'חיסכון והשקעות', icon: 'trending-up', color: '#1a73e8' },
+  income: { label: 'הכנסות', singular: 'הכנסה', icon: 'wallet' },
+  expense: { label: 'הוצאות', singular: 'הוצאה', icon: 'shopping-cart' },
+  saving: { label: 'חיסכון והשקעות', singular: 'חיסכון', icon: 'trending-up' },
 }
 export const TRANSACTION_TYPES = ['income', 'expense', 'saving']
 
@@ -37,22 +40,44 @@ export const CAT_ICONS = {
   'חיסכון והשקעות': 'trending-up', 'הכנסות': 'wallet', 'השקעות וחסכונות': 'trending-up',
 }
 
-export const PALETTE = ['#4285f4', '#e8710a', '#188038', '#9334e6', '#d93025', '#12a5af',
-  '#e37400', '#5f6368', '#b06000', '#137333', '#a50e0e', '#3c4043']
+/** Category colors: fixed category -> color per theme, see
+    getCategoryColor in theme/tokens.js (no index/ranking palette). */
 
-/** App pages: [key, iconKey, label]. Hash deep-link is #<key>. */
+/** App pages: [key, iconKey, label]. Hash deep-link is #<key>[/period]
+    (see hooks/usePageNavigation.js). Planning is three destinations:
+    recurring / budgets / goals. */
 export const PAGES = [
   ['home', 'home', 'בית'],
   ['monthly', 'calendar', 'חודשי'],
   ['insights', 'sparkles', 'תובנות'],
-  ['planning', 'repeat', 'קבועות ותקציבים'],
   ['annual', 'chart', 'שנתי'],
+  ['recurring', 'repeat', 'קבועות'],
+  ['budgets', 'target', 'תקציבים'],
+  ['goals', 'piggy', 'יעדים'],
   ['balance', 'scale', 'מאזן'],
   ['settings', 'settings', 'הגדרות'],
+  ['guide', 'info', 'מדריך'],
 ]
 export const PAGE_KEYS = PAGES.map(([key]) => key)
-/** Pages where the month picker is relevant. */
-export const MONTH_PAGES = new Set(['home', 'monthly', 'insights', 'planning'])
+export const PAGE_META = Object.fromEntries(
+  PAGES.map(([key, icon, label]) => [key, { icon, label }]))
+/** Sidebar groups (audit D): mental model, not seven equal items. */
+export const NAV_GROUPS = [
+  { label: 'ראשי', keys: ['home', 'monthly'] },
+  { label: 'ניתוח', keys: ['insights', 'annual'] },
+  { label: 'תכנון', keys: ['recurring', 'budgets', 'goals'] },
+  { label: 'הון', keys: ['balance'] },
+]
+/** Mobile bottom bar shows home/monthly/add/insights; the rest live
+    under "עוד" (More), in this order. */
+export const MOBILE_MORE_KEYS =
+  ['annual', 'recurring', 'budgets', 'goals', 'balance', 'guide', 'settings']
+/** Pages where the month period picker is relevant. Annual uses the
+    year mode; goals/balance/settings have no period. */
+export const MONTH_PAGES =
+  new Set(['home', 'monthly', 'insights', 'recurring', 'budgets'])
+/** Old hashes keep working: #planning was split in Phase C. */
+export const LEGACY_PAGE_ALIASES = { planning: 'recurring' }
 
 export const BALANCE_SECTIONS = [
   {

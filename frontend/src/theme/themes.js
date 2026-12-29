@@ -1,47 +1,102 @@
-/** Theme objects (styled-components): same colors as the former CSS tokens.
-    accent/red are text-on-panel colors; accentStrong/redStrong are the
-    darker filled-surface variants so white text on them clears WCAG AA
-    (4.5:1) in every theme. Light amber is darkened for the same reason. */
-const base = { radius: '20px' }
-export const themes = {
-  light: { ...base, colorScheme: 'light', bg: '#f8f9fa', panel: '#ffffff', panel2: '#ffffff',
-    border: '#e8eaed', text: '#202124', muted: '#5f6368', green: '#188038', red: '#d93025',
-    blue: '#1a73e8', amber: '#b06000', accent: '#1a73e8', accentHover: '#1765cc',
-    accentStrong: '#1765cc', redStrong: '#c5221f',
-    accentSoft: '#e8f0fe', violet: '#1a73e8', inputBg: '#ffffff', hover: '#f1f3f4',
-    rowHover: '#f8f9fa', rowBorder: '#eef0f2', topbar: 'rgba(255,255,255,.94)',
-    tabsBg: '#f1f3f4', shadow: 'rgba(60,64,67,.10)', track: '#e8eaed' },
-  dark: { ...base, colorScheme: 'dark', bg: '#000000', panel: '#1c1c1e', panel2: '#2c2c2e',
-    border: '#38383a', text: '#f5f5f7', muted: '#98989f', green: '#30d158', red: '#ff453a',
-    blue: '#0a84ff', amber: '#ff9f0a', accent: '#0a84ff', accentHover: '#409cff',
-    accentStrong: '#0071e3', redStrong: '#d70015',
-    accentSoft: 'rgba(10,132,255,.20)', violet: '#0a84ff', inputBg: '#2c2c2e', hover: '#3a3a3c',
-    rowHover: '#242426', rowBorder: '#2e2e30', topbar: 'rgba(22,22,23,.92)',
-    tabsBg: '#2c2c2e', shadow: 'rgba(0,0,0,.45)', track: '#3a3a3c' },
-  ocean: { ...base, colorScheme: 'dark', bg: '#0e1822', panel: '#182633', panel2: '#1f3142',
-    border: '#2b4256', text: '#eef6fb', muted: '#9db8c9', green: '#34c759', red: '#ff6961',
-    blue: '#64d2ff', amber: '#ffd60a', accent: '#0a84ff', accentHover: '#409cff',
-    accentStrong: '#0071e3', redStrong: '#d70015',
-    accentSoft: 'rgba(100,210,255,.18)', violet: '#64d2ff', inputBg: '#1f3142', hover: '#294257',
-    rowHover: '#1d2f3f', rowBorder: '#24394c', topbar: 'rgba(14,24,34,.94)',
-    tabsBg: '#1f3142', shadow: 'rgba(0,0,0,.4)', track: '#2b4256' },
-  sunset: { ...base, colorScheme: 'dark', bg: '#1d1411', panel: '#2b1f1a', panel2: '#382822',
-    border: '#4a362d', text: '#fdf3ec', muted: '#c9a894', green: '#30d158', red: '#ff6961',
-    blue: '#64d2ff', amber: '#ff9f0a', accent: '#f4511e', accentHover: '#ff7043',
-    accentStrong: '#d63a00', redStrong: '#d70015',
-    accentSoft: 'rgba(244,81,30,.20)', violet: '#ff8a65', inputBg: '#382822', hover: '#46332b',
-    rowHover: '#32241e', rowBorder: '#3e2d25', topbar: 'rgba(29,20,17,.94)',
-    tabsBg: '#382822', shadow: 'rgba(0,0,0,.4)', track: '#4a362d' },
-  forest: { ...base, colorScheme: 'dark', bg: '#101711', panel: '#1b261d', panel2: '#243329',
-    border: '#33463a', text: '#eff7f0', muted: '#a3bda9', green: '#30d158', red: '#ff6961',
-    blue: '#64d2ff', amber: '#ffd60a', accent: '#2e9e4f', accentHover: '#43b968',
-    accentStrong: '#1e7e34', redStrong: '#d70015',
-    accentSoft: 'rgba(46,158,79,.22)', violet: '#66bb6a', inputBg: '#243329', hover: '#2e4234',
-    rowHover: '#202e23', rowBorder: '#2a3d2f', topbar: 'rgba(16,23,17,.94)',
-    tabsBg: '#243329', shadow: 'rgba(0,0,0,.4)', track: '#33463a' },
+import { baseTokens, categoryPalettes } from './tokens.js'
+
+/**
+ * One visual identity, two resolved themes (audit E): Light + full Dark.
+ * The user-facing preference is light | dark | system (see useTheme);
+ * `system` resolves via prefers-color-scheme. Ocean/Sunset/Forest were
+ * removed — stored values migrate to dark (all three were dark themes).
+ *
+ * Semantic tokens: income / expense / saving / warning / error (+Soft
+ * tinted surfaces, +Strong filled surfaces where white text must clear
+ * WCAG AA). Legacy aliases (green/red/blue/amber/violet) point at the
+ * semantic tokens so untouched page styles stay theme-correct.
+ * Dark is layered depth, not inverted: bg -> panel -> panel2/input,
+ * hairlines lighten instead of shadows deepening.
+ */
+
+const lightColors = {
+  colorScheme: 'light',
+  bg: '#f7f8fa', panel: '#ffffff', panel2: '#f1f3f6',
+  border: '#e6e8ec', text: '#202124', muted: '#5f6368',
+  accent: '#2f5cff', accentHover: '#1d4ed8', accentStrong: '#1d4ed8',
+  accentSoft: '#e7edff', accentText: '#1d4ed8', onAccent: '#ffffff', onAccentNegative: '#ffe1de',
+  heroBg: 'linear-gradient(135deg, #2f5cff 0%, #1d4ed8 100%)',
+  income: '#137333', incomeSoft: '#e6f4ea', incomeStrong: '#0d652d',
+  expense: '#c5221f', expenseSoft: '#fce8e6', expenseStrong: '#a50e0e',
+  saving: '#7c3aed', savingSoft: '#f0eaff', savingStrong: '#6d28d9',
+  warning: '#935000', warningSoft: '#fef7e0', warningStrong: '#935000',
+  error: '#c5221f', errorSoft: '#fce8e6', errorStrong: '#a50e0e',
+  success: '#137333', info: '#2f5cff',
+  inputBg: '#ffffff', hover: '#eef1f6', rowHover: '#f7f8fa',
+  rowBorder: '#eef0f2', topbar: 'rgba(255,255,255,.94)',
+  tabsBg: '#eef1f6', track: '#e6e8ec', overlay: 'rgba(32,33,36,.5)',
+  shadow: 'rgba(60,64,67,.10)',
+  shadowSm: '0 1px 2px rgba(60,64,67,.10), 0 1px 6px rgba(60,64,67,.06)',
+  shadowMd: '0 4px 16px rgba(60,64,67,.14), 0 1px 4px rgba(60,64,67,.08)',
+  shadowLg: '0 24px 64px rgba(60,64,67,.22), 0 2px 8px rgba(60,64,67,.10)',
+  themeColor: '#f7f8fa',
 }
+
+const darkColors = {
+  colorScheme: 'dark',
+  bg: '#0b0d10', panel: '#161a1f', panel2: '#1e242c',
+  border: 'rgba(255,255,255,.09)', text: '#f5f5f7', muted: '#a7adb8',
+  accent: '#8ab4ff', accentHover: '#a8c7ff', accentStrong: '#2f5cff',
+  accentSoft: 'rgba(122,162,255,.18)', accentText: '#8ab4ff', onAccent: '#ffffff', onAccentNegative: '#ffd7d2',
+  heroBg: 'linear-gradient(135deg, #2b3a63 0%, #1d2a4d 100%)',
+  income: '#30d158', incomeSoft: 'rgba(48,209,88,.16)', incomeStrong: '#1e7e34',
+  expense: '#ff6961', expenseSoft: 'rgba(255,105,97,.16)', expenseStrong: '#d70015',
+  saving: '#c4b5fd', savingSoft: 'rgba(167,139,250,.20)', savingStrong: '#7c3aed',
+  warning: '#ff9f0a', warningSoft: 'rgba(255,159,10,.16)', warningStrong: '#b06000',
+  error: '#ff6961', errorSoft: 'rgba(255,105,97,.16)', errorStrong: '#d70015',
+  success: '#30d158', info: '#8ab4ff',
+  inputBg: '#1e242c', hover: '#262e38', rowHover: '#1b2129',
+  rowBorder: 'rgba(255,255,255,.06)', topbar: 'rgba(11,13,16,.92)',
+  tabsBg: '#1e242c', track: '#262e38', overlay: 'rgba(0,0,0,.62)',
+  shadow: 'rgba(0,0,0,.45)',
+  shadowSm: '0 1px 2px rgba(0,0,0,.45)',
+  shadowMd: '0 4px 16px rgba(0,0,0,.5), 0 1px 4px rgba(0,0,0,.4)',
+  shadowLg: '0 24px 64px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.45)',
+  themeColor: '#0b0d10',
+}
+
+/** Legacy color aliases -> semantic tokens (kept until pages migrate). */
+const withAliases = colors => ({
+  ...colors,
+  green: colors.income, red: colors.expense, redStrong: colors.expenseStrong,
+  blue: colors.saving, violet: colors.saving, amber: colors.warning,
+})
+
+/** Resolved themes only — `system` is a preference, never a theme key. */
+export const themes = {
+  light: {
+    ...baseTokens, ...withAliases(lightColors),
+    name: 'light', categoryPalette: categoryPalettes.light,
+  },
+  dark: {
+    ...baseTokens, ...withAliases(darkColors),
+    name: 'dark', categoryPalette: categoryPalettes.dark,
+  },
+}
+
+/** Exactly three user-facing options: [preference, label, iconKey]. */
 export const THEME_META = [
-  ['dark', 'כהה פרימיום', 'moon'], ['light', 'בהיר נקי', 'sun'],
-  ['ocean', 'אוקיינוס', 'waves'], ['sunset', 'שקיעה', 'sunset'],
-  ['forest', 'ירוק רגוע', 'sprout'],
+  ['light', 'בהיר', 'sun'],
+  ['dark', 'כהה', 'moon'],
+  ['system', 'לפי המערכת', 'settings'],
 ]
+
+export const THEME_PREFERENCES = THEME_META.map(([key]) => key)
+
+/** Removed themes were all dark, so they migrate to dark, not light. */
+export const LEGACY_THEME_MIGRATION = { ocean: 'dark', sunset: 'dark', forest: 'dark' }
+
+/** Stored value -> valid preference (legacy values migrate, junk -> light). */
+export function migrateThemePreference(stored) {
+  if (THEME_PREFERENCES.includes(stored)) return stored
+  return LEGACY_THEME_MIGRATION[stored] || 'light'
+}
+
+/** Preference + OS scheme -> resolved theme key ('light' | 'dark'). */
+export const resolveThemeKey = (preference, systemPrefersDark) =>
+  preference === 'system' ? (systemPrefersDark ? 'dark' : 'light') : preference

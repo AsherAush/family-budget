@@ -1,86 +1,129 @@
 import styled, { css } from 'styled-components'
-import { Button } from './ui/Button.jsx'
-import { Card } from './ui/Card.jsx'
 import { Dot } from './ui/Dot.jsx'
-import { Input } from './ui/fields.js'
-
-export const YearNav = styled.div`
-  display: flex; align-items: center; gap: 10px; justify-content: center;`
-export const NavButton = styled(Button)`
-  width: 38px; height: 38px; padding: 0; font-size: 21px; line-height: 1.2;
-  border-radius: 50%; color: ${({ theme }) => theme.muted};
-  &:hover { color: ${({ theme }) => theme.text}; }
-  .icon { margin-inline-end: 0; }`
-export const YearTitle = styled.strong`
-  font-size: 17px; font-weight: 700; min-width: 110px; text-align: center;
-  @media (max-width: 820px) { min-width: 0; font-size: 16px; }`
-export const YearInput = styled(Input)`width: 96px; text-align: center;`
-export const Loading = styled.p`
-  color: ${({ theme }) => theme.muted}; text-align: center;`
 
 export const Kpis = styled.section`
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px;`
-export const Kpi = styled.div`
-  background: ${({ theme }) => theme.panel};
-  border: 1px solid ${({ theme }) => theme.border};
-  border-radius: ${({ theme }) => theme.radius};
-  box-shadow: 0 1px 2px ${({ theme }) => theme.shadow},
-    0 1px 6px color-mix(in srgb, ${({ theme }) => theme.shadow} 55%, transparent);
-  padding: 20px; display: grid; gap: 6px;`
-export const KpiLabel = styled.span`
-  color: ${({ theme }) => theme.muted}; font-size: 14px; font-weight: 600;`
-export const KpiValue = styled.strong`
-  font-size: 28px; font-weight: 700; line-height: 1.35;
-  color: ${({ theme, $tone, $negative }) =>
-    $tone === 'income' ? theme.green
-    : $tone === 'expense' ? theme.red
-    : $tone === 'saving' ? theme.blue
-    : $negative ? theme.red : 'inherit'};
-  @media (max-width: 640px) { font-size: 23px; }`
+  display: grid; gap: ${({ theme }) => theme.spacing[4]};
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+`
 
-export const Panel = styled(Card)`
-  @media (max-width: 820px) { padding: 19px; }`
-export const TableScrollPanel = styled(Panel)`overflow-x: auto;`
-
-export const BarChart = styled.div`
-  display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px;
-  height: 240px; padding-top: 10px;
-  @media (max-width: 640px) { gap: 3px; height: 190px; }`
-export const BarCol = styled.div`
-  display: grid; grid-template-rows: 1fr auto; gap: 8px; text-align: center;`
-export const Bars = styled.div`
-  display: flex; align-items: flex-end; justify-content: center; gap: 4px;
-  height: 100%; border-bottom: 1px solid ${({ theme }) => theme.border};`
+export const MaxLabel = styled.p`
+  margin: 0; color: ${({ theme }) => theme.muted};
+  font-size: ${({ theme }) => theme.typography.bodySm.size};
+  font-variant-numeric: tabular-nums;
+`
+export const ChartGrid = styled.div`
+  display: grid; grid-template-columns: repeat(12, 1fr);
+  gap: ${({ theme }) => theme.spacing[1]};
+`
+/** One month column; a real button into that month (touch target). */
+export const BarCol = styled.button`
+  display: grid; grid-template-rows: 1fr auto auto; gap: 6px;
+  text-align: center; min-width: 0; min-height: 44px;
+  padding: ${({ theme }) => theme.spacing[2]} 2px;
+  border: 1px solid transparent; border-radius: ${({ theme }) => theme.radii.md};
+  background: transparent; cursor: pointer; font: inherit; color: inherit;
+  &:hover { background: ${({ theme }) => theme.hover}; }
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, ${({ theme }) => theme.accent} 60%, transparent); outline-offset: 2px;
+  }
+`
+export const Bars = styled.span`
+  display: flex; align-items: flex-end; justify-content: center; gap: 3px;
+  height: 170px; border-bottom: 1px solid ${({ theme }) => theme.border};
+  @media ${({ theme }) => theme.media.sm} { height: 120px; }
+`
 export const Bar = styled.i`
-  width: 42%; max-width: 26px; min-height: 2px; border-radius: 6px 6px 0 0;
-  transition: height .4s ease;
+  width: 30%; max-width: 20px; min-height: 2px;
+  border-radius: 6px 6px 0 0;
+  transition: height ${({ theme }) => theme.motion.slow} ${({ theme }) => theme.motion.easeOut};
+  @media (prefers-reduced-motion: reduce) { transition: none; }
   height: ${({ $height }) => $height || 0}%;
-  background: ${({ theme, $tone }) => ($tone === 'income' ? theme.green : theme.red)};`
+  background: ${({ theme, $tone }) =>
+    $tone === 'income' ? theme.income
+      : $tone === 'saving' ? theme.saving : theme.expense};
+`
 export const BarLabel = styled.span`
-  color: ${({ theme }) => theme.muted}; font-size: 12.5px;
-  @media (max-width: 640px) { font-size: 10.5px; }`
+  color: ${({ theme }) => theme.muted}; font-weight: 600;
+  font-size: ${({ theme }) => theme.typography.caption.size};
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+`
+export const BarNet = styled.span`
+  font-size: ${({ theme }) => theme.typography.caption.size}; font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: ${({ theme, $neg }) => ($neg ? theme.expense : theme.income)};
+  @media ${({ theme }) => theme.media.sm} { display: none; }
+`
 export const ChartLegend = styled.p`
-  margin-top: 12px; color: ${({ theme }) => theme.muted};
-  font-size: 13.5px; text-align: center;`
+  margin: 0; display: flex; flex-wrap: wrap; align-items: center;
+  gap: ${({ theme }) => theme.spacing[4]};
+  color: ${({ theme }) => theme.muted};
+  font-size: ${({ theme }) => theme.typography.bodySm.size};
+`
 export const LegendDot = styled(Dot)`
-  ${({ $spaced }) => $spaced && css`margin-inline-start: 16px;`}`
+  background: ${({ theme, $tone }) =>
+    $tone === 'income' ? theme.income
+      : $tone === 'saving' ? theme.saving : theme.expense};
+`
 
+/** Horizontal scroll area; panel heading stays outside it. */
+export const ScrollWrap = styled.div`
+  overflow-x: auto; margin-inline: -4px; padding-inline: 4px;
+`
 export const SummaryTable = styled.table`
   width: 100%; border-collapse: collapse;
-  th { text-align: right; color: ${({ theme }) => theme.muted}; font-size: 13px;
-    font-weight: 600; padding: 8px 10px;
-    border-bottom: 1px solid ${({ theme }) => theme.border}; }
-  td { padding: 10px; border-bottom: 1px solid ${({ theme }) => theme.rowBorder}; }
-  tr:hover td { background: ${({ theme }) => theme.rowHover}; }`
+  font-variant-numeric: tabular-nums;
+  th {
+    text-align: start; color: ${({ theme }) => theme.muted};
+    font-size: ${({ theme }) => theme.typography.bodySm.size};
+    font-weight: 600; padding: ${({ theme }) => theme.spacing[2]} ${({ theme }) => theme.spacing[3]};
+    border-bottom: 1px solid ${({ theme }) => theme.border};
+  }
+  td {
+    padding: ${({ theme }) => theme.spacing[3]};
+    border-bottom: 1px solid ${({ theme }) => theme.rowBorder};
+  }
+  tbody tr:hover td, tbody tr:hover th { background: ${({ theme }) => theme.rowHover}; }
+`
 export const AnnualTableEl = styled(SummaryTable)`
-  min-width: 760px;
-  td, th { white-space: nowrap; }`
+  min-width: 820px;
+  td, th { white-space: nowrap; }
+`
+const stickyFirst = css`
+  position: sticky; inset-inline-start: 0; z-index: 1;
+  background: ${({ theme }) => theme.panel};
+  box-shadow: -1px 0 0 ${({ theme }) => theme.rowBorder};
+`
+export const StickyHead = styled.th`${stickyFirst}`
+export const StickyCell = styled.td`
+  ${stickyFirst}
+  font-weight: 600; color: ${({ theme }) => theme.text};
+`
+export const MonthButton = styled.button`
+  border: 0; background: transparent; cursor: pointer; font: inherit;
+  font-weight: 600; color: ${({ theme }) => theme.accent};
+  min-height: 40px; padding: 4px 2px; text-align: start;
+  &:hover { text-decoration: underline; }
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, ${({ theme }) => theme.accent} 60%, transparent); outline-offset: 2px;
+    border-radius: ${({ theme }) => theme.radii.sm};
+  }
+`
 export const TotalRow = styled.tr`
-  td { font-weight: 700; border-top: 1px solid ${({ theme }) => theme.border};
-    border-bottom: none; }`
+  td, th {
+    font-weight: 700;
+    border-top: 1px solid ${({ theme }) => theme.border};
+    border-bottom: none;
+  }
+`
 export const ToneCell = styled.td`
-  color: ${({ theme, $tone }) => ($tone === 'neg' ? theme.red : theme.green)};`
-export const BarCell = styled.td`width: 34%;`
-export const BarHeadCell = styled.th`width: 34%;`
-export const EmptyCell = styled.td`
-  color: ${({ theme }) => theme.muted}; text-align: center;`
+  color: ${({ theme, $tone }) => ($tone === 'neg' ? theme.expense : theme.income)};
+`
+export const BarCell = styled.td`width: 32%; min-width: 120px;`
+export const CategoryName = styled.span`
+  display: inline-flex; align-items: center; gap: ${({ theme }) => theme.spacing[2]};
+  font-weight: 600; color: ${({ theme }) => theme.text};
+`
+export const SrCaption = styled.caption`
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+`

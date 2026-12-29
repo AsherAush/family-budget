@@ -1,13 +1,18 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createApiClient } from './api/client.js'
 import { createServices } from './api/services.js'
-import Footer from './components/Footer.jsx'
-import Header from './components/Header.jsx'
+import GlobalErrorBanner from './components/GlobalErrorBanner.jsx'
 import LoginScreen from './components/LoginScreen.jsx'
 import ResetPasswordScreen from './components/auth/ResetPasswordScreen.jsx'
 import PageRouter from './components/PageRouter.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Toasts from './components/Toasts.jsx'
+import AddTransactionDialog from './components/shell/AddTransactionDialog.jsx'
+import MobileNav from './components/shell/MobileNav.jsx'
+import Sidebar from './components/shell/Sidebar.jsx'
+import TopBar from './components/shell/TopBar.jsx'
+import { ContentColumn, ShellGrid } from './components/shell/AppShell.styles.js'
+import { MONTH_PAGES, PAGE_META } from './domain/constants.js'
 import { useAnnual } from './hooks/useAnnual.js'
 import { useAuth } from './hooks/useAuth.js'
 import { useBalance } from './hooks/useBalance.js'
@@ -18,39 +23,122 @@ import { useMonthlyExtras } from './hooks/useMonthlyExtras.js'
 import { usePageNavigation } from './hooks/usePageNavigation.js'
 import { useTheme } from './hooks/useTheme.js'
 import { useToasts } from './hooks/useToasts.js'
-import { thisMonth } from './utils/format.js'
+import { monthLabel, shiftMonth } from './utils/format.js'
 import AppThemeProvider from './theme/AppThemeProvider.jsx'
-import { ErrorBanner } from './components/ui/text.js'
 import { Main, SkipLink } from './components/ui/layout.js'
 
 /**
- * Composition root: wires services -> hooks -> pages.
- * Page state lives in usePageNavigation (hash deep-link + last page
- * remembered); only the active page is mounted (see PageRouter).
+ * Composition root: wires services -> hooks -> shell -> pages.
+ * Page + period state lives in usePageNavigation (#page/YYYY-MM,
+ * #annual/YYYY); only the active page is mounted (see PageRouter).
+ * Shell: right RTL sidebar (desktop) / bottom nav (mobile), minimal
+ * top bar with the page h1 + period picker, global add-transaction
+ * dialog. Theme is chosen in Settings only.
+ * Load failures live in the data hooks (ErrorState + retry per page);
+ * the global banner is only for action errors, is dismissible, and
+ * clears on navigation, period change, or a success toast.
  */
 export default function App() {
   const [err, setErr] = useState('')
   const [authNotice, setAuthNotice] = useState('')
+  const [addOpen, setAddOpen] = useState(false)
   const [resetToken, setResetToken] = useState(
     () => new URLSearchParams(window.location.search).get('reset_token') || '')
-  const { page, navigate } = usePageNavigation()
-  const [month, setMonth] = useState(thisMonth())
+  const { page, month, year, navigate, setMonth, setYear } = usePageNavigation()
   const onError = useCallback(message => setErr(message), [])
-  const { theme, setTheme } = useTheme()
-  const { toasts, notify, dismiss } = useToasts()
+  const { theme, resolvedTheme, setTheme } = useTheme()
+  const { toasts, notify: pushToast, dismiss, pause, resume } = useToasts()
 
-  const { token, authenticate, logout, clearSession } = useAuth({ onError })
+  const notify = useCallback((text, kind = 'success', options) => {
+    if (kind === 'success') setErr('')
+    pushToast(text, kind, options)
+  }, [pushToast])
+
+  const handleNavigate = useCallback((next, period) => {
+    setErr('')
+    navigate(next, period)
+  }, [navigate])
+
+  const handleMonthChange = useCallback(next => {
+    setErr('')
+    setMonth(next)
+  }, [setMonth])
+
+  const handleYearChange = useCallback(next => {
+    setErr('')
+    setYear(next)
+  }, [setYear])
+
+  const { token, email, authenticate, logout, clearSession } = useAuth({ onError })
   const services = useMemo(
     () => createServices(createApiClient({ token, onUnauthorized: clearSession })),
     [token, clearSession],
   )
 
-  const monthData = useMonthData(services, token, month, onError)
-  const extras = useMonthlyExtras(services, token, month, onError)
-  const { year, setYear, annual, reload: reloadAnnual } = useAnnual(services, token, page === 'annual', onError)
-  const balanceData = useBalance(services, token, page === 'balance', onError)
-  const goalsData = useGoals(services, token, onError)
-  const actions = useBudgetActions({ services, monthData, extras, reloadAnnual, balanceData })
+  const monthData = useMonthData(services, token, month)
+  const extras = useMonthlyExtras(services, token, month)
+  const annualData = useAnnual(services, token, page === 'annual', year)
+  const balanceData = useBalance(services, token, page === 'balance')
+  const goalsData = useGoals(services, token)
+  const actions = useBudgetActions({
+    services, monthData, extras, reloadAnnual: annualData.reload, balanceData,
+  })
+
+  // Undo restores always run against the latest hooks/month, even if
+  // the user navigated while the undo toast was up: the toast holds
+  // this stable callback, the ref holds the current recreators.
+  const restoreRef = useRef({})
+  restoreRef.current = {
+    transaction: snap => actions.withExtrasReload(monthData.addTransaction)(snap),
+    balance: snap => balanceData.addItem(snap),
+    goal: snap => goalsData.addGoal(snap),
+    recurring: snap => extras.addRecurring(snap),
+    budget: snap => extras.setBudget(snap),
+  }
+  const restoreDeleted = useCallback(
+    (kind, snapshot) => restoreRef.current[kind](snapshot), [])
+
+  // document.title per page (+ period where the page has one).
+  useEffect(() => {
+    if (!token) { document.title = 'התקציב שלנו'; return }
+    const period = MONTH_PAGES.has(page) ? ' · ' + monthLabel(month)
+      : page === 'annual' ? ' · ' + year : ''
+    document.title = PAGE_META[page].label + period + ' · התקציב שלנו'
+  }, [token, page, month, year])
+
+  // Move focus to the page heading on page change (not first load),
+  // without scrolling — navigate() already scrolls to top, and
+  // back/forward keep their scroll position.
+  const prevPageRef = useRef(null)
+  useEffect(() => {
+    if (!token) { prevPageRef.current = null; return }
+    if (prevPageRef.current && prevPageRef.current !== page) {
+      document.getElementById('page-title')?.focus({ preventScroll: true })
+    }
+    prevPageRef.current = page
+  }, [token, page])
+
+  // Arrow-key period navigation (RTL: previous points right, so
+  // ArrowRight = previous, ArrowLeft = next) on month pages and
+  // annual. Never while typing, in a modal, or with a dropdown open.
+  useEffect(() => {
+    if (!token || (!MONTH_PAGES.has(page) && page !== 'annual')) return
+    const onKey = e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const el = document.activeElement
+      const tag = el?.tagName
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || el?.isContentEditable) return
+      if (el?.getAttribute?.('aria-expanded') === 'true') return
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      e.preventDefault()
+      const delta = e.key === 'ArrowRight' ? -1 : 1
+      if (page === 'annual') handleYearChange(year + delta)
+      else handleMonthChange(shiftMonth(month, delta))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [token, page, month, year, handleMonthChange, handleYearChange])
 
   const closeReset = () => {
     setResetToken('')
@@ -61,7 +149,7 @@ export default function App() {
 
   if (resetToken) {
     return (
-      <AppThemeProvider themeKey={theme}>
+      <AppThemeProvider themeKey={resolvedTheme}>
         <ResetPasswordScreen
           token={resetToken}
           onResetPassword={services.authService.resetPassword}
@@ -72,67 +160,95 @@ export default function App() {
           }}
           onBack={closeReset}
         />
-        <Toasts toasts={toasts} onDismiss={dismiss} />
+        <Toasts toasts={toasts} onDismiss={dismiss} onPause={pause} onResume={resume} />
       </AppThemeProvider>
     )
   }
 
   if (!token) {
     return (
-      <AppThemeProvider themeKey={theme}><LoginScreen
+      <AppThemeProvider themeKey={resolvedTheme}><LoginScreen
         error={err}
         notice={authNotice}
-        onAuthenticate={(mode, email, password) =>
-          authenticate(services.authService, mode, email, password)}
+        onAuthenticate={(mode, loginEmail, password) =>
+          authenticate(services.authService, mode, loginEmail, password)}
         onForgotPassword={services.authService.forgotPassword}
       /></AppThemeProvider>
     )
   }
 
-  // preventDefault keeps the #page deep-link hash intact.
+  // preventDefault keeps the #page/period deep-link hash intact.
   const skipToContent = e => {
     e.preventDefault()
     document.getElementById('main-content')?.focus({ preventScroll: true })
     window.scrollTo({ top: 0 })
   }
 
+  const openAdd = () => { setErr(''); setAddOpen(true) }
+
   return (
-    <AppThemeProvider themeKey={theme}>
+    <AppThemeProvider themeKey={resolvedTheme}>
       <SkipLink href="#main-content" onClick={skipToContent}>דילוג לתוכן</SkipLink>
-      <Header
-        page={page}
-        onPageChange={navigate}
-        month={month}
-        onMonthChange={setMonth}
-        onLogout={logout}
-        theme={theme}
-        onThemeChange={setTheme}
-      />
-      <Main id="main-content" tabIndex={-1}>
-        {err && <ErrorBanner role="alert">{err}</ErrorBanner>}
-        <ErrorBoundary key={page}>
-        <PageRouter
+      <ShellGrid>
+        <Sidebar
           page={page}
-          month={month}
-          monthData={monthData}
-          extras={extras}
-          balanceData={balanceData}
-          goalsData={goalsData}
-          services={services}
-          year={year}
-          setYear={setYear}
-          annual={annual}
-          theme={theme}
-          setTheme={setTheme}
-          navigate={navigate}
-          notify={notify}
-          onError={onError}
-          actions={actions}
+          onNavigate={handleNavigate}
+          onAddTransaction={openAdd}
+          email={email}
+          onLogout={logout}
         />
-        </ErrorBoundary>
-        <Footer />
-        <Toasts toasts={toasts} onDismiss={dismiss} />
-      </Main>
+        <ContentColumn>
+          <TopBar
+            page={page}
+            month={month}
+            onMonthChange={handleMonthChange}
+            year={year}
+            onYearChange={handleYearChange}
+          />
+          <Main id="main-content" tabIndex={-1}>
+            <ErrorBoundary key={page}>
+              <PageRouter
+                page={page}
+                month={month}
+                year={year}
+                monthData={monthData}
+                extras={extras}
+                annualData={annualData}
+                balanceData={balanceData}
+                goalsData={goalsData}
+                services={services}
+                theme={theme}
+                setTheme={setTheme}
+                navigate={handleNavigate}
+                notify={notify}
+                restoreDeleted={restoreDeleted}
+                onError={onError}
+                actions={actions}
+                email={email}
+                onLogout={logout}
+              />
+            </ErrorBoundary>
+          </Main>
+        </ContentColumn>
+      </ShellGrid>
+      <MobileNav
+        page={page}
+        onNavigate={handleNavigate}
+        onAddTransaction={openAdd}
+        email={email}
+        onLogout={logout}
+      />
+      {addOpen && (
+        <AddTransactionDialog
+          month={month}
+          structure={monthData.structure}
+          onAdd={actions.withExtrasReload(monthData.addTransaction)}
+          onClose={() => setAddOpen(false)}
+          notify={notify}
+        />
+      )}
+      <GlobalErrorBanner message={err} onDismiss={() => setErr('')} />
+      <Toasts toasts={toasts} onDismiss={dismiss} onPause={pause} onResume={resume} />
     </AppThemeProvider>
   )
 }

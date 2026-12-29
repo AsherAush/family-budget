@@ -1,9 +1,16 @@
 import { useRef, useState } from 'react'
 import Icon from '../../components/icons/Icon.jsx'
-import { Actions, Action, UploadAction, ActionIcon } from './QuickActions.styles.js'
+import { Actions, Action, ActionIcon, UploadAction } from './QuickActions.styles.js'
 
-/** Home quick actions: quick expense toggle, bank upload, generate recurring, insights. */
-export default function QuickActions({ onToggleQuick, onUpload, onGenerateRecurring, onNavigate, notify, onError }) {
+/**
+ * Home actions (things you do, not doors to pages): quick add for any
+ * transaction type, bank-statement upload, generate recurring. The
+ * insights door was removed — insight chips below already lead there.
+ * Upload/generate keep their double-submit guards and toasts.
+ */
+export default function QuickActions({
+  quickOpen, onToggleQuick, onUpload, onGenerateRecurring, notify, onError,
+}) {
   const [busy, setBusy] = useState('')
   const inFlight = useRef(false)
 
@@ -30,20 +37,25 @@ export default function QuickActions({ onToggleQuick, onUpload, onGenerateRecurr
   }
 
   return (
-    <Actions>
-      <Action $primary onClick={onToggleQuick}>
-        <ActionIcon><Icon name="plus" size={18} /></ActionIcon> הוצאה מהירה
+    <Actions aria-label="פעולות מהירות">
+      <Action $primary aria-expanded={quickOpen} onClick={onToggleQuick}>
+        <ActionIcon><Icon name="plus" size={18} /></ActionIcon> הוספה מהירה
       </Action>
       <UploadAction $busy={busy === 'upload'}>
-        <ActionIcon><Icon name="landmark" size={18} /></ActionIcon> {busy === 'upload' ? 'מעלה…' : 'העלה דף בנק'}
-        <input type="file" className="visually-hidden-file" disabled={!!busy}
-               aria-label="העלאת דף בנק" onChange={e => { e.target.files[0] && uploadBank(e.target.files[0]); e.target.value = '' }} />
+        <ActionIcon><Icon name="landmark" size={18} /></ActionIcon>
+        {busy === 'upload' ? 'מעלה ומעבד…' : 'העלה דף בנק'}
+        <input
+          type="file"
+          className="visually-hidden-file"
+          accept=".csv,.xlsx,.xlsm,.pdf"
+          disabled={!!busy}
+          aria-label="העלאת דף בנק (CSV, Excel או PDF, עד 15MB)"
+          onChange={e => { e.target.files[0] && uploadBank(e.target.files[0]); e.target.value = '' }}
+        />
       </UploadAction>
       <Action disabled={!!busy} onClick={generate}>
-        <ActionIcon><Icon name="repeat" size={18} /></ActionIcon> {busy === 'generate' ? 'יוצר…' : 'צור קבועות'}
-      </Action>
-      <Action onClick={() => onNavigate('insights')}>
-        <ActionIcon><Icon name="sparkles" size={18} /></ActionIcon> תובנות
+        <ActionIcon><Icon name="repeat" size={18} /></ActionIcon>
+        {busy === 'generate' ? 'יוצר…' : 'צור קבועות'}
       </Action>
     </Actions>
   )

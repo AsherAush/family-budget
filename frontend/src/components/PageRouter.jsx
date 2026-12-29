@@ -8,8 +8,11 @@ const BalancePage = lazy(() => import('../pages/BalancePage.jsx'))
 const HomePage = lazy(() => import('../pages/HomePage.jsx'))
 const InsightsPage = lazy(() => import('../pages/InsightsPage.jsx'))
 const MonthlyPage = lazy(() => import('../pages/MonthlyPage.jsx'))
-const PlanningPage = lazy(() => import('../pages/PlanningPage.jsx'))
+const RecurringPage = lazy(() => import('../pages/RecurringPage.jsx'))
+const BudgetsPage = lazy(() => import('../pages/BudgetsPage.jsx'))
+const GoalsPage = lazy(() => import('../pages/GoalsPage.jsx'))
 const SettingsPage = lazy(() => import('../pages/SettingsPage.jsx'))
+const GuidePage = lazy(() => import('../pages/GuidePage.jsx'))
 
 function PageLoading() {
   return (
@@ -22,9 +25,8 @@ function PageLoading() {
 
 /** Renders the active page, mapping the grouped props object to each page. */
 export default function PageRouter({
-  page, month, monthData, extras, balanceData, goalsData, services,
-  year, setYear, annual, theme, setTheme,
-  navigate, notify, onError, actions,
+  page, month, year, monthData, extras, annualData, balanceData, goalsData, services,
+  theme, setTheme, navigate, notify, restoreDeleted, onError, actions, email, onLogout,
 }) {
   const {
     handleUpload, withExtrasReload, handleGenerateRecurring,
@@ -44,8 +46,17 @@ export default function PageRouter({
           structure={monthData.structure}
           month={month}
           loading={monthData.loading}
+          error={monthData.error}
+          onRetry={monthData.reload}
+          extrasError={extras.error}
+          onRetryExtras={extras.reload}
+          extrasLoading={extras.loading}
+          goalsError={goalsData.error}
+          onRetryGoals={goalsData.reload}
+          goalsLoading={goalsData.loading}
           onNavigate={navigate}
           onAddTransaction={withExtrasReload(monthData.addTransaction)}
+          onUpdateTransaction={withExtrasReload(monthData.updateTransaction)}
           onUpload={handleUpload}
           onGenerateRecurring={handleGenerateRecurring}
           notify={notify}
@@ -61,9 +72,16 @@ export default function PageRouter({
           catTotals={monthData.catTotals}
           transactions={monthData.txs}
           loading={monthData.loading}
+          error={monthData.error}
+          onRetry={monthData.reload}
           budgets={extras.budgets}
+          budgetsError={extras.errors.budgets}
+          budgetsLoading={extras.loading}
+          onRetryExtras={extras.reload}
           onAddTransaction={withExtrasReload(monthData.addTransaction)}
           onDeleteTransaction={withExtrasReload(monthData.deleteTransaction)}
+          onRestoreTransaction={snap => restoreDeleted('transaction', snap)}
+          onRestoreBudget={snap => restoreDeleted('budget', snap)}
           onUpdateTransaction={withExtrasReload(monthData.updateTransaction)}
           onSetBudget={extras.setBudget}
           onDeleteBudget={extras.deleteBudget}
@@ -77,37 +95,80 @@ export default function PageRouter({
         <InsightsPage
           insights={extras.insights}
           summary={monthData.summary}
-          budgets={extras.budgets}
+          month={month}
           loading={extras.loading}
+          summaryError={monthData.error}
+          onRetrySummary={monthData.reload}
+          insightsError={extras.errors.insights}
+          onRetry={extras.reload}
           onNavigate={navigate}
         />
       )}
-      {page === 'planning' && (
-        <PlanningPage
+      {page === 'recurring' && (
+        <RecurringPage
           recurring={extras.recurring}
+          structure={monthData.structure}
+          month={month}
+          loading={extras.loading}
+          error={extras.errors.recurring}
+          onRetry={extras.reload}
+          onAdd={extras.addRecurring}
+          onDelete={extras.deleteRecurring}
+          onRestore={snap => restoreDeleted('recurring', snap)}
+          onGenerate={handleGenerateRecurring}
+          notify={notify}
+          onError={onError}
+        />
+      )}
+      {page === 'budgets' && (
+        <BudgetsPage
           budgets={extras.budgets}
           structure={monthData.structure}
           month={month}
-          onAddRecurring={extras.addRecurring}
-          onDeleteRecurring={extras.deleteRecurring}
-          onGenerateRecurring={handleGenerateRecurring}
+          loading={extras.loading}
+          error={extras.errors.budgets}
+          onRetry={extras.reload}
           onSetBudget={extras.setBudget}
+          onDeleteBudget={extras.deleteBudget}
+          onRestoreBudget={snap => restoreDeleted('budget', snap)}
+          notify={notify}
+          onError={onError}
+        />
+      )}
+      {page === 'goals' && (
+        <GoalsPage
           goals={goalsData.goals}
-          onAddGoal={goalsData.addGoal}
-          onUpdateGoal={goalsData.updateGoal}
-          onDeleteGoal={goalsData.deleteGoal}
+          loading={goalsData.loading}
+          error={goalsData.error}
+          onRetry={goalsData.reload}
+          onAdd={goalsData.addGoal}
+          onUpdate={goalsData.updateGoal}
+          onDelete={goalsData.deleteGoal}
+          onRestore={snap => restoreDeleted('goal', snap)}
           notify={notify}
           onError={onError}
         />
       )}
       {page === 'annual' && (
-        <AnnualPage year={year} onYearChange={setYear} annual={annual} />
+        <AnnualPage
+          year={year}
+          annual={annualData.annual}
+          loading={annualData.loading}
+          error={annualData.error}
+          onRetry={annualData.reload}
+          onNavigate={navigate}
+        />
       )}
       {page === 'balance' && (
         <BalancePage
           balance={balanceData.balance}
+          loading={balanceData.loading}
+          error={balanceData.error}
+          onRetry={balanceData.reload}
           onAdd={balanceData.addItem}
           onDelete={balanceData.deleteItem}
+          onRestore={snap => restoreDeleted('balance', snap)}
+          notify={notify}
           onError={onError}
         />
       )}
@@ -115,14 +176,23 @@ export default function PageRouter({
         <SettingsPage
           theme={theme}
           onThemeChange={setTheme}
+          email={email}
+          onLogout={onLogout}
           onExport={() => services.exportService.downloadCsv()}
           onDeleteImported={handleDeleteImported}
           onDeleteAll={handleDeleteAll}
           onChangePassword={services.authService.changePassword}
+          categoryRuleService={services.categoryRuleService}
+          backupService={services.backupService}
+          onRestored={() => {
+            monthData.reload(); extras.reload()
+            goalsData.reload(); balanceData.reload()
+          }}
           onError={onError}
           notify={notify}
         />
       )}
+      {page === 'guide' && <GuidePage />}
       </Suspense>
     </PageEnter>
   )

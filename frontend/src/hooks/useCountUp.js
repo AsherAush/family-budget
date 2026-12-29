@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 
-/** Animated number: eases from previous value to target. */
+/** Animated number: eases from previous value to target.
+    prefers-reduced-motion (checked in JS, live) jumps straight there. */
 export function useCountUp(target, duration = 700) {
   const [value, setValue] = useState(target || 0)
   const prev = useRef(target || 0)
   useEffect(() => {
     const from = prev.current, to = target || 0
-    if (from === to) { setValue(to); return }
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (from === to || reduced) { prev.current = to; setValue(to); return }
     let raf
     const start = performance.now()
     const tick = now => {

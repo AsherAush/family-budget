@@ -1,18 +1,51 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-/** Annual summary, loaded lazily when its tab is active. */
-export function useAnnual(services, token, active, onError) {
-  const [year, setYear] = useState(new Date().getFullYear())
-  const [annual, setAnnual] = useState(null)
+/**
+ * Annual summary, loaded lazily when its tab is active. The year is
+ * controlled by usePageNavigation (#annual/YYYY).
+ * Data is tagged with its year and only exposed for that year, so
+ * switching years never shows the old year under the new heading.
+ * Sequence-guarded; failures land in `error`, reload is the retry
+ * and never throws.
+ */
+export function useAnnual(services, token, active, year) {
+  const [data, setData] = useState({ year: null, annual: null })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const seqRef = useRef(0)
 
   const reload = useCallback(async () => {
-    setAnnual(await services.annualService.get(year))
-  }, [services, year])
+    const seq = ++seqRef.current
+    if (!token) {
+      setData({ year: null, annual: null })
+      setError('')
+      setLoading(false)
+      return false
+    }
+    setLoading(true)
+    setError('')
+    try {
+      const annual = await services.annualService.get(year)
+      if (seq !== seqRef.current) return false
+      setData({ year, annual })
+      return true
+    } catch (e) {
+      if (seq !== seqRef.current) return false
+      setData(prev => (prev.year === year ? prev : { year: null, annual: null }))
+      setError(e.message || 'שגיאה בטעינת הסיכום השנתי')
+      return false
+    } finally {
+      if (seq === seqRef.current) setLoading(false)
+    }
+  }, [services, token, year])
 
   useEffect(() => {
     if (!token || !active) return
-    reload().catch(e => onError(e.message))
-  }, [reload, token, active, onError])
+    reload()
+  }, [reload, token, active])
 
-  return { year, setYear, annual, reload }
+  const annual = data.year === year ? data.annual : null
+  const effectiveLoading = loading || (active && !!token && !annual && !error)
+
+  return { annual, loading: effectiveLoading, error, reload }
 }

@@ -58,6 +58,9 @@ import LockIcon from './LockIcon.jsx'
 import DatabaseIcon from './DatabaseIcon.jsx'
 import HeartIcon from './HeartIcon.jsx'
 import CopyIcon from './CopyIcon.jsx'
+import MoreHorizontalIcon from './MoreHorizontalIcon.jsx'
+import ChevronsLeftIcon from './ChevronsLeftIcon.jsx'
+import ChevronsRightIcon from './ChevronsRightIcon.jsx'
 
 /** Registry: kebab-case icon key -> component. */
 export const ICONS = {
@@ -121,6 +124,9 @@ export const ICONS = {
   'database': DatabaseIcon,
   'heart': HeartIcon,
   'copy': CopyIcon,
+  'more-horizontal': MoreHorizontalIcon,
+  'chevrons-left': ChevronsLeftIcon,
+  'chevrons-right': ChevronsRightIcon,
 }
 
 /** Render an icon by key, e.g. <Icon name="wallet" size={18} />. */

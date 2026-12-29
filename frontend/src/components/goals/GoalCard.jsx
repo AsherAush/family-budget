@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { useTheme } from 'styled-components'
-import { fmt } from '../../utils/format.js'
-import Icon from '../icons/Icon.jsx'
 import { useAsyncAction } from '../../hooks/useAsyncAction.js'
+import { fmt, formatDate } from '../../utils/format.js'
+import Icon from '../icons/Icon.jsx'
+import AmountInput from '../ui/AmountInput.jsx'
+import { Button } from '../ui/Button.jsx'
+import { goalSnapshot, notifyUndo } from '../../hooks/useUndoDelete.js'
+import GoalEditForm from './GoalEditForm.jsx'
 import {
-  Actions, AddButton, AmountInput, Amounts, Card, DeleteButton, Head,
-  Meta, Name, Remaining, RingFill, RingLabel, RingTrack, RingWrap, SubNote,
+  Actions, Amounts, Card, CardActions, Head, IconButton, Meta, Name,
+  Remaining, RingFill, RingLabel, RingTrack, RingWrap, SubNote,
 } from './GoalCard.styles.js'
 
 const R = 34
 const CIRC = 2 * Math.PI * R
-
-const fmtDate = iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : ''
 
 /** "₪X בחודש" needed to hit the target date, when it is still ahead. */
 function monthlyNeeded(goal) {
@@ -21,19 +23,28 @@ function monthlyNeeded(goal) {
   return Math.ceil(goal.remaining / Math.max(days / 30.44, 1 / 30.44))
 }
 
-/** One savings goal: progress ring, remaining, add-money, delete. */
-export default function GoalCard({ goal, color, onAddMoney, onDelete, notify, onError }) {
+/**
+ * One savings goal: progress ring (progressbar semantics), remaining,
+ * add-money, edit name/target (PATCH), delete with undo toast
+ * (snapshot keeps saved_amount/target_date; create accepts both).
+ */
+export default function GoalCard({ goal, color, onAddMoney, onUpdate, onDelete, onRestore, notify, onError }) {
   const theme = useTheme()
   const [amount, setAmount] = useState('')
+  const [amountError, setAmountError] = useState('')
+  const [editing, setEditing] = useState(false)
   const { busy, run, isBusy } = useAsyncAction()
   const done = goal.remaining <= 0
-  const ringColor = done ? theme.green : color
+  const ringColor = done ? theme.income : color
   const perMonth = monthlyNeeded(goal)
+  const percent = Math.max(0, goal.percent || 0)
 
   const submit = async e => {
     e.preventDefault()
     const value = Number(amount)
-    if (!value || value <= 0 || isBusy()) return
+    if (isBusy()) return
+    if (!(value > 0)) { setAmountError('יש להזין סכום גדול מאפס'); return }
+    setAmountError('')
     const snapshot = amount
     setAmount('')
     try {
@@ -48,23 +59,37 @@ export default function GoalCard({ goal, color, onAddMoney, onDelete, notify, on
 
   const remove = async () => {
     if (isBusy()) return
-    if (!window.confirm('למחוק את היעד "' + goal.name + '"?')) return
+    const snapshot = goalSnapshot(goal)
     try {
-      await run(async () => { await onDelete(goal.id); notify('היעד נמחק', 'info') })
+      await run(async () => {
+        await onDelete(goal.id)
+        notifyUndo(notify, {
+          text: 'היעד נמחק',
+          restoredText: 'היעד שוחזר',
+          restore: () => onRestore(snapshot),
+        })
+      })
     } catch (err) { onError(err.message) }
   }
 
   return (
     <Card $done={done}>
       <Head>
-        <RingWrap role="img" aria-label={'הושגו ' + goal.percent + ' אחוז מהיעד'}>
+        <RingWrap
+          role="progressbar"
+          aria-label={'התקדמות היעד ' + goal.name}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.min(100, Math.round(percent))}
+          aria-valuetext={`${Math.round(percent)} אחוז, ${fmt(goal.saved_amount)} מתוך ${fmt(goal.target_amount)}`}
+        >
           <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
             <RingTrack cx="42" cy="42" r={R} />
             <RingFill cx="42" cy="42" r={R} $color={ringColor}
               strokeDasharray={CIRC}
-              strokeDashoffset={CIRC * (1 - Math.min(100, Math.max(0, goal.percent)) / 100)} />
+              strokeDashoffset={CIRC * (1 - Math.min(100, percent) / 100)} />
           </svg>
-          <RingLabel>{goal.percent}%</RingLabel>
+          <RingLabel aria-hidden="true">{Math.round(percent)}%</RingLabel>
         </RingWrap>
         <Meta>
           <Name>{goal.name}</Name>
@@ -76,25 +101,38 @@ export default function GoalCard({ goal, color, onAddMoney, onDelete, notify, on
           </Remaining>
           {goal.target_date && (
             <SubNote>
-              <Icon name="calendar" size={13} /> עד {fmtDate(goal.target_date)}
+              <Icon name="calendar" size={13} /> עד {formatDate(goal.target_date, { year: true })}
               {perMonth === 'overdue' && !done ? ' · תאריך היעד עבר' : ''}
               {typeof perMonth === 'number' ? ' · כ־' + fmt(perMonth) + ' בחודש' : ''}
             </SubNote>
           )}
         </Meta>
+        <CardActions>
+          <IconButton type="button" disabled={busy || editing}
+            aria-label={'עריכת היעד ' + goal.name}
+            onClick={() => setEditing(true)}>
+            <Icon name="edit" size={16} />
+          </IconButton>
+          <IconButton type="button" disabled={busy}
+            aria-label={'מחיקת היעד ' + goal.name} onClick={remove}>
+            <Icon name="trash" size={16} />
+          </IconButton>
+        </CardActions>
       </Head>
-      <Actions onSubmit={submit}>
-        <AmountInput type="number" min="1" step="any" inputMode="decimal" disabled={busy}
-          placeholder="להוסיף ₪" value={amount} aria-label={'סכום להוספה ליעד ' + goal.name}
-          onChange={e => setAmount(e.target.value)} />
-        <AddButton $variant="soft" disabled={busy || !amount}>
-          {busy ? 'שומר…' : <><Icon name="plus" size={15} /> הוסף</>}
-        </AddButton>
-        <DeleteButton type="button" title="מחק יעד" aria-label={'מחק את היעד ' + goal.name}
-          disabled={busy} onClick={remove}>
-          <Icon name="trash" size={16} />
-        </DeleteButton>
-      </Actions>
+      {editing ? (
+        <GoalEditForm goal={goal} onUpdate={onUpdate} notify={notify}
+          onError={onError} onDone={() => setEditing(false)} />
+      ) : (
+        <Actions onSubmit={submit}>
+          <AmountInput label={'סכום להוספה ליעד ' + goal.name} hideLabel
+            value={amount} disabled={busy} error={amountError}
+            placeholder="להוסיף"
+            onChange={value => { setAmount(value); setAmountError('') }} />
+          <Button $variant="soft" $loading={busy} disabled={busy || !amount}>
+            {busy ? 'שומר…' : <><Icon name="plus" size={15} /> הוסף כסף</>}
+          </Button>
+        </Actions>
+      )}
     </Card>
   )
 }

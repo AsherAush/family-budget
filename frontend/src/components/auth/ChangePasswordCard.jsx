@@ -8,7 +8,7 @@ import { Panel, Form, Actions } from './ChangePasswordCard.styles.js'
 import { useAsyncAction } from '../../hooks/useAsyncAction.js'
 
 /** Settings card: change password (current + new + confirm). */
-export default function ChangePasswordCard({ onChangePassword, notify }) {
+export default function ChangePasswordCard({ onChangePassword, notify, embedded = false }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -34,9 +34,10 @@ export default function ChangePasswordCard({ onChangePassword, notify }) {
     }
   }
 
-  return (
-    <Panel>
-      <h2><Icon name="lock" /> שינוי סיסמה</h2>
+  const Heading = embedded ? 'h3' : 'h2'
+  const content = (
+    <>
+      <Heading><Icon name="lock" size={18} /> שינוי סיסמה</Heading>
       <Muted as="p">בחר סיסמה חדשה של לפחות 8 תווים.</Muted>
       <Form onSubmit={submit}>
         <PasswordField label="סיסמה נוכחית" placeholder="הסיסמה הנוכחית" disabled={busy}
@@ -52,6 +53,7 @@ export default function ChangePasswordCard({ onChangePassword, notify }) {
           </Button>
         </Actions>
       </Form>
-    </Panel>
+    </>
   )
+  return embedded ? <div>{content}</div> : <Panel>{content}</Panel>
 }

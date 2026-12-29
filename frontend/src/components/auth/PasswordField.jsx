@@ -11,7 +11,7 @@ export default function PasswordField({ label, placeholder, value, onChange,
     <FieldWrap>
       {label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
       <InputWrap>
-        <PasswordInput id={id} type={visible ? 'text' : 'password'}
+        <PasswordInput id={id} type={visible ? 'text' : 'password'} dir="ltr"
           placeholder={placeholder} value={value} required={required} disabled={disabled}
           autoComplete={autoComplete} onChange={e => onChange(e.target.value)} />
         <EyeButton type="button" disabled={disabled} aria-pressed={visible}

@@ -1,26 +1,32 @@
-import { useState } from 'react'
-import { PALETTE } from '../domain/constants.js'
+import { useId, useState } from 'react'
+import { useTheme } from 'styled-components'
+import { getCategoryColor } from '../theme/tokens.js'
 import { fmt } from '../utils/format.js'
 import BudgetBar from './BudgetBar.jsx'
 import SubcategoryRow from './SubcategoryRow.jsx'
 import CategoryIcon from './icons/CategoryIcon.jsx'
+import Icon from './icons/Icon.jsx'
+import { Button } from './ui/Button.jsx'
 import {
-  CatIcon, Footer, Header, NewSubInput, Root, Table, Title, Total,
+  CatIcon, Footer, Header, NewSubInput, NewSubLabel, Root, Table, Title, Total,
 } from './CategoryCard.styles.js'
 
 /**
  * One category table (Excel-style): subcategory rows with monthly
- * totals, inline add, and a custom-subcategory input.
+ * totals, inline add, cell delete, and a custom-subcategory form with
+ * a visible label and an explicit add button (Enter still works).
  * Interaction state is owned by CategoryGrid and passed in.
  */
 export default function CategoryCard({
-  id, month, type, category, subcategories, colorIndex, total, subTotals,
+  id, month, type, category, subcategories, total, subTotals,
   openKey, busy, onToggleRow, onAdd, onAddCustomSubcategory,
-  transactions, onDeleteTransaction,
-  budget, onSetBudget, onDeleteBudget, notify, onError,
+  transactions, onDeleteTransaction, onRestoreTransaction,
+  budget, onSetBudget, onDeleteBudget, onRestoreBudget, notify, onError,
 }) {
   const [newSub, setNewSub] = useState('')
-  const color = PALETTE[colorIndex % PALETTE.length]
+  const theme = useTheme()
+  const color = getCategoryColor(theme, category)
+  const inputId = useId()
 
   const submitCustom = () => {
     const value = newSub.trim()
@@ -38,9 +44,13 @@ export default function CategoryCard({
       </Header>
       {type === 'expense' && (
         <BudgetBar budget={budget} category={category} onSetBudget={onSetBudget}
-                   onDeleteBudget={onDeleteBudget} notify={notify} onError={onError} />
+                   onDeleteBudget={onDeleteBudget} onRestore={onRestoreBudget}
+                   notify={notify} onError={onError} />
       )}
       <Table>
+        <caption className="visually-hidden-caption">
+          תת־קטגוריות של {category} החודש
+        </caption>
         <tbody>
           {subcategories.map(sub => {
             const key = type + '|' + category + '|' + sub
@@ -57,6 +67,7 @@ export default function CategoryCard({
                 transactions={(transactions || []).filter(t =>
                   t.type === type && t.category === category && (t.subcategory || '') === sub)}
                 onDelete={onDeleteTransaction}
+                onRestore={onRestoreTransaction}
                 notify={notify}
                 onError={onError}
               />
@@ -64,10 +75,19 @@ export default function CategoryCard({
           })}
         </tbody>
       </Table>
-      <Footer>
-        <NewSubInput placeholder="+ תת־קטגוריה חדשה" value={newSub}
-               onChange={e => setNewSub(e.target.value)}
-               onKeyDown={e => { if (e.key === 'Enter') submitCustom() }} />
+      <Footer
+        onSubmit={e => { e.preventDefault(); submitCustom() }}
+      >
+        <NewSubLabel htmlFor={inputId}>תת־קטגוריה חדשה ב{category}</NewSubLabel>
+        <NewSubInput
+          id={inputId}
+          placeholder="שם התת־קטגוריה"
+          value={newSub}
+          onChange={e => setNewSub(e.target.value)}
+        />
+        <Button type="submit" $variant="soft" disabled={!newSub.trim()}>
+          <Icon name="plus" size={16} /> הוסף
+        </Button>
       </Footer>
     </Root>
   )

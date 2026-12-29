@@ -4,13 +4,24 @@ import EditTransactionModal from './transactions/EditTransactionModal.jsx'
 import TransactionRow from './transactions/TransactionRow.jsx'
 import TransactionSearchBar from './transactions/TransactionSearchBar.jsx'
 import { useTransactionFilter } from './transactions/useTransactionFilter.js'
-import { today } from '../utils/format.js'
+import { dateInMonth, monthLabel } from '../utils/format.js'
 import { Button } from './ui/Button.jsx'
+import EmptyState from './ui/EmptyState.jsx'
+import Panel from './ui/Panel.jsx'
 import { useAsyncAction } from '../hooks/useAsyncAction.js'
-import { Empty, Panel, PanelHead, TableScroll, Title, TxTable } from './TransactionsTable.styles.js'
+import { Actions, TableScroll, TxTable } from './TransactionsTable.styles.js'
 
-/** Transactions with search, type filter, sorting, edit, duplicate, delete. */
-export default function TransactionsTable({ id, transactions, structure, onDelete, onUpdate, onDuplicate, onExport, notify, onError }) {
+/**
+ * Transactions of the viewed month: search/filter/sort sit at the top
+ * of the section (right under its header), then the table — which
+ * scrolls inside its own box on narrow screens, never widening the
+ * page. Edit, duplicate (into the viewed month), delete with undo
+ * toast, and CSV export.
+ */
+export default function TransactionsTable({
+  id, month, transactions, structure, onDelete, onRestore, onUpdate, onDuplicate,
+  onExport, onAddClick, notify, onError,
+}) {
   const {
     query, setQuery, typeFilter, setTypeFilter, sort, setSort, visible, visibleTotal,
   } = useTransactionFilter(transactions)
@@ -21,9 +32,9 @@ export default function TransactionsTable({ id, transactions, structure, onDelet
     try {
       await onDuplicate({
         type: t.type, category: t.category, subcategory: t.subcategory || '',
-        amount: t.amount, note: t.note || '', date: today(),
+        amount: t.amount, note: t.note || '', date: dateInMonth(month),
       })
-      notify('התנועה שוכפלה לתאריך היום')
+      notify('התנועה שוכפלה לחודש הנצפה')
     } catch (e) { onError(e.message) }
   }
   const searchRef = useRef(null)
@@ -39,16 +50,30 @@ export default function TransactionsTable({ id, transactions, structure, onDelet
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const clearFilters = () => { setQuery(''); setTypeFilter('all') }
+
   return (
-    <Panel id={id}>
-      <PanelHead>
-        <Title><Icon name="receipt" size={20} /> תנועות החודש</Title>
-        <Button disabled={exporting} onClick={async () => {
-          if (exportBusy()) return
-          try { await runExport(async () => { await onExport(); notify('הקובץ ירד למחשב') }) }
-          catch (e) { onError(e.message) }
-        }}>{exporting ? 'מייצא…' : <><Icon name="download" size={16} /> ייצוא CSV</>}</Button>
-      </PanelHead>
+    <Panel
+      id={id}
+      title={'תנועות ' + monthLabel(month)}
+      icon="receipt"
+      actions={(
+        <Actions>
+          {onAddClick && (
+            <Button $variant="primary" onClick={onAddClick}>
+              <Icon name="plus" size={16} /> הוספת תנועה
+            </Button>
+          )}
+          <Button disabled={exporting} onClick={async () => {
+            if (exportBusy()) return
+            try { await runExport(async () => { await onExport(); notify('הקובץ ירד למחשב') }) }
+            catch (e) { onError(e.message) }
+          }}>
+            {exporting ? 'מייצא…' : <><Icon name="download" size={16} /> ייצוא CSV</>}
+          </Button>
+        </Actions>
+      )}
+    >
       <TransactionSearchBar
         searchRef={searchRef}
         query={query} setQuery={setQuery}
@@ -57,22 +82,61 @@ export default function TransactionsTable({ id, transactions, structure, onDelet
         visibleCount={visible.length} totalCount={transactions.length}
         visibleTotal={visibleTotal}
       />
-      <TableScroll>
-        <TxTable>
-          <thead><tr><th>תאריך</th><th>קטגוריה</th><th>הערה</th><th>סכום</th><th></th></tr></thead>
-          <tbody>
-            {visible.map(t => (
-              <TransactionRow key={t.id} t={t} onEdit={setEditing} onDelete={onDelete} onError={onError}
-                            onDuplicate={onDuplicate ? duplicate : undefined} />
-            ))}
-          </tbody>
-        </TxTable>
-      </TableScroll>
+      {visible.length > 0 && (
+        <TableScroll>
+          <TxTable>
+            <caption className="visually-hidden-caption">
+              תנועות {monthLabel(month)}: תאריך, קטגוריה, הערה וסכום
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">תאריך</th>
+                <th scope="col">קטגוריה</th>
+                <th scope="col">הערה</th>
+                <th scope="col">סכום</th>
+                <th scope="col"><span className="visually-hidden-caption">פעולות</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map(t => (
+                <TransactionRow
+                  key={t.id}
+                  t={t}
+                  onEdit={setEditing}
+                  onDelete={onDelete}
+                  onRestore={onRestore}
+                  notify={notify}
+                  onError={onError}
+                  onDuplicate={onDuplicate ? duplicate : undefined}
+                />
+              ))}
+            </tbody>
+          </TxTable>
+        </TableScroll>
+      )}
       {!transactions.length && (
-        <Empty><Icon name="sprout" size={20} /> אין תנועות החודש עדיין.<br />לחץ על תת־קטגוריה למעלה כדי להוסיף, או העלה דף פירוט בנק והמערכת תקטלג לבד.</Empty>
+        <EmptyState
+          compact
+          icon="sprout"
+          title="אין תנועות החודש עדיין"
+          description="הוסף תנועה, פתח תת־קטגוריה בגריד למעלה, או העלה דף פירוט בנק והמערכת תקטלג לבד."
+          action={onAddClick && (
+            <Button $variant="soft" onClick={onAddClick}>
+              <Icon name="plus" size={16} /> הוספת תנועה
+            </Button>
+          )}
+        />
       )}
       {transactions.length > 0 && !visible.length && (
-        <Empty><Icon name="search" size={20} /> לא נמצאו תנועות שמתאימות לחיפוש. נסה מילה אחרת.</Empty>
+        <EmptyState
+          compact
+          icon="search"
+          title="לא נמצאו תנועות שמתאימות לחיפוש"
+          description="נסה מילה אחרת, או נקה את החיפוש והסינון."
+          action={(
+            <Button $variant="soft" onClick={clearFilters}>ניקוי חיפוש וסינון</Button>
+          )}
+        />
       )}
       {editing && (
         <EditTransactionModal tx={editing} structure={structure} onClose={() => setEditing(null)}

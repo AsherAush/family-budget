@@ -6,7 +6,7 @@ const revealUp = keyframes`
   to { opacity: 1; transform: none; }`
 export const Panel = styled(Card)`
   animation: ${revealUp} .25s ease both;
-  @media (max-width: 820px) { padding: 19px; }
+  @media ${({ theme }) => theme.media.md} { padding: 19px; }
 `
 export const Form = styled.form`
   display: grid; gap: 14px; max-width: 420px; margin-top: 8px;

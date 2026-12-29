@@ -1,27 +1,36 @@
-import styled, { css, keyframes } from 'styled-components'
+import styled, { css } from 'styled-components'
 import { Button } from '../../components/ui/Button.jsx'
-import { Card } from '../../components/ui/Card.jsx'
 
-const revealUp = keyframes`
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }`
-
-export const Panel = styled(Card)`
-  animation: ${revealUp} .25s ease both;
-  @media (max-width: 820px) { padding: 19px; }
+export const StatusLine = styled.p`
+  display: flex; align-items: center; gap: ${({ theme }) => theme.spacing[2]};
+  color: ${({ theme, $alert }) => ($alert ? theme.warning : theme.muted)};
+  font-weight: ${({ $alert }) => ($alert ? 600 : 400)};
+  .icon { margin-inline-end: 0; flex: none; }
 `
-export const Title = styled.h3`margin-bottom: 12px;`
 export const List = styled.ul`
-  list-style: none; padding: 0; display: grid; gap: 4px;
+  list-style: none; padding: 0; display: grid; gap: ${({ theme }) => theme.spacing[1]};
 `
 export const Alert = styled(Button)`
-  display: flex; align-items: center; gap: 14px; width: 100%; text-align: right;
-  background: transparent; border: none; padding: 9px 8px;
-  border-radius: 12px; font-size: 15px;
+  display: flex; align-items: center; gap: ${({ theme }) => theme.spacing[3]};
+  width: 100%; min-height: 48px; text-align: start;
+  background: transparent; border: none;
+  padding: ${({ theme }) => theme.spacing[2]};
+  border-radius: ${({ theme }) => theme.radii.md};
+  font-size: ${({ theme }) => theme.typography.body.size};
   .icon { margin-inline-end: 0; }
-  &:hover { background: ${({theme})=>theme.rowHover}; }
+  &:hover:not(:disabled) { background: ${({ theme }) => theme.rowHover}; }
+  @media ${({ theme }) => theme.media.sm} { flex-wrap: wrap; }
+`
+export const AlertName = styled.span`
+  display: grid; gap: 1px; min-width: 0;
+  small {
+    color: ${({ theme }) => theme.muted};
+    font-size: ${({ theme }) => theme.typography.bodySm.size};
+    font-variant-numeric: tabular-nums;
+  }
 `
 export const TrackWrap = styled.span`flex: 1; min-width: 90px;`
 export const Percent = styled.strong`
-  ${({$over, theme}) => $over && css`color: ${theme.red};`}
+  font-variant-numeric: tabular-nums;
+  ${({ $over, theme }) => $over && css`color: ${theme.expense};`}
 `

@@ -1,54 +1,91 @@
+import { useState } from 'react'
 import CategoryGrid from '../components/CategoryGrid.jsx'
 import DonutChart from '../components/DonutChart.jsx'
 import KpiRow from '../components/KpiRow.jsx'
 import MonthlySideNav from '../components/MonthlySideNav.jsx'
-import MonthlySummaryTable from '../components/MonthlySummaryTable.jsx'
 import TransactionsTable from '../components/TransactionsTable.jsx'
 import UploadPanel from '../components/UploadPanel.jsx'
 import Icon from '../components/icons/Icon.jsx'
+import AddTransactionDialog from '../components/shell/AddTransactionDialog.jsx'
+import { Button } from '../components/ui/Button.jsx'
+import EmptyState from '../components/ui/EmptyState.jsx'
+import ErrorState from '../components/ui/ErrorState.jsx'
+import PageSkeleton from '../components/ui/PageSkeleton.jsx'
+import Panel from '../components/ui/Panel.jsx'
+import { monthLabel } from '../utils/format.js'
 import {
-  CatGrid, CenterMuted, Content, Empty, KpiGrid, Layout, Overview, Panel,
-  Skeleton, SkeletonWrap, SummaryBlock,
+  Content, ContextLine, Layout, PageHead, SummaryBlock,
 } from './MonthlyPage.styles.js'
 
-export function PageSkeleton({ label = 'טוען…' }) {
-  return (
-    <SkeletonWrap aria-label="טוען">
-      <KpiGrid>{[1, 2, 3, 4, 5].map(i => <Skeleton key={i} $height="104px" />)}</KpiGrid>
-      <Skeleton $height="240px" />
-      <CatGrid>{[1, 2, 3].map(i => <Skeleton key={i} $height="300px" />)}</CatGrid>
-      <CenterMuted>{label} <Icon name="sparkles" size={16} /></CenterMuted>
-    </SkeletonWrap>
-  )
-}
-
-/** Monthly page: KPIs, donut + summary, category grid, uploads, transactions. */
+/**
+ * Monthly page: a prominent in-page add action (the same dialog as
+ * the global shell add, dated in the viewed month), income / expense /
+ * saving / balance summaries, ONE expense-distribution view (donut
+ * with the full legend incl. amounts, percents and total — the old
+ * duplicate summary table is gone), the category grid (zero
+ * categories collapsed), the import section, and transactions with
+ * search/filter at the top of their section. The side nav is the
+ * second navigation level inside the content.
+ */
 export default function MonthlyPage({
   month, summary, structure, subTotals, catTotals, transactions, loading, budgets,
-  onAddTransaction, onDeleteTransaction, onUpdateTransaction, onUpload, onError,
-  onSetBudget, onDeleteBudget, onExport, notify,
+  error, onRetry, budgetsError, budgetsLoading, onRetryExtras,
+  onAddTransaction, onDeleteTransaction, onRestoreTransaction,
+  onUpdateTransaction, onUpload, onError,
+  onSetBudget, onDeleteBudget, onRestoreBudget, onExport, notify,
 }) {
+  const [addOpen, setAddOpen] = useState(false)
+  const openAdd = () => setAddOpen(true)
+
   return (
     <Layout>
-      <MonthlySideNav structure={structure} catTotals={catTotals} />
+      <MonthlySideNav structure={structure} catTotals={catTotals} hideTotals={!summary} />
       <Content>
-        {loading && !summary ? <PageSkeleton label="טוען את החודש שלך…" /> : (
+        {loading && !summary ? <PageSkeleton label="טוען את החודש שלך…" />
+        : error && !summary ? (
+          <ErrorState title="לא הצלחנו לטעון את החודש" message={error} onRetry={onRetry} />
+        ) : (
           <>
+            {error && (
+              <ErrorState compact title="הרענון נכשל, מוצגים הנתונים האחרונים של החודש"
+                message={error} onRetry={onRetry} />
+            )}
+            {budgetsError && (
+              <ErrorState compact title="התקציבים לא נטענו"
+                message={budgetsError} onRetry={onRetryExtras} />
+            )}
+            {!budgetsError && budgetsLoading && !budgets?.length && (
+              <p role="status" aria-busy="true">טוען תקציבים…</p>
+            )}
+            <PageHead>
+              <ContextLine>
+                הכנסות, הוצאות, חיסכון ומאזן ל{monthLabel(month)}.
+                הוספה מתוארכת לחודש הנצפה.
+              </ContextLine>
+              <Button $variant="primary" $size="lg" onClick={openAdd}>
+                <Icon name="plus" size={18} /> הוספת תנועה
+              </Button>
+            </PageHead>
             <SummaryBlock id="sec-summary">
               <KpiRow summary={summary} />
               {summary && (
-                <Overview>
-                  <Panel>
-                    <h2>התפלגות הוצאות</h2>
-                    {summary.expense > 0
-                      ? <DonutChart data={summary.by_category || []} total={summary.expense} />
-                      : <Empty><Icon name="donut" /> עדיין אין הוצאות החודש.<br />ברגע שתוסיף, כאן תופיע ההתפלגות.</Empty>}
-                  </Panel>
-                  <Panel>
-                    <h2>סיכום הוצאות חודשי</h2>
-                    <MonthlySummaryTable summary={summary} />
-                  </Panel>
-                </Overview>
+                <Panel title="התפלגות הוצאות" icon="donut">
+                  {summary.expense > 0 ? (
+                    <DonutChart data={summary.by_category || []} total={summary.expense} />
+                  ) : (
+                    <EmptyState
+                      compact
+                      icon="donut"
+                      title="עדיין אין הוצאות החודש"
+                      description="ברגע שתתווסף הוצאה, כאן תופיע ההתפלגות לפי קטגוריות עם סכומים ואחוזים."
+                      action={(
+                        <Button $variant="soft" onClick={openAdd}>
+                          <Icon name="plus" size={16} /> הוספת הוצאה
+                        </Button>
+                      )}
+                    />
+                  )}
+                </Panel>
               )}
             </SummaryBlock>
             <CategoryGrid
@@ -61,6 +98,8 @@ export default function MonthlyPage({
               transactions={transactions}
               onAddTransaction={onAddTransaction}
               onDeleteTransaction={onDeleteTransaction}
+              onRestoreTransaction={onRestoreTransaction}
+              onRestoreBudget={onRestoreBudget}
               onSetBudget={onSetBudget}
               onDeleteBudget={onDeleteBudget}
               notify={notify}
@@ -69,18 +108,30 @@ export default function MonthlyPage({
             <UploadPanel id="sec-uploads" onUpload={onUpload} notify={notify} />
             <TransactionsTable
               id="sec-transactions"
+              month={month}
               transactions={transactions}
               structure={structure}
               onDelete={onDeleteTransaction}
+              onRestore={onRestoreTransaction}
               onUpdate={onUpdateTransaction}
               onDuplicate={onAddTransaction}
               onExport={onExport}
+              onAddClick={openAdd}
               notify={notify}
               onError={onError}
             />
           </>
         )}
       </Content>
+      {addOpen && (
+        <AddTransactionDialog
+          month={month}
+          structure={structure}
+          onAdd={onAddTransaction}
+          onClose={() => setAddOpen(false)}
+          notify={notify}
+        />
+      )}
     </Layout>
   )
 }
