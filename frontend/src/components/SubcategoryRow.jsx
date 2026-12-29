@@ -14,7 +14,7 @@ const shortDate = iso => (iso && iso.length >= 10 ? iso.slice(8, 10) + '/' + iso
  * transactions in this cell (each deletable) plus the quick-add form.
  */
 export default function SubcategoryRow({
-  name, amount, open, busy, onToggle, onAdd,
+  name, month, amount, open, busy, onToggle, onAdd,
   transactions = [], onDelete, notify, onError,
 }) {
   const [deletingId, setDeletingId] = useState(null)
@@ -67,7 +67,7 @@ export default function SubcategoryRow({
           ) : (
             <EmptyNote>אין תנועות החודש בתת־הקטגוריה הזו.</EmptyNote>
           )}
-          <QuickAddForm busy={busy} onSubmit={onAdd} />
+          <QuickAddForm busy={busy} month={month} onSubmit={onAdd} />
         </InlineCell></tr>
       )}
     </Fragment>

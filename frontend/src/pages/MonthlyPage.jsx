@@ -24,7 +24,7 @@ export function PageSkeleton({ label = 'טוען…' }) {
 
 /** Monthly page: KPIs, donut + summary, category grid, uploads, transactions. */
 export default function MonthlyPage({
-  summary, structure, subTotals, catTotals, transactions, loading, budgets,
+  month, summary, structure, subTotals, catTotals, transactions, loading, budgets,
   onAddTransaction, onDeleteTransaction, onUpdateTransaction, onUpload, onError,
   onSetBudget, onDeleteBudget, onExport, notify,
 }) {
@@ -52,6 +52,7 @@ export default function MonthlyPage({
               )}
             </SummaryBlock>
             <CategoryGrid
+              month={month}
               structure={structure}
               summary={summary}
               subTotals={subTotals}

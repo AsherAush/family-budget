@@ -14,7 +14,7 @@ import {
  * Interaction state is owned by CategoryGrid and passed in.
  */
 export default function CategoryCard({
-  id, type, category, subcategories, colorIndex, total, subTotals,
+  id, month, type, category, subcategories, colorIndex, total, subTotals,
   openKey, busy, onToggleRow, onAdd, onAddCustomSubcategory,
   transactions, onDeleteTransaction,
   budget, onSetBudget, onDeleteBudget, notify, onError,
@@ -47,6 +47,7 @@ export default function CategoryCard({
             return (
               <SubcategoryRow
                 key={sub}
+                month={month}
                 name={sub}
                 amount={subTotals[category + '|' + sub] || 0}
                 open={openKey === key}

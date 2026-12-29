@@ -54,6 +54,7 @@ export default function PageRouter({
       )}
       {page === 'monthly' && (
         <MonthlyPage
+          month={month}
           summary={monthData.summary}
           structure={monthData.structure}
           subTotals={monthData.subTotals}

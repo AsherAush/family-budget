@@ -10,7 +10,7 @@ import { CatGrid, TypeSection, TypeTitle, TypeTotal } from './CategoryGrid.style
  * category. Owns only grid interaction state (open row, custom
  * subcategories); data and persistence come in via props.
  */
-export default function CategoryGrid({ structure, summary, subTotals, catTotals, budgets, transactions, onAddTransaction, onDeleteTransaction, onSetBudget, onDeleteBudget, notify, onError }) {
+export default function CategoryGrid({ month, structure, summary, subTotals, catTotals, budgets, transactions, onAddTransaction, onDeleteTransaction, onSetBudget, onDeleteBudget, notify, onError }) {
   const [openKey, setOpenKey] = useState('')
   const [customSubs, setCustomSubs] = useState({})
   const [busy, setBusy] = useState(false)
@@ -61,6 +61,7 @@ export default function CategoryGrid({ structure, summary, subTotals, catTotals,
         {Object.entries(structure[type] || {}).map(([category, subs]) => (
           <CategoryCard
             key={type + category}
+            month={month}
             id={categorySectionId(type, category)}
             type={type}
             category={category}
