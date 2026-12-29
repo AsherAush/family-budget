@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button.jsx'
 import Select from '../components/ui/Select.jsx'
 import { PageStack } from '../components/ui/layout.js'
 import { Muted, EmptyState } from '../components/ui/text.js'
+import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import { Panel, BudgetForm, CategoryWrap, LimitInput } from './PlanningPage.styles.js'
 
 /** Planning page: recurring templates, savings goals, budgets. */
@@ -18,18 +19,20 @@ export default function PlanningPage({
 }) {
   const expenseCats = useMemo(() => Object.keys(structure.expense || {}), [structure])
   const [form, setForm] = useState({ category: '', monthly_limit: '' })
-  const [busy, setBusy] = useState(false)
+  const { busy, run, isBusy } = useAsyncAction()
   const category = form.category || expenseCats[0] || ''
 
   const submitBudget = async e => {
     e.preventDefault()
-    if (!category || !form.monthly_limit) return
-    setBusy(true)
+    if (!category || !form.monthly_limit || isBusy()) return
+    const snapshot = form
+    setForm({ ...form, monthly_limit: '' })
     try {
-      await onSetBudget({ category, subcategory: '', monthly_limit: Number(form.monthly_limit) })
-      notify('התקציב עודכן: ' + category)
-      setForm({ ...form, monthly_limit: '' })
-    } catch (err) { onError(err.message) } finally { setBusy(false) }
+      await run(async () => {
+        await onSetBudget({ category, subcategory: '', monthly_limit: Number(snapshot.monthly_limit) })
+        notify('התקציב עודכן: ' + category)
+      })
+    } catch (err) { setForm(snapshot); onError(err.message) }
   }
 
   return (
@@ -60,7 +63,7 @@ export default function PlanningPage({
           : <EmptyState as="p"><Icon name="sprout" /> עדיין לא הוגדרו תקציבים. קבע את הראשון כאן למטה.</EmptyState>}
         <BudgetForm onSubmit={submitBudget}>
           <CategoryWrap>
-            <Select
+            <Select disabled={busy}
               value={category}
               onChange={value => setForm({ ...form, category: value })}
               options={expenseCats.map((c, i) => ({
@@ -69,9 +72,9 @@ export default function PlanningPage({
               ariaLabel="קטגוריה"
             />
           </CategoryWrap>
-          <LimitInput type="number" min="1" placeholder="גבול חודשי ₪" value={form.monthly_limit} required
+          <LimitInput type="number" min="1" placeholder="גבול חודשי ₪" value={form.monthly_limit} required disabled={busy}
                  onChange={e => setForm({ ...form, monthly_limit: e.target.value })} />
-          <Button $variant="primary" disabled={busy}><Icon name="target" size={16} /> קבע תקציב</Button>
+          <Button $variant="primary" disabled={busy}>{busy ? 'שומר…' : <><Icon name="target" size={16} /> קבע תקציב</>}</Button>
         </BudgetForm>
       </Panel>
     </PageStack>

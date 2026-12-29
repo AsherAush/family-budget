@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import DangerZone from '../components/DangerZone.jsx'
 import ChangePasswordCard from '../components/auth/ChangePasswordCard.jsx'
 import { THEMES } from '../hooks/useTheme.js'
 import Icon from '../components/icons/Icon.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { Muted } from '../components/ui/text.js'
+import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import {
   SettingsStack, Panel, AboutPanel, ThemeGrid, ThemeCard, ThemeSwatch,
   ShortcutList, Kbd,
@@ -17,13 +17,12 @@ const SWATCHES = {
 
 /** Settings page: theme, export, data danger zone, about, shortcuts. */
 export default function SettingsPage({ theme, onThemeChange, onExport, onDeleteImported, onDeleteAll, onChangePassword, onError, notify }) {
-  const [exporting, setExporting] = useState(false)
+  const { busy: exporting, run, isBusy } = useAsyncAction()
   const exportCsv = async () => {
-    setExporting(true)
+    if (isBusy()) return
     try {
-      await onExport()
-      notify('הקובץ ירד')
-    } catch (e) { onError(e.message) } finally { setExporting(false) }
+      await run(async () => { await onExport(); notify('הקובץ ירד') })
+    } catch (e) { onError(e.message) }
   }
 
   return (

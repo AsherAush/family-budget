@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { today } from '../utils/format.js'
 import Icon from './icons/Icon.jsx'
 import { Button } from './ui/Button.jsx'
@@ -23,15 +23,41 @@ export default function QuickAddForm({ busy, month, onSubmit }) {
     if (!dateTouched) patch({ date: defaultDate })
   }, [defaultDate, dateTouched])
 
+  const submitting = useRef(false)
+  const [localBusy, setLocalBusy] = useState(false)
+  const disabled = busy || localBusy
+
+  const submit = async e => {
+    e.preventDefault()
+    if (submitting.current || busy || !form.amount) return
+    submitting.current = true
+    setLocalBusy(true)
+    const snapshot = form
+    // Clear immediately so a second click/Enter has nothing to resend;
+    // restore the values if the server rejects.
+    setForm({ amount: '', note: '', date: form.date })
+    try {
+      await onSubmit(snapshot)
+    } catch {
+      setForm(snapshot)
+    } finally {
+      submitting.current = false
+      setLocalBusy(false)
+    }
+  }
+
   return (
-    <Form onSubmit={e => { e.preventDefault(); onSubmit(form) }}>
+    <Form onSubmit={submit}>
       <AmountInput type="number" min="0" step="0.01" placeholder="סכום ₪" autoFocus
+             disabled={disabled}
              value={form.amount} onChange={e => patch({ amount: e.target.value })} required />
-      <NoteInput placeholder="הערה (איזו חנות?)" value={form.note}
+      <NoteInput placeholder="הערה (איזו חנות?)" value={form.note} disabled={disabled}
              onChange={e => patch({ note: e.target.value })} />
-      <DateInput type="date" value={form.date} required
+      <DateInput type="date" value={form.date} required disabled={disabled}
              onChange={e => { setDateTouched(true); patch({ date: e.target.value }) }} />
-      <Button $variant="primary" disabled={busy}><Icon name="plus" size={16} /> הוסף</Button>
+      <Button $variant="primary" disabled={disabled}>
+        {disabled ? 'שומר…' : <><Icon name="plus" size={16} /> הוסף</>}
+      </Button>
     </Form>
   )
 }

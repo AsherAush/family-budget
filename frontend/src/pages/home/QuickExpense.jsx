@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { fmt, today } from '../../utils/format.js'
 import { CAT_ICONS, PALETTE } from '../../domain/constants.js'
 import { Button } from '../../components/ui/Button.jsx'
+import { useAsyncAction } from '../../hooks/useAsyncAction.js'
 import Select from '../../components/ui/Select.jsx'
 import { QuickForm, SelectWrap, AmountInput, NoteInput } from './QuickExpense.styles.js'
 
@@ -9,7 +10,7 @@ import { QuickForm, SelectWrap, AmountInput, NoteInput } from './QuickExpense.st
 export default function QuickExpense({ structure, onAdd, notify, onError, onClose }) {
   const cats = useMemo(() => Object.keys(structure.expense || {}), [structure])
   const [form, setForm] = useState({ category: '', subcategory: '', amount: '', note: '' })
-  const [busy, setBusy] = useState(false)
+  const { busy, run, isBusy } = useAsyncAction()
   const category = form.category || cats[0] || ''
   const subs = structure.expense?.[category] || []
   const subcategory = form.subcategory || subs[0] || ''
@@ -17,19 +18,22 @@ export default function QuickExpense({ structure, onAdd, notify, onError, onClos
 
   const submit = async e => {
     e.preventDefault()
-    if (!form.amount || !category) return
-    setBusy(true)
+    if (!form.amount || !category || isBusy()) return
+    const snapshot = form
+    setForm({ ...form, amount: '', note: '' })
     try {
-      await onAdd({ type: 'expense', category, subcategory, amount: Number(form.amount), note: form.note, date: today() })
-      notify('נוספה הוצאה: ' + (subcategory || category) + ' ' + fmt(form.amount))
-      onClose()
-    } catch (err) { onError(err.message) } finally { setBusy(false) }
+      await run(async () => {
+        await onAdd({ type: 'expense', category, subcategory, amount: Number(snapshot.amount), note: snapshot.note, date: today() })
+        notify('נוספה הוצאה: ' + (subcategory || category) + ' ' + fmt(snapshot.amount))
+        onClose()
+      })
+    } catch (err) { setForm(snapshot); onError(err.message) }
   }
 
   return (
     <QuickForm onSubmit={submit}>
       <SelectWrap>
-        <Select
+        <Select disabled={busy}
           value={category}
           onChange={value => setForm({ ...form, category: value, subcategory: '' })}
           options={cats.map((c, i) => ({
@@ -39,19 +43,19 @@ export default function QuickExpense({ structure, onAdd, notify, onError, onClos
         />
       </SelectWrap>
       <SelectWrap>
-        <Select
+        <Select disabled={busy}
           value={subcategory}
           onChange={value => setForm({ ...form, subcategory: value })}
           options={subs.map(s => ({ value: s, label: s, color: catColor }))}
           ariaLabel="תת־קטגוריה"
         />
       </SelectWrap>
-      <AmountInput type="number" min="1" placeholder="סכום ₪" autoFocus required value={form.amount}
+      <AmountInput type="number" min="1" placeholder="סכום ₪" autoFocus required disabled={busy} value={form.amount}
              onChange={e => setForm({ ...form, amount: e.target.value })} />
-      <NoteInput placeholder="הערה (איזו חנות?)" value={form.note}
+      <NoteInput placeholder="הערה (איזו חנות?)" disabled={busy} value={form.note}
              onChange={e => setForm({ ...form, note: e.target.value })} />
-      <Button $variant="primary" disabled={busy}>הוסף</Button>
-      <Button type="button" $variant="ghost" onClick={onClose}>ביטול</Button>
+      <Button $variant="primary" disabled={busy}>{busy ? 'שומר…' : 'הוסף'}</Button>
+      <Button type="button" $variant="ghost" disabled={busy} onClick={onClose}>ביטול</Button>
     </QuickForm>
   )
 }

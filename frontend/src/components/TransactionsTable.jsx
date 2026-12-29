@@ -6,6 +6,7 @@ import TransactionSearchBar from './transactions/TransactionSearchBar.jsx'
 import { useTransactionFilter } from './transactions/useTransactionFilter.js'
 import { today } from '../utils/format.js'
 import { Button } from './ui/Button.jsx'
+import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import { Empty, Panel, PanelHead, TableScroll, Title, TxTable } from './TransactionsTable.styles.js'
 
 /** Transactions with search, type filter, sorting, edit, duplicate, delete. */
@@ -14,6 +15,7 @@ export default function TransactionsTable({ id, transactions, structure, onDelet
     query, setQuery, typeFilter, setTypeFilter, sort, setSort, visible, visibleTotal,
   } = useTransactionFilter(transactions)
   const [editing, setEditing] = useState(null)
+  const { busy: exporting, run: runExport, isBusy: exportBusy } = useAsyncAction()
 
   const duplicate = async t => {
     try {
@@ -41,10 +43,11 @@ export default function TransactionsTable({ id, transactions, structure, onDelet
     <Panel id={id}>
       <PanelHead>
         <Title><Icon name="receipt" size={20} /> תנועות החודש</Title>
-        <Button onClick={async () => {
-          try { await onExport(); notify('הקובץ ירד למחשב') }
+        <Button disabled={exporting} onClick={async () => {
+          if (exportBusy()) return
+          try { await runExport(async () => { await onExport(); notify('הקובץ ירד למחשב') }) }
           catch (e) { onError(e.message) }
-        }}><Icon name="download" size={16} /> ייצוא CSV</Button>
+        }}>{exporting ? 'מייצא…' : <><Icon name="download" size={16} /> ייצוא CSV</>}</Button>
       </PanelHead>
       <TransactionSearchBar
         searchRef={searchRef}
@@ -59,7 +62,7 @@ export default function TransactionsTable({ id, transactions, structure, onDelet
           <thead><tr><th>תאריך</th><th>קטגוריה</th><th>הערה</th><th>סכום</th><th></th></tr></thead>
           <tbody>
             {visible.map(t => (
-              <TransactionRow key={t.id} t={t} onEdit={setEditing} onDelete={onDelete}
+              <TransactionRow key={t.id} t={t} onEdit={setEditing} onDelete={onDelete} onError={onError}
                             onDuplicate={onDuplicate ? duplicate : undefined} />
             ))}
           </tbody>

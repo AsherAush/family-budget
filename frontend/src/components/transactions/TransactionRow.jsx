@@ -1,14 +1,28 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import CategoryIcon from '../icons/CategoryIcon.jsx'
 import Icon from '../icons/Icon.jsx'
 import { fmt } from '../../utils/format.js'
 import { ActionsCell, AmtCell, DeleteButton, DuplicateButton, EditButton, MutedCell } from './TransactionRow.styles.js'
 
-export default function TransactionRow({ t, onEdit, onDelete, onDuplicate }) {
+export default function TransactionRow({ t, onEdit, onDelete, onDuplicate, onError }) {
   const [duplicating, setDuplicating] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const inFlight = useRef(false)
   const duplicate = async () => {
+    if (inFlight.current) return
+    inFlight.current = true
     setDuplicating(true)
-    try { await onDuplicate(t) } finally { setDuplicating(false) }
+    try { await onDuplicate(t) }
+    finally { inFlight.current = false; setDuplicating(false) }
+  }
+  const remove = async () => {
+    if (inFlight.current) return
+    if (!window.confirm(`למחוק לצמיתות את התנועה ${t.category} ${fmt(t.amount)}?`)) return
+    inFlight.current = true
+    setDeleting(true)
+    try { await onDelete(t.id) }
+    catch (e) { onError?.(e.message) }
+    finally { inFlight.current = false; setDeleting(false) }
   }
   return (
     <tr>
@@ -19,14 +33,14 @@ export default function TransactionRow({ t, onEdit, onDelete, onDuplicate }) {
       <ActionsCell>
         {onDuplicate && (
           <DuplicateButton title="שכפל לתאריך היום" aria-label={'שכפול תנועה ' + t.category + ' לתאריך היום'}
-            disabled={duplicating} onClick={duplicate}>
+            disabled={duplicating || deleting} onClick={duplicate}>
             <Icon name="copy" size={16} />
           </DuplicateButton>
         )}
-        <EditButton title="עריכה" aria-label={'עריכת תנועה ' + t.category} onClick={() => onEdit(t)}><Icon name="edit" size={16} /></EditButton>
-        <DeleteButton title="מחיקה לצמיתות"
-          onClick={() => window.confirm(`למחוק לצמיתות את התנועה ${t.category} ${fmt(t.amount)}?`) && onDelete(t.id)}>
-          <Icon name="trash" size={16} /> מחק</DeleteButton>
+        <EditButton title="עריכה" disabled={duplicating || deleting} aria-label={'עריכת תנועה ' + t.category} onClick={() => onEdit(t)}><Icon name="edit" size={16} /></EditButton>
+        <DeleteButton title="מחיקה לצמיתות" disabled={deleting || duplicating}
+          aria-label={'מחיקת תנועה ' + t.category} onClick={remove}>
+          <Icon name="trash" size={16} /> {deleting ? 'מוחק…' : 'מחק'}</DeleteButton>
       </ActionsCell>
     </tr>
   )

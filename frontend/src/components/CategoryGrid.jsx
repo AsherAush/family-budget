@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { TRANSACTION_TYPES, TYPE_META, categorySectionId } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import CategoryCard from './CategoryCard.jsx'
@@ -17,8 +17,10 @@ export default function CategoryGrid({ month, structure, summary, subTotals, cat
 
   const toggleRow = key => setOpenKey(openKey === key ? '' : key)
 
+  const adding = useRef(false)
   const addInline = async (type, category, subcategory, form) => {
-    if (!form.amount) return
+    if (!form.amount || adding.current) return
+    adding.current = true
     setBusy(true)
     try {
       await onAddTransaction({
@@ -28,7 +30,9 @@ export default function CategoryGrid({ month, structure, summary, subTotals, cat
       setOpenKey('')
     } catch (e) {
       onError(e.message)
+      throw e
     } finally {
+      adding.current = false
       setBusy(false)
     }
   }

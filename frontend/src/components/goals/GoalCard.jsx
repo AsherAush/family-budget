@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTheme } from 'styled-components'
 import { fmt } from '../../utils/format.js'
 import Icon from '../icons/Icon.jsx'
+import { useAsyncAction } from '../../hooks/useAsyncAction.js'
 import {
   Actions, AddButton, AmountInput, Amounts, Card, DeleteButton, Head,
   Meta, Name, Remaining, RingFill, RingLabel, RingTrack, RingWrap, SubNote,
@@ -24,7 +25,7 @@ function monthlyNeeded(goal) {
 export default function GoalCard({ goal, color, onAddMoney, onDelete, notify, onError }) {
   const theme = useTheme()
   const [amount, setAmount] = useState('')
-  const [busy, setBusy] = useState(false)
+  const { busy, run, isBusy } = useAsyncAction()
   const done = goal.remaining <= 0
   const ringColor = done ? theme.green : color
   const perMonth = monthlyNeeded(goal)
@@ -32,22 +33,25 @@ export default function GoalCard({ goal, color, onAddMoney, onDelete, notify, on
   const submit = async e => {
     e.preventDefault()
     const value = Number(amount)
-    if (!value || value <= 0) return
-    setBusy(true)
+    if (!value || value <= 0 || isBusy()) return
+    const snapshot = amount
+    setAmount('')
     try {
-      const updated = await onAddMoney(goal, value)
-      notify(updated.remaining <= 0
-        ? 'היעד "' + goal.name + '" הושג'
-        : 'נוספו ' + fmt(value) + ' ליעד "' + goal.name + '"')
-      setAmount('')
-    } catch (err) { onError(err.message) } finally { setBusy(false) }
+      await run(async () => {
+        const updated = await onAddMoney(goal, value)
+        notify(updated.remaining <= 0
+          ? 'היעד "' + goal.name + '" הושג'
+          : 'נוספו ' + fmt(value) + ' ליעד "' + goal.name + '"')
+      })
+    } catch (err) { setAmount(snapshot); onError(err.message) }
   }
 
   const remove = async () => {
+    if (isBusy()) return
     if (!window.confirm('למחוק את היעד "' + goal.name + '"?')) return
-    setBusy(true)
-    try { await onDelete(goal.id); notify('היעד נמחק', 'info') }
-    catch (err) { onError(err.message); setBusy(false) }
+    try {
+      await run(async () => { await onDelete(goal.id); notify('היעד נמחק', 'info') })
+    } catch (err) { onError(err.message) }
   }
 
   return (
@@ -80,11 +84,11 @@ export default function GoalCard({ goal, color, onAddMoney, onDelete, notify, on
         </Meta>
       </Head>
       <Actions onSubmit={submit}>
-        <AmountInput type="number" min="1" step="any" inputMode="decimal"
+        <AmountInput type="number" min="1" step="any" inputMode="decimal" disabled={busy}
           placeholder="להוסיף ₪" value={amount} aria-label={'סכום להוספה ליעד ' + goal.name}
           onChange={e => setAmount(e.target.value)} />
         <AddButton $variant="soft" disabled={busy || !amount}>
-          <Icon name="plus" size={15} /> הוסף
+          {busy ? 'שומר…' : <><Icon name="plus" size={15} /> הוסף</>}
         </AddButton>
         <DeleteButton type="button" title="מחק יעד" aria-label={'מחק את היעד ' + goal.name}
           disabled={busy} onClick={remove}>

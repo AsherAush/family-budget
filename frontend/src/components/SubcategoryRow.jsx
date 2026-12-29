@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { fmt } from '../utils/format.js'
 import QuickAddForm from './QuickAddForm.jsx'
 import Icon from './icons/Icon.jsx'
@@ -18,10 +18,13 @@ export default function SubcategoryRow({
   transactions = [], onDelete, notify, onError,
 }) {
   const [deletingId, setDeletingId] = useState(null)
+  const deleting = useRef(false)
   const rows = [...transactions].sort((a, b) => (b.date || '').localeCompare(a.date || ''))
 
   const remove = async t => {
+    if (deleting.current) return
     if (!window.confirm(`למחוק לצמיתות את התנועה ${name} ${fmt(t.amount)}?`)) return
+    deleting.current = true
     setDeletingId(t.id)
     try {
       await onDelete(t.id)
@@ -29,6 +32,7 @@ export default function SubcategoryRow({
     } catch (e) {
       onError?.(e.message)
     } finally {
+      deleting.current = false
       setDeletingId(null)
     }
   }
@@ -57,7 +61,7 @@ export default function SubcategoryRow({
                   <TxAmount>{fmt(t.amount)}</TxAmount>
                   <DeleteButton type="button" title="מחיקה לצמיתות"
                     aria-label={`מחיקת תנועה ${name} ${fmt(t.amount)}`}
-                    disabled={deletingId === t.id}
+                    disabled={deletingId !== null}
                     onClick={() => remove(t)}>
                     <Icon name="trash" size={15} />
                   </DeleteButton>

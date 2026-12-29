@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Icon from './icons/Icon.jsx'
 import { DangerActions, DangerButton, DangerPanel, Intro, UploadMsg } from './DangerZone.styles.js'
 
 /** Settings / danger zone: permanent data deletion with confirmations. */
 export default function DangerZone({ id, onDeleteImported, onDeleteAll, onError, notify }) {
   const [busy, setBusy] = useState('')
+  const inFlight = useRef(false)
   const [msg, setMsg] = useState('')
 
   const run = async (kind, action, successText) => {
+    if (inFlight.current) return
+    inFlight.current = true
     setBusy(kind); setMsg('')
     try {
       const result = await action()
@@ -17,17 +20,20 @@ export default function DangerZone({ id, onDeleteImported, onDeleteAll, onError,
     } catch (e) {
       onError(e.message)
     } finally {
+      inFlight.current = false
       setBusy('')
     }
   }
 
   const deleteImported = () => {
+    if (inFlight.current) return
     if (!window.confirm('למחוק לצמיתות את כל התנועות שיובאו מהבנק ומחשבוניות?\nתנועות שהוספת ידנית יישארו. אי אפשר לשחזר.')) return
     run('imported', onDeleteImported,
       r => `נמחקו ${r.deleted} תנועות מיובאות לצמיתות`)
   }
 
   const deleteAll = () => {
+    if (inFlight.current) return
     if (!window.confirm('למחוק את כל הנתונים לצמיתות?\nכל התנועות וכל המאזן (נכסים והתחייבויות) יימחקו מהדאטה־בייס. אי אפשר לשחזר.')) return
     const typed = window.prompt('לאישור סופי, כתוב: מחק הכל')
     if (typed !== 'מחק הכל') { setMsg('המחיקה בוטלה, לא נמחק כלום.'); return }

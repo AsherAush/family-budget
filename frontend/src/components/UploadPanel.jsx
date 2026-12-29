@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { fmt } from '../utils/format.js'
 import Icon from './icons/Icon.jsx'
 import { Box, BoxIcon, Grid, Hint, Msg, Panel } from './UploadPanel.styles.js'
@@ -19,8 +19,11 @@ function describeResult(res) {
 export default function UploadPanel({ id, onUpload, notify }) {
   const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState('')
+  const uploading = useRef(false)
 
   const handleFile = async (key, file) => {
+    if (uploading.current) return
+    uploading.current = true
     setBusy(key)
     setMessage({ kind: 'info', text: 'מעלה ומעבד את ' + file.name + ' …' })
     try {
@@ -30,6 +33,7 @@ export default function UploadPanel({ id, onUpload, notify }) {
     } catch (e) {
       setMessage({ kind: 'error', text: e.message })
     } finally {
+      uploading.current = false
       setBusy('')
     }
   }
@@ -43,7 +47,7 @@ export default function UploadPanel({ id, onUpload, notify }) {
             <BoxIcon><Icon name={box.icon} size={28} /></BoxIcon>
             <strong>{box.title}</strong>
             <Hint>{box.hint}</Hint>
-            <input type="file" className="visually-hidden-file"
+            <input type="file" className="visually-hidden-file" disabled={!!busy}
                    aria-label={'העלאת ' + box.title} onChange={e => { e.target.files[0] && handleFile(box.key, e.target.files[0]); e.target.value = '' }} />
           </Box>
         ))}

@@ -5,6 +5,7 @@ import { Muted, ErrorText } from '../ui/text.js'
 import PasswordField from './PasswordField.jsx'
 import { validateNewPassword } from './passwordValidation.js'
 import { Panel, Form, Actions } from './ChangePasswordCard.styles.js'
+import { useAsyncAction } from '../../hooks/useAsyncAction.js'
 
 /** Settings card: change password (current + new + confirm). */
 export default function ChangePasswordCard({ onChangePassword, notify }) {
@@ -12,7 +13,7 @@ export default function ChangePasswordCard({ onChangePassword, notify }) {
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const { busy, run, isBusy } = useAsyncAction()
 
   const submit = async e => {
     e.preventDefault()
@@ -20,14 +21,17 @@ export default function ChangePasswordCard({ onChangePassword, notify }) {
       : validateNewPassword(next, confirm)
       || (next === current ? 'הסיסמה החדשה זהה לנוכחית' : '')
     if (problem) { setError(problem); return }
-    setBusy(true); setError('')
+    if (isBusy()) return
+    setError('')
     try {
-      await onChangePassword(current, next)
-      setCurrent(''); setNext(''); setConfirm('')
-      notify('הסיסמה שונתה בהצלחה')
+      await run(async () => {
+        await onChangePassword(current, next)
+        setCurrent(''); setNext(''); setConfirm('')
+        notify('הסיסמה שונתה בהצלחה')
+      })
     } catch (err) {
       setError(err.message); notify(err.message, 'error')
-    } finally { setBusy(false) }
+    }
   }
 
   return (
@@ -35,11 +39,11 @@ export default function ChangePasswordCard({ onChangePassword, notify }) {
       <h2><Icon name="lock" /> שינוי סיסמה</h2>
       <Muted as="p">בחר סיסמה חדשה של לפחות 8 תווים.</Muted>
       <Form onSubmit={submit}>
-        <PasswordField label="סיסמה נוכחית" placeholder="הסיסמה הנוכחית"
+        <PasswordField label="סיסמה נוכחית" placeholder="הסיסמה הנוכחית" disabled={busy}
           value={current} onChange={setCurrent} autoComplete="current-password" />
-        <PasswordField label="סיסמה חדשה" placeholder="לפחות 8 תווים"
+        <PasswordField label="סיסמה חדשה" placeholder="לפחות 8 תווים" disabled={busy}
           value={next} onChange={setNext} autoComplete="new-password" />
-        <PasswordField label="אימות סיסמה חדשה" placeholder="הזן שוב את הסיסמה החדשה"
+        <PasswordField label="אימות סיסמה חדשה" placeholder="הזן שוב את הסיסמה החדשה" disabled={busy}
           value={confirm} onChange={setConfirm} autoComplete="new-password" />
         {error && <ErrorText role="alert">{error}</ErrorText>}
         <Actions>
