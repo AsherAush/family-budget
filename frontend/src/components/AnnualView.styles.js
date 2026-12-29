@@ -24,7 +24,7 @@ export const BarCol = styled.button`
   background: transparent; cursor: pointer; font: inherit; color: inherit;
   &:hover { background: ${({ theme }) => theme.hover}; }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.accent}; outline-offset: 2px;
+    outline: 2px solid color-mix(in srgb, ${({ theme }) => theme.accent} 60%, transparent); outline-offset: 2px;
   }
 `
 export const Bars = styled.span`
@@ -104,7 +104,7 @@ export const MonthButton = styled.button`
   min-height: 40px; padding: 4px 2px; text-align: start;
   &:hover { text-decoration: underline; }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.accent}; outline-offset: 2px;
+    outline: 2px solid color-mix(in srgb, ${({ theme }) => theme.accent} 60%, transparent); outline-offset: 2px;
     border-radius: ${({ theme }) => theme.radii.sm};
   }
 `

@@ -4,6 +4,8 @@ import { Input } from './ui/fields.js'
 export const Form = styled.form`
   display: flex; gap: ${({ theme }) => theme.spacing[2]};
   flex-wrap: wrap; align-items: end;
+  /* Amount is a short number: fixed proportion, note gets the room. */
+  & > div:first-of-type { flex: 0 1 168px; min-width: 128px; }
   & > button { min-height: 44px; }
 `
 export const NoteInput = styled(Input)`

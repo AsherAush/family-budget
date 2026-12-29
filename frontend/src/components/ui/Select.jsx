@@ -12,8 +12,11 @@ const Trigger = styled.button`
   transition: border-color ${({theme})=>theme.motion.fast} ${({theme})=>theme.motion.easing}, box-shadow ${({theme})=>theme.motion.fast} ${({theme})=>theme.motion.easing}, background ${({theme})=>theme.motion.fast} ${({theme})=>theme.motion.easing};
   &:hover { border-color: color-mix(in srgb, ${({theme})=>theme.muted} 55%, transparent);
     background: ${({theme})=>theme.inputBg}; }
-  ${({$open, theme}) => $open && `border-color: ${theme.accent};
-    box-shadow: 0 0 0 3px ${theme.accentSoft};`}
+  &:focus-visible { outline: none;
+    border-color: color-mix(in srgb, ${({theme})=>theme.accent} 65%, ${({theme})=>theme.border});
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${({theme})=>theme.accent} 16%, transparent); }
+  ${({$open, theme}) => $open && `border-color: color-mix(in srgb, ${theme.accent} 65%, ${theme.border});
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${theme.accent} 16%, transparent);`}
   &:disabled { opacity: .55; cursor: not-allowed; }
 `
 const Label = styled.span`flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

@@ -61,9 +61,14 @@ export const GlobalStyle = createGlobalStyle`
     -webkit-appearance: none; margin: 0; }
   input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
   :focus-visible {
-    outline: 2px solid ${({ theme }) => theme.accent}; outline-offset: 2px;
+    outline: 2px solid color-mix(in srgb, ${({ theme }) => theme.accent} 60%, transparent);
+    outline-offset: 2px;
     border-radius: ${({ theme }) => theme.radii.sm};
   }
+  /* Fields draw their own soft ring (ui/fields.js); a global outline on
+     top of it stacked into a harsh double blue border (amount input). */
+  input:focus-visible, select:focus-visible, textarea:focus-visible,
+  [contenteditable]:focus-visible { outline: none; }
   /* Focusable but invisible file input inside its label (keyboard upload);
      the label shows the focus ring via :focus-within. */
   /* Screen-reader-only text (table captions, chart data tables). */

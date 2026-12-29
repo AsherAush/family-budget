@@ -35,7 +35,7 @@ export const Action = styled(Button)`
 export const UploadAction = styled.label`
   ${actionStyles}
   /* Ring when the visually-hidden file input inside takes keyboard focus. */
-  &:focus-within { outline: 2px solid ${({ theme }) => theme.accent}; outline-offset: 2px; }
+  &:focus-within { outline: 2px solid color-mix(in srgb, ${({ theme }) => theme.accent} 60%, transparent); outline-offset: 2px; }
   ${({ $busy }) => $busy && css`opacity: .6; pointer-events: none;`}
 `
 export const ActionIcon = styled.span`line-height: 1.2; display: inline-flex;`
