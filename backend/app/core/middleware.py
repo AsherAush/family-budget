@@ -10,7 +10,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
-        response.headers.setdefault("Cache-Control", "no-store")
+        if not request.url.path.startswith("/assets/"):
+            response.headers.setdefault("Cache-Control", "no-store")
         return response
 
 class AuthRateLimitMiddleware(BaseHTTPMiddleware):
@@ -21,7 +22,7 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         self.hits = defaultdict(deque)
 
     async def dispatch(self, request, call_next):
-        if request.url.path.startswith("/auth/") and request.method == "POST":
+        if (request.url.path.startswith("/auth/") or request.url.path.startswith("/api/auth/")) and request.method == "POST":
             ip = request.client.host if request.client else "unknown"
             now = time.time()
             q = self.hits[ip]

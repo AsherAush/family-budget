@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .core.config import settings
 from .core.database import init_db
 from .core.middleware import AuthRateLimitMiddleware, SecurityHeadersMiddleware
+from .core.static_site import mount_static_site
 from .routers import auth, balance, goals, imports, planning, transactions
 
 init_db()
@@ -14,8 +15,13 @@ app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
 
 @app.get("/health")
+@app.get("/api/health")
 def health():
     return {"ok": True}
 
 for router in (auth.router, transactions.router, imports.router, balance.router, planning.router, goals.router):
     app.include_router(router)
+    app.include_router(router, prefix="/api")
+
+# Cloud single-service mode: serve the React build if present (no-op locally).
+mount_static_site(app, settings.static_dir)
