@@ -2,38 +2,44 @@ import styled, { keyframes } from 'styled-components'
 
 const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`
 
-/** Blocks clicks to the app while touring; the spotlight cut-out is
-    drawn by Spotlight's huge shadow, so this layer stays transparent. */
+/** Constant layer for the whole tour (never swaps in/out per step
+    — that swap was a visible flash). Blocks clicks/scroll to the
+    app; dimming is the spotlight's shadow (welcome step gets an
+    inline overlay background from GuidedTour). */
 export const TourBackdrop = styled.div`
   position: fixed; inset: 0;
   z-index: ${({ theme }) => theme.zIndex.dialog + 50};
+  background: ${({ theme, $dim }) => ($dim ? theme.overlay : 'transparent')};
   animation: ${fadeIn} ${({ theme }) => theme.motion.base} ease both;
   @media (prefers-reduced-motion: reduce) { animation: none; }
 `
 
-/** Highlight ring around the target; the 9999px shadow dims the rest
-    of the screen (theme overlay token, correct in light and dark). */
+/** Highlight ring around the target. Moves smoothly between steps
+    (short positional transition); the card itself stays anchored. */
 export const Spotlight = styled.div`
   position: fixed; pointer-events: none;
   border: 2px solid ${({ theme }) => theme.accent};
   border-radius: ${({ theme }) => theme.radii.lg};
   box-shadow: 0 0 0 9999px ${({ theme }) => theme.overlay};
-  /* No positional transition: it would lag behind the target on
-     scroll/resize. The ring appears already in place, fading in. */
+  transition: top ${({ theme }) => theme.motion.base} ease,
+    left ${({ theme }) => theme.motion.base} ease,
+    width ${({ theme }) => theme.motion.base} ease,
+    height ${({ theme }) => theme.motion.base} ease;
   animation: ${fadeIn} ${({ theme }) => theme.motion.base} ease both;
-  @media (prefers-reduced-motion: reduce) { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none; transition: none;
+  }
 `
 
-/** Full-screen dim for the target-less welcome step. */
-export const Dim = styled.div`
-  position: fixed; inset: 0;
-  background: ${({ theme }) => theme.overlay};
-`
-
+/** Anchored card: bottom-center (top-center only when the target
+    sits low). Fixed anchor = no per-step position jump, and it is
+    always visible/clickable so the tour cannot get stuck. */
 export const TourCard = styled.div`
   position: fixed;
-  width: min(360px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
   background: ${({ theme }) => theme.panel};
   color: ${({ theme }) => theme.text};
@@ -42,10 +48,8 @@ export const TourCard = styled.div`
   box-shadow: ${({ theme }) => theme.shadowLg};
   padding: ${({ theme }) => theme.spacing[5]};
   text-align: right;
-  /* Opacity is driven inline by GuidedTour: 0 until the step is
-     measured and positioned, then it fades in at the final spot. */
-  transition: opacity ${({ theme }) => theme.motion.base} ease;
-  @media (prefers-reduced-motion: reduce) { transition: none; }
+  animation: ${fadeIn} ${({ theme }) => theme.motion.base} ease both;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
   h2 {
     margin: 0 0 ${({ theme }) => theme.spacing[2]};
     font-size: ${({ theme }) => theme.typography.h2.size};

@@ -2,14 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Button } from '../ui/Button.jsx'
 import { TOUR_STEPS } from './tourSteps.js'
 import {
-  CardFoot, Dim, Dot, Dots, FootButtons, Spotlight, StepCount,
+  CardFoot, Dot, Dots, FootButtons, Spotlight, StepCount,
   TourBackdrop, TourCard,
 } from './GuidedTour.styles.js'
 
 const PAD = 8
-const GAP = 14
-const EDGE = 12
-const FIND_TIMEOUT_MS = 2000
+const FIND_TIMEOUT_MS = 1500
+const STABLE_DEADLINE_MS = 700
 
 /** First visible element matching the selector (desktop/mobile twins). */
 function findTarget(selector) {
@@ -23,55 +22,60 @@ function findTarget(selector) {
   return null
 }
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max))
-
-/** Card position: below the target, else above, else beside it
-    (left of the right-hand RTL sidebar), always clamped on-screen. */
-function placeCard(rect, cardW, cardH) {
+/**
+ * Spotlight box for a target rect, clamped to the viewport.
+ * Page-sized targets (whole page stacks, the full-height sidebar)
+ * highlight only their visible top slice instead of a box taller
+ * than the screen, which forced a scroll jump on every step.
+ */
+function spotlightBox(rect) {
   const vw = window.innerWidth
   const vh = window.innerHeight
-  if (!rect) {
-    return {
-      left: clamp((vw - cardW) / 2, EDGE, vw - cardW - EDGE),
-      top: clamp((vh - cardH) / 2, EDGE, vh - cardH - EDGE),
-    }
+  const top = Math.max(rect.top - PAD, 4)
+  const left = Math.max(rect.left - PAD, 4)
+  const maxHeight = Math.min(vh * 0.62, vh - top - 4)
+  return {
+    top,
+    left,
+    width: Math.min(rect.width + PAD * 2, vw - left - 4),
+    height: Math.max(Math.min(rect.height + PAD * 2, maxHeight), 24),
   }
-  const centeredLeft = clamp(
-    rect.left + rect.width / 2 - cardW / 2, EDGE, vw - cardW - EDGE)
-  if (rect.bottom + GAP + cardH <= vh - EDGE) {
-    return { left: centeredLeft, top: rect.bottom + GAP }
-  }
-  if (rect.top - GAP - cardH >= EDGE) {
-    return { left: centeredLeft, top: rect.top - GAP - cardH }
-  }
-  const sideTop = clamp(rect.top, EDGE, vh - cardH - EDGE)
-  if (rect.left - GAP - cardW >= EDGE) {
-    return { left: rect.left - GAP - cardW, top: sideTop }
-  }
-  if (rect.right + GAP + cardW <= vw - EDGE) {
-    return { left: rect.right + GAP, top: sideTop }
-  }
-  return { left: centeredLeft, top: clamp(vh - cardH - EDGE, EDGE, vh) }
 }
 
+const sameRect = (a, b) => a && b
+  && Math.abs(a.top - b.top) < 1 && Math.abs(a.left - b.left) < 1
+  && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1
+
 /**
- * Lightweight guided tour (no dependency): navigates page to page,
- * spotlights each step's target with a Hebrew tooltip card
- * (next/back/skip/finish, progress dots). Keyboard: Esc closes,
- * ArrowLeft = next and ArrowRight = back (RTL forward is left).
- * Steps whose target is missing/hidden are skipped gracefully.
+ * Guided tour, stability-first redesign:
+ * - The card is anchored (bottom-center, or top-center when the
+ *   target sits low) and NEVER moves between steps except that one
+ *   flip, so there is no per-step card jump. It is always visible
+ *   and clickable: next/back/skip work even while a target is
+ *   still loading, so the tour can never get stuck behind an
+ *   invisible card.
+ * - No scrollIntoView('center') per step (that yanked the whole
+ *   page around even for already-visible sidebar targets). We
+ *   scroll only when the target is completely off-screen, once,
+ *   instantly, before the spotlight shows.
+ * - Navigation only when the step's page actually differs
+ *   (navigate() scrolls to top, which jumped same-page steps).
+ * - The dim layer is constant; only the spotlight fades/moves,
+ *   after the target rect is stable for two frames (lazy chunk +
+ *   data layout shifts used to move it after measuring).
+ * - Missing target: after a short timeout the step simply shows
+ *   without a spotlight (card stays), instead of auto-skipping or
+ *   hanging. Household step with one household skips immediately
+ *   via data-tour absence handled by the same timeout path.
+ * Keyboard: Esc closes, ArrowLeft = next, ArrowRight = back (RTL).
  */
-export default function GuidedTour({ open, onClose, navigate }) {
+export default function GuidedTour({ open, onClose, navigate, currentPage }) {
   const [index, setIndex] = useState(0)
-  const [rect, setRect] = useState(null)
-  // Which step `rect` was measured for. The card/spotlight stay
-  // hidden until this matches the current step, so a step never
-  // flashes centered while its target is still being found/measured.
-  const [readyFor, setReadyFor] = useState(-1)
-  const [cardSize, setCardSize] = useState({ width: 360, height: 240 })
+  const [box, setBox] = useState(null)
+  const [cardAtTop, setCardAtTop] = useState(false)
   const directionRef = useRef(1)
-  const targetRef = useRef(null)
-  const cardRef = useRef(null)
+  const pageRef = useRef(currentPage)
+  pageRef.current = currentPage
   const nextRef = useRef(null)
   const returnFocusRef = useRef(null)
 
@@ -82,9 +86,9 @@ export default function GuidedTour({ open, onClose, navigate }) {
   const go = useCallback(delta => {
     directionRef.current = delta
     setIndex(current => {
-      const next = current + delta
-      if (next < 0 || next >= TOUR_STEPS.length) return current
-      return next
+      const nextIndex = current + delta
+      return nextIndex < 0 || nextIndex >= TOUR_STEPS.length
+        ? current : nextIndex
     })
   }, [])
   const next = useCallback(() => {
@@ -93,97 +97,98 @@ export default function GuidedTour({ open, onClose, navigate }) {
   }, [isLast, close, go])
   const back = useCallback(() => go(-1), [go])
 
-  // Reset to the first step and remember focus on each open.
-  // Layout effect: runs before paint, so a reopened tour never
-  // flashes the step it was closed on.
   useLayoutEffect(() => {
     if (!open) return undefined
-    directionRef.current = 1
     setIndex(0)
+    setBox(null)
     returnFocusRef.current = document.activeElement
     return () => { returnFocusRef.current?.focus?.({ preventScroll: true }) }
   }, [open ])
 
-  // Navigate to the step's page, wait for its target (lazy chunks),
-  // scroll it into view, then measure and only then reveal the card
-  // (readyFor). Missing target -> skip onward. Polling on rAF and an
-  // instant scroll keep the hidden wait to a frame or two instead
-  // of showing a centered card while a smooth scroll settles.
+  // Find + measure the step target; reveal only the spotlight when
+  // ready. The card itself is independent and always usable.
   useEffect(() => {
     if (!open || !step) return undefined
-    targetRef.current = null
-    if (step.page) navigate(step.page)
-    if (!step.target) return undefined
+    setBox(null)
+    if (step.page && step.page !== pageRef.current) navigate(step.page)
+    if (!step.target) { setCardAtTop(false); return undefined }
 
     let cancelled = false
     let frame
     const started = Date.now()
+    let lastRect = null
+    let stableFrames = 0
+    let scrolled = false
+
     const attempt = () => {
       if (cancelled) return
       const el = findTarget(step.target)
       if (!el) {
         if (Date.now() - started > FIND_TIMEOUT_MS) {
-          if (directionRef.current > 0) next()
-          else if (index > 0) back()
-          else next()
+          // Optional step (household switcher, single household):
+          // skip it. Otherwise fallback: card without spotlight.
+          if (step.optional) go(directionRef.current)
           return
         }
         frame = requestAnimationFrame(attempt)
         return
       }
-      targetRef.current = el
-      el.scrollIntoView({ behavior: 'auto', block: 'center' })
-      // Double rAF: let the scroll + page layout settle, then
-      // measure and reveal in the same commit.
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          if (cancelled || !el.isConnected) return
-          setRect(el.getBoundingClientRect())
-          setReadyFor(index)
-        })
-      })
+      let rect = el.getBoundingClientRect()
+      const vh = window.innerHeight
+      // Scroll only if completely off-screen, once, instantly.
+      if (!scrolled && (rect.bottom < 0 || rect.top > vh)) {
+        scrolled = true
+        el.scrollIntoView({ behavior: 'auto', block: 'start' })
+        frame = requestAnimationFrame(attempt)
+        return
+      }
+      // Wait for layout to settle (lazy page, data arriving):
+      // same rect two frames running, or the deadline passes.
+      if (sameRect(rect, lastRect)) stableFrames += 1
+      else { stableFrames = 0; lastRect = rect }
+      if (stableFrames < 2 && Date.now() - started < STABLE_DEADLINE_MS) {
+        frame = requestAnimationFrame(attempt)
+        return
+      }
+      rect = el.getBoundingClientRect()
+      if (cancelled || !el.isConnected) return
+      setBox(spotlightBox(rect))
+      // Card flips to the top only when the target occupies the
+      // lower part of the screen (mobile bottom nav / add button).
+      setCardAtTop(rect.top > vh * 0.55)
     }
     frame = requestAnimationFrame(attempt)
     return () => {
       cancelled = true
       cancelAnimationFrame(frame)
     }
-  }, [open, index, step, navigate, next, back])
+  }, [open, index, step, navigate, go])
 
-  // Keep the spotlight glued to the target on scroll/resize/rotate.
+  // Keep the spotlight glued on resize/rotate only. No scroll
+  // listener: the backdrop blocks user scrolling, and a capture
+  // scroll listener re-rendered on every scroll tick, which made
+  // the highlight chase/jitter.
   useEffect(() => {
-    if (!open) return undefined
+    if (!open || !step?.target) return undefined
+    let frame
     const update = () => {
-      const el = targetRef.current
-      if (el?.isConnected) setRect(el.getBoundingClientRect())
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const el = findTarget(step.target)
+        if (el) setBox(spotlightBox(el.getBoundingClientRect()))
+      })
     }
     window.addEventListener('resize', update)
-    window.addEventListener('scroll', update, true)
     return () => {
       window.removeEventListener('resize', update)
-      window.removeEventListener('scroll', update, true)
+      cancelAnimationFrame(frame)
     }
-  }, [open ])
-
-  // Measure the card's real size before paint (it stays mounted but
-  // transparent while positioning, so it always has layout).
-  useLayoutEffect(() => {
-    if (!open) return
-    const card = cardRef.current
-    if (!card) return
-    const { offsetWidth: width, offsetHeight: height } = card
-    setCardSize(current => (
-      current.width === width && current.height === height
-        ? current : { width, height }))
-  }, [open, index, rect, readyFor])
-
-  const ready = Boolean(step) && (!step.target || readyFor === index)
+  }, [open, step])
 
   useEffect(() => {
-    if (open && ready) nextRef.current?.focus({ preventScroll: true })
-  }, [open, index, ready])
+    if (open) nextRef.current?.focus({ preventScroll: true })
+  }, [open, index])
 
-  // Keyboard: Esc closes; RTL arrows (left = forward, right = back).
   useEffect(() => {
     if (!open) return undefined
     const onKey = e => {
@@ -197,39 +202,29 @@ export default function GuidedTour({ open, onClose, navigate }) {
 
   if (!open || !step) return null
 
-  // Position is computed synchronously during render from the
-  // measured rect + card size; until this step is measured the card
-  // is transparent and inert — never shown centered as a placeholder
-  // (the welcome step has no target and is centered on purpose).
-  const pos = placeCard(
-    step.target && ready ? rect : null, cardSize.width, cardSize.height)
-
   return (
-    <TourBackdrop>
-      {step.target && ready && rect ? (
+    <TourBackdrop
+      $dim={!step.target}
+      onWheel={e => e.preventDefault()}
+      onTouchMove={e => e.preventDefault()}
+    >
+      {box && (
         <Spotlight
           aria-hidden="true"
           style={{
-            top: rect.top - PAD,
-            left: rect.left - PAD,
-            width: rect.width + PAD * 2,
-            height: rect.height + PAD * 2,
+            top: box.top, left: box.left,
+            width: box.width, height: box.height,
           }}
         />
-      ) : <Dim aria-hidden="true" />}
+      )}
       <TourCard
-        ref={cardRef}
         role="dialog"
         aria-modal="true"
-        aria-hidden={!ready}
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
-        style={{
-          top: pos.top,
-          left: pos.left,
-          opacity: ready ? 1 : 0,
-          pointerEvents: ready ? 'auto' : 'none',
-        }}
+        style={cardAtTop
+          ? { top: 16, bottom: 'auto' }
+          : { bottom: 16, top: 'auto' }}
       >
         <h2 id="tour-title">{step.title}</h2>
         <p id="tour-body">{step.body}</p>

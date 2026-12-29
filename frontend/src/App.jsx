@@ -306,7 +306,7 @@ export default function App() {
           notify={notify}
         />
       )}
-      <GuidedTour open={tourOpen} onClose={closeTour} navigate={handleNavigate} />
+      <GuidedTour open={tourOpen} onClose={closeTour} navigate={handleNavigate} currentPage={page} />
       <GlobalErrorBanner message={err} onDismiss={() => setErr('')} />
       <Toasts toasts={toasts} onDismiss={dismiss} onPause={pause} onResume={resume} />
     </AppThemeProvider>

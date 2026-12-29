@@ -33,6 +33,7 @@ export const TOUR_STEPS = [
   {
     page: 'home',
     target: '[data-tour="household"]',
+    optional: true,
     title: 'משק בית פעיל',
     body: 'אם יש לכם גם תקציב משותף וגם פרטי ("שלי"), עוברים ביניהם כאן. הנתונים של כל משק בית נפרדים לגמרי.',
   },
