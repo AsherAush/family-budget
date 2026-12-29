@@ -11,9 +11,6 @@ const GAP = 14
 const EDGE = 12
 const FIND_TIMEOUT_MS = 2000
 
-const reducedMotion = () =>
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
 /** First visible element matching the selector (desktop/mobile twins). */
 function findTarget(selector) {
   if (!selector) return null
@@ -67,7 +64,11 @@ function placeCard(rect, cardW, cardH) {
 export default function GuidedTour({ open, onClose, navigate }) {
   const [index, setIndex] = useState(0)
   const [rect, setRect] = useState(null)
-  const [pos, setPos] = useState(null)
+  // Which step `rect` was measured for. The card/spotlight stay
+  // hidden until this matches the current step, so a step never
+  // flashes centered while its target is still being found/measured.
+  const [readyFor, setReadyFor] = useState(-1)
+  const [cardSize, setCardSize] = useState({ width: 360, height: 240 })
   const directionRef = useRef(1)
   const targetRef = useRef(null)
   const cardRef = useRef(null)
@@ -93,7 +94,9 @@ export default function GuidedTour({ open, onClose, navigate }) {
   const back = useCallback(() => go(-1), [go])
 
   // Reset to the first step and remember focus on each open.
-  useEffect(() => {
+  // Layout effect: runs before paint, so a reopened tour never
+  // flashes the step it was closed on.
+  useLayoutEffect(() => {
     if (!open) return undefined
     directionRef.current = 1
     setIndex(0)
@@ -102,17 +105,18 @@ export default function GuidedTour({ open, onClose, navigate }) {
   }, [open ])
 
   // Navigate to the step's page, wait for its target (lazy chunks),
-  // scroll it into view, then measure. Missing target -> skip onward.
+  // scroll it into view, then measure and only then reveal the card
+  // (readyFor). Missing target -> skip onward. Polling on rAF and an
+  // instant scroll keep the hidden wait to a frame or two instead
+  // of showing a centered card while a smooth scroll settles.
   useEffect(() => {
     if (!open || !step) return undefined
-    setRect(null)
     targetRef.current = null
     if (step.page) navigate(step.page)
     if (!step.target) return undefined
 
     let cancelled = false
-    let pollTimer
-    let measureTimer
+    let frame
     const started = Date.now()
     const attempt = () => {
       if (cancelled) return
@@ -124,23 +128,25 @@ export default function GuidedTour({ open, onClose, navigate }) {
           else next()
           return
         }
-        pollTimer = setTimeout(attempt, 100)
+        frame = requestAnimationFrame(attempt)
         return
       }
       targetRef.current = el
-      el.scrollIntoView({
-        behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center',
+      el.scrollIntoView({ behavior: 'auto', block: 'center' })
+      // Double rAF: let the scroll + page layout settle, then
+      // measure and reveal in the same commit.
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          if (cancelled || !el.isConnected) return
+          setRect(el.getBoundingClientRect())
+          setReadyFor(index)
+        })
       })
-      measureTimer = setTimeout(() => {
-        if (!cancelled) setRect(el.getBoundingClientRect())
-      }, reducedMotion() ? 60 : 380)
     }
-    // Let the page chunk mount before the first look.
-    pollTimer = setTimeout(attempt, 60)
+    frame = requestAnimationFrame(attempt)
     return () => {
       cancelled = true
-      clearTimeout(pollTimer)
-      clearTimeout(measureTimer)
+      cancelAnimationFrame(frame)
     }
   }, [open, index, step, navigate, next, back])
 
@@ -159,18 +165,23 @@ export default function GuidedTour({ open, onClose, navigate }) {
     }
   }, [open ])
 
-  // Position the card once its real size is known; focus "next".
+  // Measure the card's real size before paint (it stays mounted but
+  // transparent while positioning, so it always has layout).
   useLayoutEffect(() => {
     if (!open) return
     const card = cardRef.current
-    const cardW = card?.offsetWidth || 360
-    const cardH = card?.offsetHeight || 240
-    setPos(placeCard(rect, cardW, cardH))
-  }, [open, index, rect])
+    if (!card) return
+    const { offsetWidth: width, offsetHeight: height } = card
+    setCardSize(current => (
+      current.width === width && current.height === height
+        ? current : { width, height }))
+  }, [open, index, rect, readyFor])
+
+  const ready = Boolean(step) && (!step.target || readyFor === index)
 
   useEffect(() => {
-    if (open) nextRef.current?.focus({ preventScroll: true })
-  }, [open, index])
+    if (open && ready) nextRef.current?.focus({ preventScroll: true })
+  }, [open, index, ready])
 
   // Keyboard: Esc closes; RTL arrows (left = forward, right = back).
   useEffect(() => {
@@ -186,9 +197,16 @@ export default function GuidedTour({ open, onClose, navigate }) {
 
   if (!open || !step) return null
 
+  // Position is computed synchronously during render from the
+  // measured rect + card size; until this step is measured the card
+  // is transparent and inert — never shown centered as a placeholder
+  // (the welcome step has no target and is centered on purpose).
+  const pos = placeCard(
+    step.target && ready ? rect : null, cardSize.width, cardSize.height)
+
   return (
     <TourBackdrop>
-      {rect ? (
+      {step.target && ready && rect ? (
         <Spotlight
           aria-hidden="true"
           style={{
@@ -203,9 +221,15 @@ export default function GuidedTour({ open, onClose, navigate }) {
         ref={cardRef}
         role="dialog"
         aria-modal="true"
+        aria-hidden={!ready}
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
-        style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden' }}
+        style={{
+          top: pos.top,
+          left: pos.left,
+          opacity: ready ? 1 : 0,
+          pointerEvents: ready ? 'auto' : 'none',
+        }}
       >
         <h2 id="tour-title">{step.title}</h2>
         <p id="tour-body">{step.body}</p>

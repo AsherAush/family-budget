@@ -1,9 +1,6 @@
 import styled, { keyframes } from 'styled-components'
 
 const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`
-const cardIn = keyframes`
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }`
 
 /** Blocks clicks to the app while touring; the spotlight cut-out is
     drawn by Spotlight's huge shadow, so this layer stays transparent. */
@@ -21,11 +18,10 @@ export const Spotlight = styled.div`
   border: 2px solid ${({ theme }) => theme.accent};
   border-radius: ${({ theme }) => theme.radii.lg};
   box-shadow: 0 0 0 9999px ${({ theme }) => theme.overlay};
-  transition: top ${({ theme }) => theme.motion.slow} ${({ theme }) => theme.motion.easing},
-    left ${({ theme }) => theme.motion.slow} ${({ theme }) => theme.motion.easing},
-    width ${({ theme }) => theme.motion.slow} ${({ theme }) => theme.motion.easing},
-    height ${({ theme }) => theme.motion.slow} ${({ theme }) => theme.motion.easing};
-  @media (prefers-reduced-motion: reduce) { transition: none; }
+  /* No positional transition: it would lag behind the target on
+     scroll/resize. The ring appears already in place, fading in. */
+  animation: ${fadeIn} ${({ theme }) => theme.motion.base} ease both;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
 `
 
 /** Full-screen dim for the target-less welcome step. */
@@ -46,9 +42,10 @@ export const TourCard = styled.div`
   box-shadow: ${({ theme }) => theme.shadowLg};
   padding: ${({ theme }) => theme.spacing[5]};
   text-align: right;
-  animation: ${cardIn} ${({ theme }) => theme.motion.base}
-    ${({ theme }) => theme.motion.easeOut} both;
-  @media (prefers-reduced-motion: reduce) { animation: none; }
+  /* Opacity is driven inline by GuidedTour: 0 until the step is
+     measured and positioned, then it fades in at the final spot. */
+  transition: opacity ${({ theme }) => theme.motion.base} ease;
+  @media (prefers-reduced-motion: reduce) { transition: none; }
   h2 {
     margin: 0 0 ${({ theme }) => theme.spacing[2]};
     font-size: ${({ theme }) => theme.typography.h2.size};
