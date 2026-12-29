@@ -1,20 +1,7 @@
 import styled, { css } from 'styled-components'
-import { Button } from './ui/Button.jsx'
 import { Card } from './ui/Card.jsx'
 import { Dot } from './ui/Dot.jsx'
-import { Input } from './ui/fields.js'
 
-export const YearNav = styled.div`
-  display: flex; align-items: center; gap: 10px; justify-content: center;`
-export const NavButton = styled(Button)`
-  width: 38px; height: 38px; padding: 0; font-size: 21px; line-height: 1.2;
-  border-radius: 50%; color: ${({ theme }) => theme.muted};
-  &:hover { color: ${({ theme }) => theme.text}; }
-  .icon { margin-inline-end: 0; }`
-export const YearTitle = styled.strong`
-  font-size: 17px; font-weight: 700; min-width: 110px; text-align: center;
-  @media (max-width: 820px) { min-width: 0; font-size: 16px; }`
-export const YearInput = styled(Input)`width: 96px; text-align: center;`
 
 export const Kpis = styled.section`
   display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px;`

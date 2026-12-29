@@ -10,8 +10,7 @@ import ProgressBar from './ui/ProgressBar.jsx'
 import {
   AnnualTableEl, Bar, BarCell, BarChart, BarCol, BarHeadCell, BarLabel, Bars,
   ChartLegend, EmptyCell, Kpi, KpiLabel, KpiValue, Kpis, LegendDot,
-  NavButton, Panel, SummaryTable, TableScrollPanel, ToneCell, TotalRow,
-  YearInput, YearNav, YearTitle,
+  Panel, SummaryTable, TableScrollPanel, ToneCell, TotalRow,
 } from './AnnualView.styles.js'
 
 function AnnualKpis({ annual }) {
@@ -107,16 +106,9 @@ function AnnualCategoryTable({ byCategory }) {
   )
 }
 
-export default function AnnualView({ year, onYearChange, annual, loading, error, onRetry }) {
+export default function AnnualView({ annual, loading, error, onRetry }) {
   return (
     <>
-      <YearNav>
-        <NavButton onClick={() => onYearChange(year - 1)} title="שנה קודמת" aria-label="שנה קודמת"><Icon name="chevron-right" /></NavButton>
-        <YearTitle>סיכום שנתי {year}</YearTitle>
-        <YearInput type="number" value={year} min="2000" max="2100" aria-label="שנה"
-               onChange={e => e.target.value && onYearChange(Number(e.target.value))} />
-        <NavButton onClick={() => onYearChange(year + 1)} title="שנה הבאה" aria-label="שנה הבאה"><Icon name="chevron-left" /></NavButton>
-      </YearNav>
       {error && !annual && (
         <ErrorState title="לא הצלחנו לטעון את הסיכום השנתי" message={error} onRetry={onRetry} />
       )}

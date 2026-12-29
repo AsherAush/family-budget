@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 /**
- * Savings goals. Loaded once per session (home chip + planning page);
+ * Savings goals. Loaded once per session (home chip + goals page);
  * mutations apply the server's returned goal in place, no refetch —
  * unless the initial load failed, in which case a mutation resyncs
  * the full list so existing goals are not hidden behind the error.

@@ -19,7 +19,7 @@ export default function GoalChip({ goals, onNavigate }) {
   const done = goal.remaining <= 0
   return (
     <Panel>
-      <Row onClick={() => onNavigate('planning')}
+      <Row onClick={() => onNavigate('goals')}
         aria-label={'יעד החיסכון ' + goal.name + ', ' + goal.percent + ' אחוז'}>
         <GoalIcon><Icon name={done ? 'trophy' : 'piggy'} size={20} /></GoalIcon>
         <Meta>

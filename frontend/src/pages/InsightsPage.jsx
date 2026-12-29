@@ -50,7 +50,7 @@ export default function InsightsPage({
           )}
           <BudgetsOverview budgets={budgets} />
           <Center $mt={14}>
-            <Button $variant="ghost" onClick={() => onNavigate('planning')}><Icon name="repeat" size={16} /> לניהול תקציבים וקבועות</Button>
+            <Button $variant="ghost" onClick={() => onNavigate('budgets')}><Icon name="repeat" size={16} /> לניהול תקציבים</Button>
           </Center>
         </Panel>
       )}

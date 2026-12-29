@@ -8,7 +8,9 @@ const BalancePage = lazy(() => import('../pages/BalancePage.jsx'))
 const HomePage = lazy(() => import('../pages/HomePage.jsx'))
 const InsightsPage = lazy(() => import('../pages/InsightsPage.jsx'))
 const MonthlyPage = lazy(() => import('../pages/MonthlyPage.jsx'))
-const PlanningPage = lazy(() => import('../pages/PlanningPage.jsx'))
+const RecurringPage = lazy(() => import('../pages/RecurringPage.jsx'))
+const BudgetsPage = lazy(() => import('../pages/BudgetsPage.jsx'))
+const GoalsPage = lazy(() => import('../pages/GoalsPage.jsx'))
 const SettingsPage = lazy(() => import('../pages/SettingsPage.jsx'))
 
 function PageLoading() {
@@ -22,7 +24,7 @@ function PageLoading() {
 
 /** Renders the active page, mapping the grouped props object to each page. */
 export default function PageRouter({
-  page, month, monthData, extras, annualData, balanceData, goalsData, services,
+  page, month, year, monthData, extras, annualData, balanceData, goalsData, services,
   theme, setTheme, navigate, notify, onError, actions,
 }) {
   const {
@@ -97,35 +99,50 @@ export default function PageRouter({
           onNavigate={navigate}
         />
       )}
-      {page === 'planning' && (
-        <PlanningPage
+      {page === 'recurring' && (
+        <RecurringPage
           recurring={extras.recurring}
+          structure={monthData.structure}
+          month={month}
+          loading={extras.loading}
+          error={extras.errors.recurring}
+          onRetry={extras.reload}
+          onAdd={extras.addRecurring}
+          onDelete={extras.deleteRecurring}
+          onGenerate={handleGenerateRecurring}
+          notify={notify}
+          onError={onError}
+        />
+      )}
+      {page === 'budgets' && (
+        <BudgetsPage
           budgets={extras.budgets}
           structure={monthData.structure}
           month={month}
           loading={extras.loading}
-          recurringError={extras.errors.recurring}
-          budgetsError={extras.errors.budgets}
-          onRetryExtras={extras.reload}
-          onAddRecurring={extras.addRecurring}
-          onDeleteRecurring={extras.deleteRecurring}
-          onGenerateRecurring={handleGenerateRecurring}
+          error={extras.errors.budgets}
+          onRetry={extras.reload}
           onSetBudget={extras.setBudget}
+          notify={notify}
+          onError={onError}
+        />
+      )}
+      {page === 'goals' && (
+        <GoalsPage
           goals={goalsData.goals}
-          goalsLoading={goalsData.loading}
-          goalsError={goalsData.error}
-          onRetryGoals={goalsData.reload}
-          onAddGoal={goalsData.addGoal}
-          onUpdateGoal={goalsData.updateGoal}
-          onDeleteGoal={goalsData.deleteGoal}
+          loading={goalsData.loading}
+          error={goalsData.error}
+          onRetry={goalsData.reload}
+          onAdd={goalsData.addGoal}
+          onUpdate={goalsData.updateGoal}
+          onDelete={goalsData.deleteGoal}
           notify={notify}
           onError={onError}
         />
       )}
       {page === 'annual' && (
         <AnnualPage
-          year={annualData.year}
-          onYearChange={annualData.setYear}
+          year={year}
           annual={annualData.annual}
           loading={annualData.loading}
           error={annualData.error}

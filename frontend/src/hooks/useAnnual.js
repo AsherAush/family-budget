@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 /**
- * Annual summary, loaded lazily when its tab is active.
+ * Annual summary, loaded lazily when its tab is active. The year is
+ * controlled by usePageNavigation (#annual/YYYY).
  * Data is tagged with its year and only exposed for that year, so
  * switching years never shows the old year under the new heading.
  * Sequence-guarded; failures land in `error`, reload is the retry
  * and never throws.
  */
-export function useAnnual(services, token, active) {
-  const [year, setYear] = useState(new Date().getFullYear())
+export function useAnnual(services, token, active, year) {
   const [data, setData] = useState({ year: null, annual: null })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -47,5 +47,5 @@ export function useAnnual(services, token, active) {
   const annual = data.year === year ? data.annual : null
   const effectiveLoading = loading || (active && !!token && !annual && !error)
 
-  return { year, setYear, annual, loading: effectiveLoading, error, reload }
+  return { annual, loading: effectiveLoading, error, reload }
 }

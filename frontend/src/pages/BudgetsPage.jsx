@@ -2,26 +2,23 @@ import { useMemo, useState } from 'react'
 import { useTheme } from 'styled-components'
 import { getCategoryColor } from '../theme/tokens.js'
 import BudgetsOverview from '../components/BudgetsOverview.jsx'
-import GoalsPanel from '../components/goals/GoalsPanel.jsx'
-import RecurringPanel from '../components/RecurringPanel.jsx'
 import Icon from '../components/icons/Icon.jsx'
 import { CAT_ICONS } from '../domain/constants.js'
 import { Button } from '../components/ui/Button.jsx'
 import ErrorState from '../components/ui/ErrorState.jsx'
 import PageSkeleton from '../components/ui/PageSkeleton.jsx'
 import Select from '../components/ui/Select.jsx'
-import { PageStack } from '../components/ui/layout.js'
+import { PageContext, PageStack } from '../components/ui/layout.js'
 import { Muted, EmptyState } from '../components/ui/text.js'
 import { useAsyncAction } from '../hooks/useAsyncAction.js'
-import { Panel, BudgetForm, CategoryWrap, LimitInput } from './PlanningPage.styles.js'
+import { monthLabel } from '../utils/format.js'
+import { Panel, BudgetForm, CategoryWrap, LimitInput } from './BudgetsPage.styles.js'
 
-/** Planning page: recurring templates, savings goals, budgets. */
-export default function PlanningPage({
-  recurring, budgets, structure, month,
-  loading, recurringError, budgetsError, onRetryExtras,
-  onAddRecurring, onDeleteRecurring, onGenerateRecurring,
-  onSetBudget, goals, goalsLoading, goalsError, onRetryGoals,
-  onAddGoal, onUpdateGoal, onDeleteGoal, notify, onError,
+/** Monthly budgets page. The limit is a fixed monthly cap; the
+    "used" bars are computed against the viewed month. */
+export default function BudgetsPage({
+  budgets, structure, month, loading, error, onRetry, onSetBudget,
+  notify, onError,
 }) {
   const theme = useTheme()
   const expenseCats = useMemo(() => Object.keys(structure.expense || {}), [structure])
@@ -42,55 +39,29 @@ export default function PlanningPage({
     } catch (err) { setForm(snapshot); onError(err.message) }
   }
 
-  // First visit: skeleton instead of flashing three empty states.
-  // Later month changes keep recurring/goals and only budgets reload.
-  const firstLoad = (loading || goalsLoading) &&
-    !recurring.length && !budgets?.length && !goals?.length &&
-    !recurringError && !budgetsError && !goalsError
-  if (firstLoad) return <PageSkeleton label="טוען את התכנון…" />
+  if (loading && !budgets?.length && !error) {
+    return <PageSkeleton label="טוען את התקציבים…" />
+  }
 
   return (
     <PageStack>
-      <RecurringPanel
-        recurring={recurring}
-        loading={loading}
-        error={recurringError}
-        onRetry={onRetryExtras}
-        structure={structure}
-        month={month}
-        onAdd={onAddRecurring}
-        onDelete={onDeleteRecurring}
-        onGenerate={onGenerateRecurring}
-        notify={notify}
-        onError={onError}
-      />
-      <GoalsPanel
-        goals={goals}
-        loading={goalsLoading}
-        error={goalsError}
-        onRetry={onRetryGoals}
-        onAdd={onAddGoal}
-        onUpdate={onUpdateGoal}
-        onDelete={onDeleteGoal}
-        notify={notify}
-        onError={onError}
-      />
+      <PageContext>
+        הגבול הוא תקרה חודשית קבועה · הניצול מחושב לפי {monthLabel(month)}
+      </PageContext>
       <Panel>
         <h2><Icon name="target" /> תקציבים חודשיים</h2>
         <Muted as="p">גבול חודשי לכל קטגוריה. הפס מתמלא ככל שמוציאים, ומתריע כשמתקרבים לגבול.</Muted>
-        {budgetsError && !budgets?.length
-          ? <ErrorState title="לא הצלחנו לטעון את התקציבים" message={budgetsError} onRetry={onRetryExtras} />
-          : loading && !budgets?.length
-            ? <EmptyState as="p" role="status" aria-busy="true">טוען תקציבים…</EmptyState>
-            : budgets?.length
-              ? <>
-                  {budgetsError && (
-                    <ErrorState compact title="הרענון נכשל, מוצגים התקציבים האחרונים"
-                      message={budgetsError} onRetry={onRetryExtras} />
-                  )}
-                  <BudgetsOverview budgets={budgets} />
-                </>
-              : <EmptyState as="p"><Icon name="sprout" /> עדיין לא הוגדרו תקציבים. קבע את הראשון כאן למטה.</EmptyState>}
+        {error && !budgets?.length
+          ? <ErrorState title="לא הצלחנו לטעון את התקציבים" message={error} onRetry={onRetry} />
+          : budgets?.length
+            ? <>
+                {error && (
+                  <ErrorState compact title="הרענון נכשל, מוצגים התקציבים האחרונים"
+                    message={error} onRetry={onRetry} />
+                )}
+                <BudgetsOverview budgets={budgets} />
+              </>
+            : <EmptyState as="p"><Icon name="sprout" /> עדיין לא הוגדרו תקציבים. קבע את הראשון כאן למטה.</EmptyState>}
         <BudgetForm onSubmit={submitBudget}>
           <CategoryWrap>
             <Select disabled={busy}

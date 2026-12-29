@@ -15,7 +15,7 @@ export default function BudgetAlerts({ budgets, onNavigate }) {
       <List>
         {alerts.map(b => (
           <li key={b.id}>
-            <Alert onClick={() => onNavigate('planning')}>
+            <Alert onClick={() => onNavigate('budgets')}>
               <span><CategoryIcon category={b.category} /> {b.category}{b.subcategory ? ' · ' + b.subcategory : ''}</span>
               <TrackWrap>
                 <ProgressBar percent={b.percent}

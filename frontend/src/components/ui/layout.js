@@ -1,12 +1,22 @@
 import styled, { keyframes } from 'styled-components'
 
-/** App main column. */
+/** App main column, inside the shell's content column. Bottom
+    padding clears the mobile bottom nav + safe area. */
 export const Main = styled.main`
-  max-width: 1240px; margin: 0 auto;
-  padding: 28px ${({ theme }) => theme.spacing[5]} 64px;
+  width: 100%; max-width: 1180px; margin: 0 auto;
+  padding: 24px ${({ theme }) => theme.spacing[5]} 56px;
   display: grid; gap: 22px;
   &:focus { outline: none; }
-  @media ${({ theme }) => theme.media.md} { padding: 18px 14px 112px; }
+  @media ${({ theme }) => theme.media.md} {
+    padding: 16px 14px calc(104px + env(safe-area-inset-bottom));
+  }
+`
+/** One-line period-scope statement under the top-bar title, e.g.
+    "הניצול מחושב לפי דצמבר 2026" / "ללא תלות בחודש הנצפה". */
+export const PageContext = styled.p`
+  color: ${({ theme }) => theme.muted};
+  font-size: ${({ theme }) => theme.typography.bodySm.size};
+  margin-top: -12px;
 `
 /** Skip-to-content link: off-screen until keyboard focus lands on it. */
 export const SkipLink = styled.a`

@@ -1,6 +1,12 @@
 import AnnualView from '../components/AnnualView.jsx'
-import { PageStack } from '../components/ui/layout.js'
+import { PageContext, PageStack } from '../components/ui/layout.js'
 
-export default function AnnualPage(props) {
-  return <PageStack><AnnualView {...props} /></PageStack>
+/** Annual summary; the year is picked in the top bar (#annual/YYYY). */
+export default function AnnualPage({ year, annual, loading, error, onRetry }) {
+  return (
+    <PageStack>
+      <PageContext>סיכום שנת {year} · הכנסות, הוצאות וחיסכון</PageContext>
+      <AnnualView annual={annual} loading={loading} error={error} onRetry={onRetry} />
+    </PageStack>
+  )
 }
