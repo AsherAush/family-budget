@@ -11,7 +11,7 @@ export default function GoalsPage({
     return <PageSkeleton label="טוען את יעדי החיסכון…" />
   }
   return (
-    <PageStack>
+    <PageStack data-tour="page-goals">
       <PageContext>היעדים עצמאיים, ללא תלות בחודש הנצפה</PageContext>
       <GoalsPanel
         goals={goals}

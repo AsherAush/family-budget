@@ -97,7 +97,7 @@ export default function PeriodPicker({ mode, value, onChange }) {
     setPanelYear(year => clampYear(year + delta * (isMonth ? 1 : YEAR_PAGE)))
 
   return (
-    <PickerWrap ref={wrapRef}>
+    <PickerWrap ref={wrapRef} data-tour="period">
       <StepButton
         onClick={() => step(-1)}
         disabled={atMin}

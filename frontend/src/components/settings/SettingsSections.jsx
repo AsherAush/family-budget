@@ -121,13 +121,18 @@ export function DataSection({
 
 /** About: what the app is, accurate shortcuts, credit (moved here
     from the old page footer). */
-export function AboutSection() {
+export function AboutSection({ onStartTour }) {
   return (
     <Panel title="אודות" icon="home">
       <Muted as="p">
         תקציב משפחתי חכם: קטגוריות כמו באקסל, ייבוא בנק וחשבוניות עם
         קיטלוג אוטומטי, תובנות, תקציבים, תנועות קבועות ויעדי חיסכון.
       </Muted>
+      <div>
+        <Button type="button" $variant="soft" onClick={onStartTour}>
+          <Icon name="sparkles" size={16} /> הפעלת סיור מודרך
+        </Button>
+      </div>
       <div>
         <h3><Icon name="keyboard" size={18} /> קיצורי מקלדת</h3>
         <ShortcutList>

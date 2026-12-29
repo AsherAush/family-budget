@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Icon from '../components/icons/Icon.jsx'
 import Panel from '../components/ui/Panel.jsx'
+import { Button } from '../components/ui/Button.jsx'
 import { Input } from '../components/ui/fields.js'
 import { Muted } from '../components/ui/text.js'
 import { GuideList, GuideSearch, SectionBody } from './GuidePage.styles.js'
@@ -56,7 +57,7 @@ const SECTIONS = [
 ]
 
 /** In-app Hebrew user guide: searchable sections per page/feature. */
-export default function GuidePage() {
+export default function GuidePage({ onStartTour }) {
   const [query, setQuery] = useState('')
   const visible = useMemo(() => {
     const q = query.trim()
@@ -66,7 +67,16 @@ export default function GuidePage() {
   }, [query])
 
   return (
-    <GuideList>
+    <GuideList data-tour="page-guide">
+      <Panel title="סיור מודרך" icon="sparkles">
+        <Muted as="p">
+          סיור קצר שעובר איתכם על כל חלקי המערכת ומראה מה אפשר לעשות בכל מקום.
+          הוא נפתח לבד בכניסה הראשונה, ואפשר להפעיל אותו שוב מכאן בכל זמן.
+        </Muted>
+        <Button type="button" $variant="primary" onClick={onStartTour}>
+          <Icon name="sparkles" size={16} /> הפעלת הסיור המודרך
+        </Button>
+      </Panel>
       <GuideSearch>
         <Input type="search" value={query} onChange={e => setQuery(e.target.value)}
           placeholder="חיפוש במדריך… למשל: גיבוי, תקציב, ייבוא"

@@ -7,6 +7,7 @@ import ResetPasswordScreen from './components/auth/ResetPasswordScreen.jsx'
 import PageRouter from './components/PageRouter.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Toasts from './components/Toasts.jsx'
+import GuidedTour from './components/tour/GuidedTour.jsx'
 import AddTransactionDialog from './components/shell/AddTransactionDialog.jsx'
 import MobileNav from './components/shell/MobileNav.jsx'
 import Sidebar from './components/shell/Sidebar.jsx'
@@ -18,6 +19,7 @@ import { useAuth } from './hooks/useAuth.js'
 import { useBalance } from './hooks/useBalance.js'
 import { useBudgetActions } from './hooks/useBudgetActions.js'
 import { useGoals } from './hooks/useGoals.js'
+import { useGuidedTour } from './hooks/useGuidedTour.js'
 import { useHouseholds } from './hooks/useHouseholds.js'
 import { useMonthData } from './hooks/useMonthData.js'
 import { useMonthlyExtras } from './hooks/useMonthlyExtras.js'
@@ -76,6 +78,7 @@ export default function App() {
   }, [setYear])
 
   const { token, email, displayName, setIdentity, authenticate, authenticateWithGoogle, logout, clearSession } = useAuth({ onError, onNotice: setAuthNotice })
+  const { tourOpen, startTour, closeTour } = useGuidedTour({ token, email })
   // Token-only services: identity + the households list itself must
   // not depend on (or retrigger with) the active workspace.
   const baseServices = useMemo(
@@ -238,6 +241,7 @@ export default function App() {
           activeHousehold={activeHousehold}
           onSelectHousehold={handleSelectHousehold}
           isViewer={isViewer}
+          onStartTour={startTour}
         />
         <ContentColumn>
           <TopBar
@@ -278,6 +282,7 @@ export default function App() {
                 activeHousehold={activeHousehold}
                 onSelectHousehold={handleSelectHousehold}
                 refreshHouseholds={refreshHouseholds}
+                onStartTour={startTour}
               />
             </ErrorBoundary>
           </Main>
@@ -290,6 +295,7 @@ export default function App() {
         displayName={displayName}
         onLogout={logout}
         isViewer={isViewer}
+        onStartTour={startTour}
       />
       {addOpen && (
         <AddTransactionDialog
@@ -300,6 +306,7 @@ export default function App() {
           notify={notify}
         />
       )}
+      <GuidedTour open={tourOpen} onClose={closeTour} navigate={handleNavigate} />
       <GlobalErrorBanner message={err} onDismiss={() => setErr('')} />
       <Toasts toasts={toasts} onDismiss={dismiss} onPause={pause} onResume={resume} />
     </AppThemeProvider>

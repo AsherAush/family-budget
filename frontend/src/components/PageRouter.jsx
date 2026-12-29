@@ -28,6 +28,7 @@ export default function PageRouter({
   page, month, year, monthData, extras, annualData, balanceData, goalsData, services,
   theme, setTheme, navigate, notify, restoreDeleted, onError, actions, email, displayName, onLogout,
   households, activeHouseholdId, activeHousehold, onSelectHousehold, refreshHouseholds,
+  onStartTour,
 }) {
   const {
     handleUpload, withExtrasReload, handleGenerateRecurring,
@@ -200,9 +201,10 @@ export default function PageRouter({
           }}
           onError={onError}
           notify={notify}
+          onStartTour={onStartTour}
         />
       )}
-      {page === 'guide' && <GuidePage />}
+      {page === 'guide' && <GuidePage onStartTour={onStartTour} />}
       </Suspense>
     </PageEnter>
   )

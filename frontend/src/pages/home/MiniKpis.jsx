@@ -17,7 +17,7 @@ const MINIS = [
 export default function MiniKpis({ summary, insights }) {
   const prev = previousTotals(insights)
   return (
-    <Minis aria-label="הכנסות, הוצאות וחיסכון החודש">
+    <Minis data-tour="home-kpis" aria-label="הכנסות, הוצאות וחיסכון החודש">
       {MINIS.map(([key, icon, label, goodWhenUp]) => {
         const delta = prev && deltaHint(summary?.[key], prev[key], prev.label, goodWhenUp)
         return (

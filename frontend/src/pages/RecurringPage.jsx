@@ -13,7 +13,7 @@ export default function RecurringPage({
     return <PageSkeleton label="טוען את התנועות הקבועות…" />
   }
   return (
-    <PageStack>
+    <PageStack data-tour="page-recurring">
       <PageContext>
         התבניות קבועות בכל חודש · יצירת התנועות תהיה ל{monthLabel(month)}
       </PageContext>

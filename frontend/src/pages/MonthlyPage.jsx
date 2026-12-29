@@ -88,6 +88,7 @@ export default function MonthlyPage({
                 </Panel>
               )}
             </SummaryBlock>
+            <div data-tour="monthly-grid">
             <CategoryGrid
               month={month}
               structure={structure}
@@ -105,6 +106,7 @@ export default function MonthlyPage({
               notify={notify}
               onError={onError}
             />
+            </div>
             <UploadPanel id="sec-uploads" onUpload={onUpload} notify={notify} />
             <TransactionsTable
               id="sec-transactions"

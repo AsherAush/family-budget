@@ -29,7 +29,7 @@ export default function HouseholdSwitcher({
   if (!households || households.length <= 1) {
     if (!isViewer) return null
     return (
-      <Root $variant={variant} $chipOnly className={className}>
+      <Root $variant={variant} $chipOnly className={className} data-tour="household">
         <ViewerChip $variant={variant}>
           <Icon name="eye" size={14} /> צפייה בלבד
         </ViewerChip>
@@ -38,7 +38,7 @@ export default function HouseholdSwitcher({
   }
 
   return (
-    <Root $variant={variant} className={className}>
+    <Root $variant={variant} className={className} data-tour="household">
       {variant === 'sidebar' && (
         <SwitcherLabel aria-hidden="true">משק בית פעיל</SwitcherLabel>
       )}

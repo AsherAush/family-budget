@@ -14,6 +14,7 @@ function BarNavItem({ pageKey, page, onNavigate }) {
   const active = page === pageKey
   return (
     <BarItem
+      data-tour={`nav-${pageKey}`}
       $active={active}
       onClick={() => onNavigate(pageKey)}
       aria-current={active ? 'page' : undefined}
@@ -31,7 +32,7 @@ function BarNavItem({ pageKey, page, onNavigate }) {
  * the remaining destinations, account name and logout. Safe-area
  * aware; active state is pill + bold, never color-only.
  */
-export default function MobileNav({ page, onNavigate, onAddTransaction, displayName, onLogout, isViewer }) {
+export default function MobileNav({ page, onNavigate, onAddTransaction, displayName, onLogout, isViewer, onStartTour }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const moreActive = MOBILE_MORE_KEYS.includes(page)
 
@@ -42,11 +43,12 @@ export default function MobileNav({ page, onNavigate, onAddTransaction, displayN
 
   return (
     <>
-      <BottomBar aria-label="ניווט ראשי">
+      <BottomBar aria-label="ניווט ראשי" data-tour="nav">
         <BarNavItem pageKey={PRIMARY[0]} page={page} onNavigate={onNavigate} />
         <BarNavItem pageKey={PRIMARY[1]} page={page} onNavigate={onNavigate} />
         <CenterWrap>
           <CenterButton
+            data-tour="add"
             onClick={onAddTransaction}
             disabled={isViewer}
             aria-label="הוספת תנועה"
@@ -95,6 +97,11 @@ export default function MobileNav({ page, onNavigate, onAddTransaction, displayN
                 </MoreItem>
               )
             })}
+            <MoreItem onClick={() => { setMoreOpen(false); onStartTour?.() }}>
+              <Icon name="sparkles" size={20} />
+              <MoreItemLabel>סיור מודרך</MoreItemLabel>
+              <Icon name="chevron-left" size={18} />
+            </MoreItem>
             <MoreDivider />
             <MoreItem
               $danger

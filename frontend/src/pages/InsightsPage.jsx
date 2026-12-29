@@ -23,7 +23,7 @@ export default function InsightsPage({
   }
   const zeroMonth = insights && isZeroMonth(insights, summary)
   return (
-    <PageStack>
+    <PageStack data-tour="page-insights">
       <PageContext>
         תובנות ל{monthLabel(month)} · ההשוואה היא מול החודש הקודם שיש בו נתונים
       </PageContext>

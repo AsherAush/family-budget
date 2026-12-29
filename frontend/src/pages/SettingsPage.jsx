@@ -18,7 +18,7 @@ export default function SettingsPage({
   categoryRuleService, backupService, onRestored, onError, notify,
   authService, adminService, householdService,
   households, activeHouseholdId, activeHousehold, onSelectHousehold,
-  refreshHouseholds,
+  refreshHouseholds, onStartTour,
 }) {
   const { busy: exporting, run, isBusy } = useAsyncAction()
   const exportCsv = async () => {
@@ -29,7 +29,7 @@ export default function SettingsPage({
   }
 
   return (
-    <SettingsStack>
+    <SettingsStack data-tour="page-settings">
       <AccountSection email={email} displayName={displayName} onLogout={onLogout}
         onChangePassword={onChangePassword} notify={notify} />
       <AppearanceSection theme={theme} onThemeChange={onThemeChange} />
@@ -51,7 +51,7 @@ export default function SettingsPage({
         backupService={backupService} onRestored={onRestored}
         onDeleteImported={onDeleteImported} onDeleteAll={onDeleteAll}
         onError={onError} notify={notify} />
-      <AboutSection />
+      <AboutSection onStartTour={onStartTour} />
     </SettingsStack>
   )
 }

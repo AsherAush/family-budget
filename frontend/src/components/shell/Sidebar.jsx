@@ -15,6 +15,7 @@ function SidebarItem({ pageKey, page, onNavigate }) {
   const active = page === pageKey
   return (
     <NavItem
+      data-tour={`nav-${pageKey}`}
       className="sb-item"
       $active={active}
       onClick={() => onNavigate(pageKey)}
@@ -41,6 +42,7 @@ function SidebarItem({ pageKey, page, onNavigate }) {
 export default function Sidebar({
   page, onNavigate, onAddTransaction, displayName, onLogout,
   households, activeHouseholdId, activeHousehold, onSelectHousehold, isViewer,
+  onStartTour,
 }) {
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSED_KEY) === '1')
@@ -53,7 +55,7 @@ export default function Sidebar({
   const toggleLabel = collapsed ? 'הרחבת סרגל הצד' : 'כיווץ סרגל הצד'
 
   return (
-    <Aside $collapsed={collapsed}>
+    <Aside $collapsed={collapsed} data-tour="nav">
       <Brand className="sb-brand">
         <LogoMark aria-hidden="true"><Icon name="home" size={21} /></LogoMark>
         <BrandText className="sb-hide">
@@ -74,6 +76,7 @@ export default function Sidebar({
       />
 
       <AddButton
+        data-tour="add"
         className="sb-add"
         onClick={onAddTransaction}
         disabled={isViewer}
@@ -99,6 +102,15 @@ export default function Sidebar({
 
       <SidebarFoot>
         <SidebarItem pageKey="guide" page={page} onNavigate={onNavigate} />
+        <NavItem
+          className="sb-item"
+          onClick={onStartTour}
+          aria-label="סיור מודרך"
+          title="סיור מודרך"
+        >
+          <Icon name="sparkles" size={20} />
+          <NavItemLabel className="sb-hide">סיור מודרך</NavItemLabel>
+        </NavItem>
         <SidebarItem pageKey="settings" page={page} onNavigate={onNavigate} />
         <NavItem
           className="sb-item sb-toggle"

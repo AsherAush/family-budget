@@ -27,7 +27,7 @@ export default function BudgetsPage({
   const over = sorted.filter(b => (b.percent || 0) >= 100)
   const near = sorted.filter(b => (b.percent || 0) >= 75 && (b.percent || 0) < 100)
   return (
-    <PageStack>
+    <PageStack data-tour="page-budgets">
       <PageContext>
         הגבול הוא תקרה חודשית קבועה לכל קטגוריה · הניצול וההתראות מחושבים לפי {monthName}
       </PageContext>
