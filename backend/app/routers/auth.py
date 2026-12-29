@@ -1,12 +1,17 @@
 """Auth endpoints: thin HTTP layer over repositories + security."""
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from ..core.database import get_db
 from ..core.security import current_user, hash_password, make_token, verify_password
 from ..domain.models import User
-from ..domain.schemas import ChangePasswordIn, ForgotPasswordIn, RegisterIn, ResetPasswordIn
+from ..domain.schemas import (ChangePasswordIn, ForgotPasswordIn, GoogleLoginIn,
+                              RegisterIn, ResetPasswordIn)
 from ..repositories.repositories import UserRepository
+from ..services.google_auth import (GoogleAuthError, configured_client_id,
+                                    verify_google_credential)
 
 router = APIRouter(tags=["auth"])
 
@@ -24,6 +29,35 @@ def login(form: OAuth2PasswordRequestForm = Depends(), session: Session = Depend
     if not user or not verify_password(form.password, user.password_hash):
         raise HTTPException(401, "Wrong email or password")
     return {"access_token": make_token(user.id), "token_type": "bearer"}
+
+@router.get("/auth/config")
+def auth_config():
+    """Public login options for the frontend (client id is not a secret)."""
+    return {"google_client_id": configured_client_id() or None}
+
+@router.post("/auth/google")
+def google_login(body: GoogleLoginIn, session: Session = Depends(get_db)):
+    """Sign in with Google: verified ID token -> our JWT.
+
+    Existing account with the same email (case-insensitive) is logged
+    in as-is; a new email creates an account with a random, unusable
+    password (Google remains its way in; reset-by-email can set one).
+    """
+    client_id = configured_client_id()
+    if not client_id:
+        raise HTTPException(503, "ההתחברות עם Google לא מוגדרת במערכת")
+    try:
+        email = verify_google_credential(body.credential, client_id)
+    except GoogleAuthError:
+        raise HTTPException(401, "ההתחברות עם Google נכשלה, נסה שוב")
+    repo = UserRepository(session)
+    user = repo.by_email(email)
+    if not user:
+        user = repo.add(User(
+            email=email,
+            password_hash=hash_password(secrets.token_urlsafe(32))))
+    return {"access_token": make_token(user.id), "token_type": "bearer",
+            "email": user.email}
 
 @router.post("/auth/change-password")
 def change_password(body: ChangePasswordIn, user: User = Depends(current_user),

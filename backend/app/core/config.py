@@ -9,6 +9,9 @@ class Settings:
     jwt_secret: str = os.getenv("JWT_SECRET", "dev-secret-change-me")
     jwt_expire_days: int = int(os.getenv("JWT_EXPIRE_DAYS", "30"))
     cors_origins: tuple = tuple(os.getenv("CORS_ORIGINS", "*").split(","))
+    # Public OAuth client id for "Sign in with Google" (no secret needed
+    # for the ID-token flow). Empty = Google login disabled.
+    google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "").strip()
     static_dir: Path = Path(os.getenv("STATIC_DIR", "/app/static"))
     upload_dir: Path = Path(os.getenv("UPLOAD_DIR", "/app/uploads" if os.path.exists("/app") else "./uploads"))
 

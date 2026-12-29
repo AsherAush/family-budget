@@ -26,3 +26,7 @@ services:
         sync: false
       - key: APP_BASE_URL
         sync: false # after first deploy: https://<service>.onrender.com
+      # Optional "Sign in with Google": paste the OAuth Client ID
+      # (public identifier, no secret). Empty = button hidden.
+      - key: GOOGLE_CLIENT_ID
+        sync: false

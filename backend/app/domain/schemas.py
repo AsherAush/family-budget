@@ -8,6 +8,9 @@ class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
 
+class GoogleLoginIn(BaseModel):
+    credential: str = Field(min_length=10)
+
 class TransactionIn(BaseModel):
     type: Literal["income","expense","saving"]
     category: str = Field(max_length=100)

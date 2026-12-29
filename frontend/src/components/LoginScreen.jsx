@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import AuthBrand from './auth/AuthBrand.jsx'
 import ForgotPasswordForm from './auth/ForgotPasswordForm.jsx'
+import GoogleSignInButton from './auth/GoogleSignInButton.jsx'
 import PasswordField from './auth/PasswordField.jsx'
 import { SuccessText } from './auth/AuthForms.styles.js'
 import Icon from './icons/Icon.jsx'
@@ -18,7 +19,8 @@ import {
  * 8-character minimum before submit; login does not nag about it.
  * Flows and guards are unchanged (onAuthenticate / onForgotPassword).
  */
-export default function LoginScreen({ error, notice, onAuthenticate, onForgotPassword }) {
+export default function LoginScreen({ error, notice, onAuthenticate, onForgotPassword,
+  loadAuthConfig, onGoogleLogin, themeKey }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [mode, setMode] = useState('login') // login | register | forgot
@@ -94,6 +96,9 @@ export default function LoginScreen({ error, notice, onAuthenticate, onForgotPas
                 </Button>
               )}
             </LoginForm>
+            <GoogleSignInButton loadConfig={loadAuthConfig}
+              onGoogleLogin={onGoogleLogin} themeKey={themeKey}
+              onError={setLocalError} />
             {notice && <SuccessText role="status">{notice}</SuccessText>}
             {(localError || error) && (
               <ErrorText role="alert">{localError || error}</ErrorText>

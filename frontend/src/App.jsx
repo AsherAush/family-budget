@@ -69,7 +69,7 @@ export default function App() {
     setYear(next)
   }, [setYear])
 
-  const { token, email, authenticate, logout, clearSession } = useAuth({ onError })
+  const { token, email, authenticate, authenticateWithGoogle, logout, clearSession } = useAuth({ onError })
   const services = useMemo(
     () => createServices(createApiClient({ token, onUnauthorized: clearSession })),
     [token, clearSession],
@@ -173,6 +173,10 @@ export default function App() {
         onAuthenticate={(mode, loginEmail, password) =>
           authenticate(services.authService, mode, loginEmail, password)}
         onForgotPassword={services.authService.forgotPassword}
+        loadAuthConfig={services.authService.config}
+        onGoogleLogin={credential =>
+          authenticateWithGoogle(services.authService, credential)}
+        themeKey={resolvedTheme}
       /></AppThemeProvider>
     )
   }

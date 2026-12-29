@@ -23,3 +23,27 @@
 - **עדכונים:** כל push ל־main מתפרסם לבד תוך כמה דקות. לא צריך לעשות כלום.
 - קבצים שהועלו (חשבוניות) לא נשמרים בענן לאורך זמן, אבל התנועות שנוצרו מהם נשמרות ב־Supabase.
 - העבודה המקומית עם Docker ממשיכה לעבוד כרגיל, זה לא מחליף אותה.
+
+## התחברות עם Google (אופציונלי)
+
+כפתור "המשך עם Google" במסך הכניסה מופיע רק אחרי שמגדירים Client ID.
+לא צריך Client Secret, רק את ה־Client ID הציבורי.
+
+1. היכנס ל־console.cloud.google.com וצור פרויקט (או בחר קיים).
+2. APIs & Services ← Credentials ← Create Credentials ← OAuth client ID.
+   אם מבקש קודם OAuth consent screen: בחר External, מלא שם אפליקציה
+   (למשל "התקציב שלנו") ואימייל, ושמור.
+3. סוג האפליקציה: **Web application**.
+4. ב־Authorized JavaScript origins הוסף את שתי הכתובות:
+   - הכתובת של האתר ב־Render, למשל `https://family-budget-xxxx.onrender.com`
+     (בלי סלאש בסוף, בדיוק כמו שהיא בדפדפן).
+   - `http://localhost:5173` לעבודה מקומית.
+   Redirect URIs לא צריך למלא.
+5. לחץ Create והעתק את ה־**Client ID** (מסתיים ב־`.apps.googleusercontent.com`).
+6. ב־Render ← השירות family-budget ← Environment: הדבק אותו במשתנה
+   `GOOGLE_CLIENT_ID` ושמור. Render יפרסם מחדש לבד תוך כמה דקות.
+7. פתח את האתר: במסך הכניסה יופיע כפתור Google. כניסה עם אותו אימייל
+   שכבר רשום במערכת נכנסת לאותו חשבון עם אותם נתונים (גם אם האותיות
+   גדולות/קטנות אחרת). אימייל חדש יוצר חשבון חדש.
+
+מקומית: אפשר לשים `GOOGLE_CLIENT_ID=...` גם ב־`.env` ליד שאר המשתנים.

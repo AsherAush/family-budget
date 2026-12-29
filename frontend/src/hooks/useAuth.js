@@ -35,5 +35,18 @@ export function useAuth({ onError } = {}) {
     }
   }, [onError])
 
-  return { token, email, authenticate, logout: clearSession, clearSession }
+  const authenticateWithGoogle = useCallback(async (authService, credential) => {
+    onError?.('')
+    const data = await authService.googleLogin(credential)
+    tokenStorage.set(data.access_token)
+    setToken(data.access_token)
+    const normalized = (data.email || '').trim().toLowerCase()
+    if (normalized) {
+      localStorage.setItem(EMAIL_KEY, normalized)
+      setEmail(normalized)
+    }
+  }, [onError])
+
+  return { token, email, authenticate, authenticateWithGoogle,
+           logout: clearSession, clearSession }
 }
