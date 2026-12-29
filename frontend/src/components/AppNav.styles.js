@@ -28,7 +28,7 @@ export const NavItem = styled(Button)`
 export const BottomNav = styled.nav`
   display: none;
   @media (max-width: 820px) {
-    display: flex; position: fixed; bottom: 0; inset-inline: 0; z-index: 40;
+    display: flex; position: fixed; bottom: 0; inset-inline: 0; z-index: ${({theme})=>theme.zIndex.nav};
     background: ${({theme})=>theme.topbar}; backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid ${({theme})=>theme.border};

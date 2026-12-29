@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
+import { useTheme } from 'styled-components'
+import { getTypeColor } from '../theme/tokens.js'
 import { CAT_ICONS, TRANSACTION_TYPES, TYPE_META } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import CategoryIcon from './icons/CategoryIcon.jsx'
@@ -17,6 +19,7 @@ import {
 
 /** Recurring templates: list, add, delete, generate this month. */
 export default function RecurringPanel({ id, recurring, structure, month, loading, error, onRetry, onAdd, onDelete, onGenerate, notify, onError }) {
+  const theme = useTheme()
   const [form, setForm] = useState({ type: 'expense', category: '', subcategory: '', amount: '', note: '', day_of_month: 1 })
   const { busy, run, isBusy } = useAsyncAction()
   const [deletingId, setDeletingId] = useState(null)
@@ -105,7 +108,7 @@ export default function RecurringPanel({ id, recurring, structure, month, loadin
             onChange={type => setForm({ ...form, type, category: '', subcategory: '' })}
             options={TRANSACTION_TYPES.map(t => ({
               value: t, label: TYPE_META[t].label,
-              icon: TYPE_META[t].icon, color: TYPE_META[t].color,
+              icon: TYPE_META[t].icon, color: getTypeColor(theme, t),
             }))} />
         </SelectWrap>
         <SelectWrap>

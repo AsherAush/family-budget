@@ -1,6 +1,7 @@
 import { Fragment, useRef, useState } from 'react'
 import { fmt } from '../utils/format.js'
 import QuickAddForm from './QuickAddForm.jsx'
+import { useConfirmDialog } from './ui/useConfirmDialog.jsx'
 import Icon from './icons/Icon.jsx'
 import {
   AmtCell, DeleteButton, EmptyNote, InlineCell, PlusCell, Row, ToggleButton,
@@ -19,11 +20,17 @@ export default function SubcategoryRow({
 }) {
   const [deletingId, setDeletingId] = useState(null)
   const deleting = useRef(false)
+  const [confirm, confirmDialog] = useConfirmDialog()
   const rows = [...transactions].sort((a, b) => (b.date || '').localeCompare(a.date || ''))
 
   const remove = async t => {
     if (deleting.current) return
-    if (!window.confirm(`למחוק לצמיתות את התנועה ${name} ${fmt(t.amount)}?`)) return
+    const ok = await confirm({
+      title: 'מחיקת תנועה',
+      message: `למחוק לצמיתות את התנועה ${name} ${fmt(t.amount)}? אי אפשר לשחזר.`,
+      confirmLabel: 'מחק לצמיתות', danger: true,
+    })
+    if (!ok) return
     deleting.current = true
     setDeletingId(t.id)
     try {
@@ -74,6 +81,7 @@ export default function SubcategoryRow({
           <QuickAddForm busy={busy} month={month} onSubmit={onAdd} />
         </InlineCell></tr>
       )}
+      {confirmDialog}
     </Fragment>
   )
 }

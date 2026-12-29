@@ -1,6 +1,7 @@
 import DangerZone from '../components/DangerZone.jsx'
 import ChangePasswordCard from '../components/auth/ChangePasswordCard.jsx'
 import { THEMES } from '../hooks/useTheme.js'
+import { themes } from '../theme/themes.js'
 import Icon from '../components/icons/Icon.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { Muted } from '../components/ui/text.js'
@@ -10,9 +11,12 @@ import {
   ShortcutList, Kbd,
 } from './SettingsPage.styles.js'
 
+// Swatches derive from the theme tokens themselves (no copied hexes
+// to drift); `system` shows both panels split.
 const SWATCHES = {
-  dark: '#1c1c1e', light: '#ffffff', ocean: '#182633',
-  sunset: '#2b1f1a', forest: '#1b261d',
+  light: themes.light.panel,
+  dark: themes.dark.panel,
+  system: `linear-gradient(135deg, ${themes.light.panel} 50%, ${themes.dark.panel} 50%)`,
 }
 
 /** Settings page: theme, export, data danger zone, about, shortcuts. */
@@ -52,7 +56,7 @@ export default function SettingsPage({ theme, onThemeChange, onExport, onDeleteI
           הנתונים נשמרים במסד PostgreSQL. במצב ענן הם ב־Supabase וזמינים מכל מחשב;
           במצב מקומי הם ב־Docker על המחשב הזה. בכל מקרה, גיבוי CSV מדי פעם לא מזיק.
         </Muted>
-        <Button $variant="primary" disabled={exporting} onClick={exportCsv}>
+        <Button $variant="primary" $loading={exporting} disabled={exporting} onClick={exportCsv}>
           {exporting ? 'מייצא…' : <><Icon name="download" size={16} /> ייצוא כל התנועות ל־CSV</>}
         </Button>
       </Panel>

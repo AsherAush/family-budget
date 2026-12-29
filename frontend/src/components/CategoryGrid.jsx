@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { useTheme } from 'styled-components'
+import { getTypeColor } from '../theme/tokens.js'
 import { TRANSACTION_TYPES, TYPE_META, categorySectionId } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import CategoryCard from './CategoryCard.jsx'
@@ -11,6 +13,7 @@ import { CatGrid, TypeSection, TypeTitle, TypeTotal } from './CategoryGrid.style
  * subcategories); data and persistence come in via props.
  */
 export default function CategoryGrid({ month, structure, summary, subTotals, catTotals, budgets, transactions, onAddTransaction, onDeleteTransaction, onSetBudget, onDeleteBudget, notify, onError }) {
+  const theme = useTheme()
   const [openKey, setOpenKey] = useState('')
   const [customSubs, setCustomSubs] = useState({})
   const [busy, setBusy] = useState(false)
@@ -54,12 +57,11 @@ export default function CategoryGrid({ month, structure, summary, subTotals, cat
     return all
   }
 
-  let colorIdx = 0
   return TRANSACTION_TYPES.map(type => (
     <TypeSection key={type}>
       <TypeTitle>
         <Icon name={TYPE_META[type].icon} /> {TYPE_META[type].label}
-        {summary && <TypeTotal $color={TYPE_META[type].color}>{fmt(summary[type])}</TypeTotal>}
+        {summary && <TypeTotal $color={getTypeColor(theme, type)}>{fmt(summary[type])}</TypeTotal>}
       </TypeTitle>
       <CatGrid>
         {Object.entries(structure[type] || {}).map(([category, subs]) => (
@@ -70,7 +72,6 @@ export default function CategoryGrid({ month, structure, summary, subTotals, cat
             type={type}
             category={category}
             subcategories={subcategoriesFor(type, category, subs)}
-            colorIndex={colorIdx++}
             total={catTotals[category] || 0}
             subTotals={subTotals}
             openKey={openKey}

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
+import { useTheme } from 'styled-components'
+import { getCategoryColor } from '../theme/tokens.js'
 import BudgetsOverview from '../components/BudgetsOverview.jsx'
 import GoalsPanel from '../components/goals/GoalsPanel.jsx'
 import RecurringPanel from '../components/RecurringPanel.jsx'
 import Icon from '../components/icons/Icon.jsx'
-import { CAT_ICONS, PALETTE } from '../domain/constants.js'
+import { CAT_ICONS } from '../domain/constants.js'
 import { Button } from '../components/ui/Button.jsx'
 import ErrorState from '../components/ui/ErrorState.jsx'
 import PageSkeleton from '../components/ui/PageSkeleton.jsx'
@@ -21,6 +23,7 @@ export default function PlanningPage({
   onSetBudget, goals, goalsLoading, goalsError, onRetryGoals,
   onAddGoal, onUpdateGoal, onDeleteGoal, notify, onError,
 }) {
+  const theme = useTheme()
   const expenseCats = useMemo(() => Object.keys(structure.expense || {}), [structure])
   const [form, setForm] = useState({ category: '', monthly_limit: '' })
   const { busy, run, isBusy } = useAsyncAction()
@@ -93,8 +96,8 @@ export default function PlanningPage({
             <Select disabled={busy}
               value={category}
               onChange={value => setForm({ ...form, category: value })}
-              options={expenseCats.map((c, i) => ({
-                value: c, label: c, icon: CAT_ICONS[c], color: PALETTE[i % PALETTE.length],
+              options={expenseCats.map(c => ({
+                value: c, label: c, icon: CAT_ICONS[c], color: getCategoryColor(theme, c),
               }))}
               ariaLabel="קטגוריה"
             />

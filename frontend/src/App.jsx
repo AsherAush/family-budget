@@ -40,7 +40,7 @@ export default function App() {
   const { page, navigate } = usePageNavigation()
   const [month, setMonth] = useState(thisMonth())
   const onError = useCallback(message => setErr(message), [])
-  const { theme, setTheme } = useTheme()
+  const { theme, resolvedTheme, setTheme } = useTheme()
   const { toasts, notify: pushToast, dismiss } = useToasts()
 
   const notify = useCallback((text, kind = 'success') => {
@@ -102,7 +102,7 @@ export default function App() {
 
   if (resetToken) {
     return (
-      <AppThemeProvider themeKey={theme}>
+      <AppThemeProvider themeKey={resolvedTheme}>
         <ResetPasswordScreen
           token={resetToken}
           onResetPassword={services.authService.resetPassword}
@@ -120,7 +120,7 @@ export default function App() {
 
   if (!token) {
     return (
-      <AppThemeProvider themeKey={theme}><LoginScreen
+      <AppThemeProvider themeKey={resolvedTheme}><LoginScreen
         error={err}
         notice={authNotice}
         onAuthenticate={(mode, email, password) =>
@@ -138,7 +138,7 @@ export default function App() {
   }
 
   return (
-    <AppThemeProvider themeKey={theme}>
+    <AppThemeProvider themeKey={resolvedTheme}>
       <SkipLink href="#main-content" onClick={skipToContent}>דילוג לתוכן</SkipLink>
       <Header
         page={page}

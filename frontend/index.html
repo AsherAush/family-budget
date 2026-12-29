@@ -9,7 +9,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#1a73e8" />
+    <meta name="theme-color" content="#f7f8fa" />
+    <script>
+      // Pre-paint theme: resolve light/dark/system (+ legacy ocean/
+      // sunset/forest -> dark) before first paint, so dark users get
+      // no light flash. Mirrors useTheme; colors = theme bg tokens.
+      try {
+        var t = localStorage.getItem('theme')
+        if (t === 'ocean' || t === 'sunset' || t === 'forest') t = 'dark'
+        var dark = t === 'dark' ||
+          (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.documentElement.style.background = dark ? '#0b0d10' : '#f7f8fa'
+        document.querySelector('meta[name="theme-color"]')
+          .setAttribute('content', dark ? '#0b0d10' : '#f7f8fa')
+      } catch (e) { /* storage unavailable: light default */ }
+    </script>
   </head>
 <body>
 <div id="root"></div>

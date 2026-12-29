@@ -1,18 +1,24 @@
 import styled, { keyframes } from 'styled-components'
+
 /** App main column. */
 export const Main = styled.main`
-  max-width: 1240px; margin: 0 auto; padding: 28px 20px 64px;
+  max-width: 1240px; margin: 0 auto;
+  padding: 28px ${({ theme }) => theme.spacing[5]} 64px;
   display: grid; gap: 22px;
   &:focus { outline: none; }
-  @media (max-width: 820px) { padding: 18px 14px 112px; }
+  @media ${({ theme }) => theme.media.md} { padding: 18px 14px 112px; }
 `
 /** Skip-to-content link: off-screen until keyboard focus lands on it. */
 export const SkipLink = styled.a`
-  position: fixed; top: 12px; inset-inline-start: 12px; z-index: 100;
-  padding: 10px 18px; border-radius: 99px; font-weight: 700;
-  background: ${({ theme }) => theme.accentStrong}; color: #fff;
+  position: fixed; top: ${({ theme }) => theme.spacing[3]};
+  inset-inline-start: ${({ theme }) => theme.spacing[3]};
+  z-index: ${({ theme }) => theme.zIndex.skipLink};
+  padding: 10px 18px; border-radius: ${({ theme }) => theme.radii.pill};
+  font-weight: 700;
+  background: ${({ theme }) => theme.accentStrong};
+  color: ${({ theme }) => theme.onAccent};
   text-decoration: none; transform: translateY(-300%);
-  transition: transform .15s ease;
+  transition: transform ${({ theme }) => theme.motion.fast} ${({ theme }) => theme.motion.easing};
   &:focus-visible { transform: none; }`
 export const PageStack = styled.div`display: grid; gap: 22px;`
 const revealUp = keyframes`
@@ -20,7 +26,8 @@ const revealUp = keyframes`
   to { opacity: 1; transform: none; }`
 /** Reveal-on-mount wrapper; $delay seconds for stagger. */
 export const Reveal = styled.div`
-  animation: ${revealUp} .25s ease both;
-  animation-delay: ${({$delay})=>$delay||0}s;`
+  animation: ${revealUp} ${({ theme }) => theme.motion.slow} ${({ theme }) => theme.motion.easeOut} both;
+  animation-delay: ${({ $delay }) => $delay || 0}s;`
 const pageEnter = keyframes`from { opacity: 0; } to { opacity: 1; }`
-export const PageEnter = styled.div`animation: ${pageEnter} .2s ease both;`
+export const PageEnter = styled.div`
+  animation: ${pageEnter} ${({ theme }) => theme.motion.page} ${({ theme }) => theme.motion.easeOut} both;`

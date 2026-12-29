@@ -1,5 +1,5 @@
 import { useTheme } from 'styled-components'
-import { PALETTE } from '../domain/constants.js'
+import { getCategoryColor } from '../theme/tokens.js'
 import { MONTHS, fmt } from '../utils/format.js'
 import CategoryIcon from './icons/CategoryIcon.jsx'
 import Icon from './icons/Icon.jsx'
@@ -86,17 +86,18 @@ function AnnualTable({ annual }) {
 }
 
 function AnnualCategoryTable({ byCategory }) {
+  const theme = useTheme()
   return (
     <Panel>
       <h2>הוצאות לפי קטגוריה, כל השנה</h2>
       <SummaryTable>
         <thead><tr><th>קטגוריה</th><th>סכום</th><th>אחוז</th><BarHeadCell></BarHeadCell></tr></thead>
         <tbody>
-          {(byCategory || []).map(([c, v, pct], i) => (
+          {(byCategory || []).map(([c, v, pct]) => (
             <tr key={c}>
-              <td><Dot $color={PALETTE[i % PALETTE.length]} /><CategoryIcon category={c} size={16} /> {c}</td>
+              <td><Dot $color={getCategoryColor(theme, c)} /><CategoryIcon category={c} size={16} /> {c}</td>
               <td>{fmt(v)}</td><td>{Number(pct).toFixed(1)}%</td>
-              <BarCell><ProgressBar percent={pct} color={PALETTE[i % PALETTE.length]} /></BarCell>
+              <BarCell><ProgressBar percent={pct} color={getCategoryColor(theme, c)} /></BarCell>
             </tr>
           ))}
           {!(byCategory || []).length && <tr><EmptyCell colSpan="4">אין הוצאות בשנה זו עדיין</EmptyCell></tr>}

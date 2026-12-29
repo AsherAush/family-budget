@@ -8,8 +8,8 @@ const Trigger = styled.button`
   .icon { margin: 0 !important; }
   width: 100%; display: flex; align-items: center; gap: 8px; text-align: start;
   background: ${({theme})=>theme.inputBg}; border: 1px solid ${({theme})=>theme.border};
-  border-radius: 12px; padding: 10px 14px; line-height: 1.45; cursor: pointer;
-  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  border-radius: ${({theme})=>theme.radii.md}; padding: 10px 14px; min-height: 44px; line-height: 1.45; cursor: pointer;
+  transition: border-color ${({theme})=>theme.motion.fast} ${({theme})=>theme.motion.easing}, box-shadow ${({theme})=>theme.motion.fast} ${({theme})=>theme.motion.easing}, background ${({theme})=>theme.motion.fast} ${({theme})=>theme.motion.easing};
   &:hover { border-color: color-mix(in srgb, ${({theme})=>theme.muted} 55%, transparent);
     background: ${({theme})=>theme.inputBg}; }
   ${({$open, theme}) => $open && `border-color: ${theme.accent};
@@ -19,7 +19,7 @@ const Trigger = styled.button`
 const Label = styled.span`flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   color: ${({theme,$placeholder})=>$placeholder ? theme.muted : theme.text};`
 const Chevron = styled.span`display: inline-flex; color: ${({theme})=>theme.muted};
-  transition: transform .18s ease; transform: rotate(${({$open})=>$open ? 180 : 0}deg);
+  transition: transform ${({theme})=>theme.motion.base} ${({theme})=>theme.motion.easing}; transform: rotate(${({$open})=>$open ? 180 : 0}deg);
   .icon { margin: 0 !important; }`
 const pop = keyframes`from { opacity: 0; transform: translateY(-4px) scale(.99); }
   to { opacity: 1; transform: none; }`
@@ -28,15 +28,15 @@ const popUp = keyframes`from { opacity: 0; transform: translateY(4px) scale(.99)
 /* Rendered in a portal on document.body (position:fixed) so cards and
    reveal animations can never clip or cover the list. */
 const List = styled.ul`
-  position: fixed; z-index: 1000;
+  position: fixed; z-index: ${({theme})=>theme.zIndex.select};
   list-style: none; padding: 6px; margin: 0; max-height: 280px; overflow-y: auto;
   background: ${({theme})=>theme.panel}; border: 1px solid ${({theme})=>theme.border};
-  border-radius: 14px; animation: ${({$flip})=>$flip ? popUp : pop} .16s ease both;
+  border-radius: ${({theme})=>theme.radii.lg}; animation: ${({$flip})=>$flip ? popUp : pop} ${({theme})=>theme.motion.base} ${({theme})=>theme.motion.easeOut} both;
   transform-origin: ${({$flip})=>$flip ? 'bottom' : 'top'} center;
-  box-shadow: 0 12px 32px ${({theme})=>theme.shadow}, 0 2px 8px ${({theme})=>theme.shadow};
+  box-shadow: ${({theme})=>theme.shadowMd};
 `
 const Item = styled.li`
-  display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 9px;
+  display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: ${({theme})=>theme.radii.sm};
   cursor: pointer; line-height: 1.45; white-space: nowrap; overflow: hidden;
   color: ${({theme,$selected})=>$selected ? theme.accent : theme.text};
   font-weight: ${({$selected})=>$selected ? 700 : 500};

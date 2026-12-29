@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { PALETTE } from '../domain/constants.js'
+import { useTheme } from 'styled-components'
+import { getCategoryColor } from '../theme/tokens.js'
 import { fmt } from '../utils/format.js'
 import BudgetBar from './BudgetBar.jsx'
 import SubcategoryRow from './SubcategoryRow.jsx'
@@ -14,13 +15,14 @@ import {
  * Interaction state is owned by CategoryGrid and passed in.
  */
 export default function CategoryCard({
-  id, month, type, category, subcategories, colorIndex, total, subTotals,
+  id, month, type, category, subcategories, total, subTotals,
   openKey, busy, onToggleRow, onAdd, onAddCustomSubcategory,
   transactions, onDeleteTransaction,
   budget, onSetBudget, onDeleteBudget, notify, onError,
 }) {
   const [newSub, setNewSub] = useState('')
-  const color = PALETTE[colorIndex % PALETTE.length]
+  const theme = useTheme()
+  const color = getCategoryColor(theme, category)
 
   const submitCustom = () => {
     const value = newSub.trim()

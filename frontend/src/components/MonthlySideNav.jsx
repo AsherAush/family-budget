@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CAT_ICONS, PALETTE, TRANSACTION_TYPES, TYPE_META, categorySectionId } from '../domain/constants.js'
+import { useTheme } from 'styled-components'
+import { getCategoryColor } from '../theme/tokens.js'
+import { CAT_ICONS, TRANSACTION_TYPES, TYPE_META, categorySectionId } from '../domain/constants.js'
 import { fmt } from '../utils/format.js'
 import Icon from './icons/Icon.jsx'
 import { Group, Item, ItemIcon, ItemLabel, ItemTotal, Nav } from './MonthlySideNav.styles.js'
@@ -12,6 +14,7 @@ import { Group, Item, ItemIcon, ItemLabel, ItemTotal, Nav } from './MonthlySideN
  * turns into a horizontal sticky chip bar (see MonthlySideNav.styles.js).
  */
 export default function MonthlySideNav({ structure, catTotals, hideTotals = false }) {
+  const theme = useTheme()
   const [active, setActive] = useState('sec-summary')
   const navRef = useRef(null)
   const itemRefs = useRef(new Map())
@@ -20,7 +23,6 @@ export default function MonthlySideNav({ structure, catTotals, hideTotals = fals
 
   const entries = useMemo(() => {
     const list = [{ id: 'sec-summary', icon: 'chart', label: 'סיכום' }]
-    let colorIdx = 0
     TRANSACTION_TYPES.forEach(type => {
       list.push({ group: TYPE_META[type].label, groupIcon: TYPE_META[type].icon })
       Object.keys(structure[type] || {}).forEach(category => {
@@ -29,7 +31,7 @@ export default function MonthlySideNav({ structure, catTotals, hideTotals = fals
           icon: CAT_ICONS[category] || 'tag',
           label: category,
           total: catTotals[category] || 0,
-          color: PALETTE[colorIdx++ % PALETTE.length],
+          color: getCategoryColor(theme, category),
         })
       })
     })
@@ -38,7 +40,7 @@ export default function MonthlySideNav({ structure, catTotals, hideTotals = fals
       { id: 'sec-transactions', icon: 'receipt', label: 'תנועות' },
     )
     return list
-  }, [structure, catTotals])
+  }, [structure, catTotals, theme])
 
   const ids = useMemo(() => entries.filter(e => e.id).map(e => e.id), [entries])
   const idsKey = ids.join('|')

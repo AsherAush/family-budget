@@ -21,10 +21,13 @@ export const FALLBACK_STRUCTURE = {
   },
 }
 
+/** Label/icon only — type colors are semantic theme tokens
+    (theme.income/expense/saving via getTypeColor in theme/tokens.js),
+    so they stay correct in dark. */
 export const TYPE_META = {
-  income: { label: 'הכנסות', icon: 'wallet', color: '#188038' },
-  expense: { label: 'הוצאות', icon: 'shopping-cart', color: '#d93025' },
-  saving: { label: 'חיסכון והשקעות', icon: 'trending-up', color: '#1a73e8' },
+  income: { label: 'הכנסות', icon: 'wallet' },
+  expense: { label: 'הוצאות', icon: 'shopping-cart' },
+  saving: { label: 'חיסכון והשקעות', icon: 'trending-up' },
 }
 export const TRANSACTION_TYPES = ['income', 'expense', 'saving']
 
@@ -37,8 +40,8 @@ export const CAT_ICONS = {
   'חיסכון והשקעות': 'trending-up', 'הכנסות': 'wallet', 'השקעות וחסכונות': 'trending-up',
 }
 
-export const PALETTE = ['#4285f4', '#e8710a', '#188038', '#9334e6', '#d93025', '#12a5af',
-  '#e37400', '#5f6368', '#b06000', '#137333', '#a50e0e', '#3c4043']
+/** Category colors: fixed category -> color per theme, see
+    getCategoryColor in theme/tokens.js (no index/ranking palette). */
 
 /** App pages: [key, iconKey, label]. Hash deep-link is #<key>. */
 export const PAGES = [

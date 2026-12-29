@@ -1,4 +1,5 @@
-import { PALETTE } from '../domain/constants.js'
+import { useTheme } from 'styled-components'
+import { getCategoryColor } from '../theme/tokens.js'
 import { fmt } from '../utils/format.js'
 import {
   BgCircle, Legend, LegendEmpty, LegendItem, LegendName, LegendPct, Seg,
@@ -6,11 +7,12 @@ import {
 } from './DonutChart.styles.js'
 
 export default function DonutChart({ data, total }) {
+  const theme = useTheme()
   const R = 70, C = 2 * Math.PI * R
   let acc = 0
-  const segs = data.map(([cat, v], i) => {
+  const segs = data.map(([cat, v]) => {
     const frac = total ? v / total : 0
-    const seg = { cat, v, color: PALETTE[i % PALETTE.length], dash: frac * C, offset: -acc * C, pct: frac * 100 }
+    const seg = { cat, v, color: getCategoryColor(theme, cat), dash: frac * C, offset: -acc * C, pct: frac * 100 }
     acc += frac
     return seg
   })

@@ -2,12 +2,14 @@ import { useRef, useState } from 'react'
 import CategoryIcon from '../icons/CategoryIcon.jsx'
 import Icon from '../icons/Icon.jsx'
 import { fmt } from '../../utils/format.js'
+import { useConfirmDialog } from '../ui/useConfirmDialog.jsx'
 import { ActionsCell, AmtCell, DeleteButton, DuplicateButton, EditButton, MutedCell } from './TransactionRow.styles.js'
 
 export default function TransactionRow({ t, onEdit, onDelete, onDuplicate, onError }) {
   const [duplicating, setDuplicating] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const inFlight = useRef(false)
+  const [confirm, confirmDialog] = useConfirmDialog()
   const duplicate = async () => {
     if (inFlight.current) return
     inFlight.current = true
@@ -17,7 +19,12 @@ export default function TransactionRow({ t, onEdit, onDelete, onDuplicate, onErr
   }
   const remove = async () => {
     if (inFlight.current) return
-    if (!window.confirm(`למחוק לצמיתות את התנועה ${t.category} ${fmt(t.amount)}?`)) return
+    const ok = await confirm({
+      title: 'מחיקת תנועה',
+      message: `למחוק לצמיתות את התנועה ${t.category} ${fmt(t.amount)}? אי אפשר לשחזר.`,
+      confirmLabel: 'מחק לצמיתות', danger: true,
+    })
+    if (!ok) return
     inFlight.current = true
     setDeleting(true)
     try { await onDelete(t.id) }
@@ -25,6 +32,7 @@ export default function TransactionRow({ t, onEdit, onDelete, onDuplicate, onErr
     finally { inFlight.current = false; setDeleting(false) }
   }
   return (
+    <>
     <tr>
       <MutedCell>{t.date}</MutedCell>
       <td><CategoryIcon category={t.category} /> {t.category}{t.subcategory ? ' · ' + t.subcategory : ''}</td>
@@ -43,5 +51,7 @@ export default function TransactionRow({ t, onEdit, onDelete, onDuplicate, onErr
           <Icon name="trash" size={16} /> {deleting ? 'מוחק…' : 'מחק'}</DeleteButton>
       </ActionsCell>
     </tr>
+    {confirmDialog}
+    </>
   )
 }

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
+import { useTheme } from 'styled-components'
+import { getCategoryColor } from '../../theme/tokens.js'
 import { dateInMonth, fmt } from '../../utils/format.js'
-import { CAT_ICONS, PALETTE } from '../../domain/constants.js'
+import { CAT_ICONS } from '../../domain/constants.js'
 import { Button } from '../../components/ui/Button.jsx'
 import { useAsyncAction } from '../../hooks/useAsyncAction.js'
 import Select from '../../components/ui/Select.jsx'
@@ -8,13 +10,14 @@ import { QuickForm, SelectWrap, AmountInput, NoteInput } from './QuickExpense.st
 
 /** Fast expense entry from the home screen; dated in the viewed month. */
 export default function QuickExpense({ structure, month, onAdd, notify, onError, onClose }) {
+  const theme = useTheme()
   const cats = useMemo(() => Object.keys(structure.expense || {}), [structure])
   const [form, setForm] = useState({ category: '', subcategory: '', amount: '', note: '' })
   const { busy, run, isBusy } = useAsyncAction()
   const category = form.category || cats[0] || ''
   const subs = structure.expense?.[category] || []
   const subcategory = form.subcategory || subs[0] || ''
-  const catColor = PALETTE[Math.max(cats.indexOf(category), 0) % PALETTE.length]
+  const catColor = getCategoryColor(theme, category)
 
   const submit = async e => {
     e.preventDefault()
@@ -36,8 +39,8 @@ export default function QuickExpense({ structure, month, onAdd, notify, onError,
         <Select disabled={busy}
           value={category}
           onChange={value => setForm({ ...form, category: value, subcategory: '' })}
-          options={cats.map((c, i) => ({
-            value: c, label: c, icon: CAT_ICONS[c], color: PALETTE[i % PALETTE.length],
+          options={cats.map(c => ({
+            value: c, label: c, icon: CAT_ICONS[c], color: getCategoryColor(theme, c),
           }))}
           ariaLabel="קטגוריה"
         />

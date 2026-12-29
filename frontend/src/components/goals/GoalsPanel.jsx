@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { PALETTE } from '../../domain/constants.js'
+import { useTheme } from 'styled-components'
+import { getCategoryColor } from '../../theme/tokens.js'
 import { fmt } from '../../utils/format.js'
 import Icon from '../icons/Icon.jsx'
 import { Button } from '../ui/Button.jsx'
@@ -16,6 +17,7 @@ const EMPTY = { name: '', target_amount: '', saved_amount: '', target_date: '' }
 
 /** Savings goals section: goal cards + add-goal form. */
 export default function GoalsPanel({ goals, loading, error, onRetry, onAdd, onUpdate, onDelete, notify, onError }) {
+  const theme = useTheme()
   const [form, setForm] = useState(EMPTY)
   const { busy, run, isBusy } = useAsyncAction()
   const patch = fields => setForm({ ...form, ...fields })
@@ -53,8 +55,8 @@ export default function GoalsPanel({ goals, loading, error, onRetry, onAdd, onUp
             message={error} onRetry={onRetry} />
         )}
         <Grid>
-          {goals.map((goal, i) => (
-            <GoalCard key={goal.id} goal={goal} color={PALETTE[i % PALETTE.length]}
+          {goals.map(goal => (
+            <GoalCard key={goal.id} goal={goal} color={getCategoryColor(theme, goal.name)}
               onAddMoney={(g, value) => onUpdate(g.id, { saved_amount: g.saved_amount + value })}
               onDelete={onDelete} notify={notify} onError={onError} />
           ))}
