@@ -5,8 +5,6 @@ import { ChipRow } from './ui/Chip.jsx'
 import { Dot } from './ui/Dot.jsx'
 import { Input } from './ui/fields.js'
 
-export const Loading = styled.p`
-  color: ${({ theme }) => theme.muted}; text-align: center;`
 
 export const NetWorth = styled.section`
   text-align: center; padding: 36px 24px; border-radius: 24px;

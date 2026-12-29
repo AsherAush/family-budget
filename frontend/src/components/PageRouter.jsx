@@ -22,9 +22,8 @@ function PageLoading() {
 
 /** Renders the active page, mapping the grouped props object to each page. */
 export default function PageRouter({
-  page, month, monthData, extras, balanceData, goalsData, services,
-  year, setYear, annual, theme, setTheme,
-  navigate, notify, onError, actions,
+  page, month, monthData, extras, annualData, balanceData, goalsData, services,
+  theme, setTheme, navigate, notify, onError, actions,
 }) {
   const {
     handleUpload, withExtrasReload, handleGenerateRecurring,
@@ -44,6 +43,12 @@ export default function PageRouter({
           structure={monthData.structure}
           month={month}
           loading={monthData.loading}
+          error={monthData.error}
+          onRetry={monthData.reload}
+          extrasError={extras.error}
+          onRetryExtras={extras.reload}
+          goalsError={goalsData.error}
+          onRetryGoals={goalsData.reload}
           onNavigate={navigate}
           onAddTransaction={withExtrasReload(monthData.addTransaction)}
           onUpload={handleUpload}
@@ -61,7 +66,12 @@ export default function PageRouter({
           catTotals={monthData.catTotals}
           transactions={monthData.txs}
           loading={monthData.loading}
+          error={monthData.error}
+          onRetry={monthData.reload}
           budgets={extras.budgets}
+          budgetsError={extras.errors.budgets}
+          budgetsLoading={extras.loading}
+          onRetryExtras={extras.reload}
           onAddTransaction={withExtrasReload(monthData.addTransaction)}
           onDeleteTransaction={withExtrasReload(monthData.deleteTransaction)}
           onUpdateTransaction={withExtrasReload(monthData.updateTransaction)}
@@ -79,6 +89,11 @@ export default function PageRouter({
           summary={monthData.summary}
           budgets={extras.budgets}
           loading={extras.loading}
+          summaryError={monthData.error}
+          onRetrySummary={monthData.reload}
+          insightsError={extras.errors.insights}
+          budgetsError={extras.errors.budgets}
+          onRetry={extras.reload}
           onNavigate={navigate}
         />
       )}
@@ -88,11 +103,18 @@ export default function PageRouter({
           budgets={extras.budgets}
           structure={monthData.structure}
           month={month}
+          loading={extras.loading}
+          recurringError={extras.errors.recurring}
+          budgetsError={extras.errors.budgets}
+          onRetryExtras={extras.reload}
           onAddRecurring={extras.addRecurring}
           onDeleteRecurring={extras.deleteRecurring}
           onGenerateRecurring={handleGenerateRecurring}
           onSetBudget={extras.setBudget}
           goals={goalsData.goals}
+          goalsLoading={goalsData.loading}
+          goalsError={goalsData.error}
+          onRetryGoals={goalsData.reload}
           onAddGoal={goalsData.addGoal}
           onUpdateGoal={goalsData.updateGoal}
           onDeleteGoal={goalsData.deleteGoal}
@@ -101,11 +123,21 @@ export default function PageRouter({
         />
       )}
       {page === 'annual' && (
-        <AnnualPage year={year} onYearChange={setYear} annual={annual} />
+        <AnnualPage
+          year={annualData.year}
+          onYearChange={annualData.setYear}
+          annual={annualData.annual}
+          loading={annualData.loading}
+          error={annualData.error}
+          onRetry={annualData.reload}
+        />
       )}
       {page === 'balance' && (
         <BalancePage
           balance={balanceData.balance}
+          loading={balanceData.loading}
+          error={balanceData.error}
+          onRetry={balanceData.reload}
           onAdd={balanceData.addItem}
           onDelete={balanceData.deleteItem}
           onError={onError}

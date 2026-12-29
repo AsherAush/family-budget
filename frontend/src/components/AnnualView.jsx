@@ -4,10 +4,12 @@ import { MONTHS, fmt } from '../utils/format.js'
 import CategoryIcon from './icons/CategoryIcon.jsx'
 import Icon from './icons/Icon.jsx'
 import { Dot } from './ui/Dot.jsx'
+import ErrorState from './ui/ErrorState.jsx'
+import PageSkeleton from './ui/PageSkeleton.jsx'
 import ProgressBar from './ui/ProgressBar.jsx'
 import {
   AnnualTableEl, Bar, BarCell, BarChart, BarCol, BarHeadCell, BarLabel, Bars,
-  ChartLegend, EmptyCell, Kpi, KpiLabel, KpiValue, Kpis, LegendDot, Loading,
+  ChartLegend, EmptyCell, Kpi, KpiLabel, KpiValue, Kpis, LegendDot,
   NavButton, Panel, SummaryTable, TableScrollPanel, ToneCell, TotalRow,
   YearInput, YearNav, YearTitle,
 } from './AnnualView.styles.js'
@@ -20,7 +22,7 @@ function AnnualKpis({ annual }) {
       <Kpi><KpiLabel><Icon name="shopping-cart" size={16} /> הוצאות השנה</KpiLabel><KpiValue $tone="expense">{fmt(annual.total_expense)}</KpiValue></Kpi>
       <Kpi><KpiLabel><Icon name="trending-up" size={16} /> השקעות וחסכונות</KpiLabel><KpiValue $tone="saving">{fmt(annual.total_saving)}</KpiValue></Kpi>
       <Kpi>
-        <KpiLabel><Icon name="scale" size={16} /> נטו שנתי</KpiLabel>
+        <KpiLabel><Icon name="scale" size={16} /> נטו שנתי אחרי חיסכון</KpiLabel>
         <KpiValue $tone="balance" $negative={net < 0}>{fmt(net)}</KpiValue>
       </Kpi>
     </Kpis>
@@ -51,18 +53,23 @@ function MonthlyBarChart({ months }) {
 }
 
 function AnnualTable({ annual }) {
+  // One "net" definition everywhere: income - expense - saving.
+  // That matches the monthly balance, the backend cumulative_net and
+  // the annual KPI; the backend per-month `net` field (income -
+  // expense only) is deliberately not used here.
+  const netAfterSaving = m => m.income - m.expense - m.saving
   return (
     <TableScrollPanel>
       <h2>טבלת סיכום שנתי</h2>
       <AnnualTableEl>
-        <thead><tr><th>חודש</th><th>הכנסות</th><th>הוצאות</th><th>נטו</th><th>השקעות</th>
-          <th>השקעות מצטבר</th><th>אחוז השקעה</th><th>נטו מצטבר</th></tr></thead>
+        <thead><tr><th>חודש</th><th>הכנסות</th><th>הוצאות</th><th>נטו אחרי חיסכון</th><th>השקעות</th>
+          <th>השקעות מצטבר</th><th>אחוז השקעה</th><th>נטו מצטבר אחרי חיסכון</th></tr></thead>
         <tbody>
           {annual.months.map((m, i) => (
             <tr key={i}>
               <td>{MONTHS[i]}</td><ToneCell $tone="pos">{fmt(m.income)}</ToneCell>
               <ToneCell $tone="neg">{fmt(m.expense)}</ToneCell>
-              <ToneCell $tone={m.net < 0 ? 'neg' : 'pos'}>{fmt(m.net)}</ToneCell>
+              <ToneCell $tone={netAfterSaving(m) < 0 ? 'neg' : 'pos'}>{fmt(netAfterSaving(m))}</ToneCell>
               <td>{fmt(m.saving)}</td><td>{fmt(m.cumulative_saving)}</td>
               <td>{m.saving_rate}%</td>
               <ToneCell $tone={m.cumulative_net < 0 ? 'neg' : 'pos'}>{fmt(m.cumulative_net)}</ToneCell>
@@ -70,7 +77,7 @@ function AnnualTable({ annual }) {
           ))}
           <TotalRow><td>סך הכל</td><td>{fmt(annual.total_income)}</td>
             <td>{fmt(annual.total_expense)}</td>
-            <td>{fmt(annual.total_income - annual.total_expense)}</td>
+            <td>{fmt(annual.total_income - annual.total_expense - annual.total_saving)}</td>
             <td>{fmt(annual.total_saving)}</td><td colSpan="3"></td></TotalRow>
         </tbody>
       </AnnualTableEl>
@@ -99,7 +106,7 @@ function AnnualCategoryTable({ byCategory }) {
   )
 }
 
-export default function AnnualView({ year, onYearChange, annual }) {
+export default function AnnualView({ year, onYearChange, annual, loading, error, onRetry }) {
   return (
     <>
       <YearNav>
@@ -109,8 +116,15 @@ export default function AnnualView({ year, onYearChange, annual }) {
                onChange={e => e.target.value && onYearChange(Number(e.target.value))} />
         <NavButton onClick={() => onYearChange(year + 1)} title="שנה הבאה" aria-label="שנה הבאה"><Icon name="chevron-left" /></NavButton>
       </YearNav>
-      {!annual && <Loading>טוען…</Loading>}
+      {error && !annual && (
+        <ErrorState title="לא הצלחנו לטעון את הסיכום השנתי" message={error} onRetry={onRetry} />
+      )}
+      {!annual && !error && <PageSkeleton label="טוען את הסיכום השנתי…" />}
       {annual && <>
+        {error && (
+          <ErrorState compact title="הרענון נכשל, מוצגים נתוני השנה האחרונים"
+            message={error} onRetry={onRetry} />
+        )}
         <AnnualKpis annual={annual} />
         <MonthlyBarChart months={annual.months} />
         <AnnualTable annual={annual} />

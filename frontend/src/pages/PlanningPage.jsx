@@ -5,6 +5,8 @@ import RecurringPanel from '../components/RecurringPanel.jsx'
 import Icon from '../components/icons/Icon.jsx'
 import { CAT_ICONS, PALETTE } from '../domain/constants.js'
 import { Button } from '../components/ui/Button.jsx'
+import ErrorState from '../components/ui/ErrorState.jsx'
+import PageSkeleton from '../components/ui/PageSkeleton.jsx'
 import Select from '../components/ui/Select.jsx'
 import { PageStack } from '../components/ui/layout.js'
 import { Muted, EmptyState } from '../components/ui/text.js'
@@ -14,8 +16,10 @@ import { Panel, BudgetForm, CategoryWrap, LimitInput } from './PlanningPage.styl
 /** Planning page: recurring templates, savings goals, budgets. */
 export default function PlanningPage({
   recurring, budgets, structure, month,
+  loading, recurringError, budgetsError, onRetryExtras,
   onAddRecurring, onDeleteRecurring, onGenerateRecurring,
-  onSetBudget, goals, onAddGoal, onUpdateGoal, onDeleteGoal, notify, onError,
+  onSetBudget, goals, goalsLoading, goalsError, onRetryGoals,
+  onAddGoal, onUpdateGoal, onDeleteGoal, notify, onError,
 }) {
   const expenseCats = useMemo(() => Object.keys(structure.expense || {}), [structure])
   const [form, setForm] = useState({ category: '', monthly_limit: '' })
@@ -35,10 +39,20 @@ export default function PlanningPage({
     } catch (err) { setForm(snapshot); onError(err.message) }
   }
 
+  // First visit: skeleton instead of flashing three empty states.
+  // Later month changes keep recurring/goals and only budgets reload.
+  const firstLoad = (loading || goalsLoading) &&
+    !recurring.length && !budgets?.length && !goals?.length &&
+    !recurringError && !budgetsError && !goalsError
+  if (firstLoad) return <PageSkeleton label="טוען את התכנון…" />
+
   return (
     <PageStack>
       <RecurringPanel
         recurring={recurring}
+        loading={loading}
+        error={recurringError}
+        onRetry={onRetryExtras}
         structure={structure}
         month={month}
         onAdd={onAddRecurring}
@@ -49,6 +63,9 @@ export default function PlanningPage({
       />
       <GoalsPanel
         goals={goals}
+        loading={goalsLoading}
+        error={goalsError}
+        onRetry={onRetryGoals}
         onAdd={onAddGoal}
         onUpdate={onUpdateGoal}
         onDelete={onDeleteGoal}
@@ -58,9 +75,19 @@ export default function PlanningPage({
       <Panel>
         <h2><Icon name="target" /> תקציבים חודשיים</h2>
         <Muted as="p">גבול חודשי לכל קטגוריה. הפס מתמלא ככל שמוציאים, ומתריע כשמתקרבים לגבול.</Muted>
-        {budgets?.length
-          ? <BudgetsOverview budgets={budgets} />
-          : <EmptyState as="p"><Icon name="sprout" /> עדיין לא הוגדרו תקציבים. קבע את הראשון כאן למטה.</EmptyState>}
+        {budgetsError && !budgets?.length
+          ? <ErrorState title="לא הצלחנו לטעון את התקציבים" message={budgetsError} onRetry={onRetryExtras} />
+          : loading && !budgets?.length
+            ? <EmptyState as="p" role="status" aria-busy="true">טוען תקציבים…</EmptyState>
+            : budgets?.length
+              ? <>
+                  {budgetsError && (
+                    <ErrorState compact title="הרענון נכשל, מוצגים התקציבים האחרונים"
+                      message={budgetsError} onRetry={onRetryExtras} />
+                  )}
+                  <BudgetsOverview budgets={budgets} />
+                </>
+              : <EmptyState as="p"><Icon name="sprout" /> עדיין לא הוגדרו תקציבים. קבע את הראשון כאן למטה.</EmptyState>}
         <BudgetForm onSubmit={submitBudget}>
           <CategoryWrap>
             <Select disabled={busy}

@@ -4,6 +4,7 @@ import { fmt } from '../utils/format.js'
 import CategoryIcon from './icons/CategoryIcon.jsx'
 import Icon from './icons/Icon.jsx'
 import { Button } from './ui/Button.jsx'
+import ErrorState from './ui/ErrorState.jsx'
 import Select from './ui/Select.jsx'
 import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import { Input } from './ui/fields.js'
@@ -15,7 +16,7 @@ import {
 } from './RecurringPanel.styles.js'
 
 /** Recurring templates: list, add, delete, generate this month. */
-export default function RecurringPanel({ id, recurring, structure, month, onAdd, onDelete, onGenerate, notify, onError }) {
+export default function RecurringPanel({ id, recurring, structure, month, loading, error, onRetry, onAdd, onDelete, onGenerate, notify, onError }) {
   const [form, setForm] = useState({ type: 'expense', category: '', subcategory: '', amount: '', note: '', day_of_month: 1 })
   const { busy, run, isBusy } = useAsyncAction()
   const [deletingId, setDeletingId] = useState(null)
@@ -67,7 +68,16 @@ export default function RecurringPanel({ id, recurring, structure, month, onAdd,
         </Button>
       </PanelHead>
       <Intro>שכר דירה, משכורת, מנויים — מגדירים פעם אחת, ובלחיצה הם נכנסים לחודש.</Intro>
-      {recurring.length ? (
+      {error && !recurring.length ? (
+        <ErrorState title="לא הצלחנו לטעון את התנועות הקבועות" message={error} onRetry={onRetry} />
+      ) : loading && !recurring.length ? (
+        <EmptyState as="p" role="status" aria-busy="true">טוען תנועות קבועות…</EmptyState>
+      ) : recurring.length ? (
+        <>
+        {error && (
+          <ErrorState compact title="הרענון נכשל, מוצגות הקבועות האחרונות"
+            message={error} onRetry={onRetry} />
+        )}
         <RecurringList>
           {recurring.map(r => (
             <RecurringItem key={r.id}>
@@ -85,6 +95,7 @@ export default function RecurringPanel({ id, recurring, structure, month, onAdd,
             </RecurringItem>
           ))}
         </RecurringList>
+        </>
       ) : (
         <EmptyState as="p"><Icon name="sprout" /> עדיין אין תנועות קבועות. הוסף את הראשונה למטה.</EmptyState>
       )}

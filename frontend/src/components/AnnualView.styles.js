@@ -15,8 +15,6 @@ export const YearTitle = styled.strong`
   font-size: 17px; font-weight: 700; min-width: 110px; text-align: center;
   @media (max-width: 820px) { min-width: 0; font-size: 16px; }`
 export const YearInput = styled(Input)`width: 96px; text-align: center;`
-export const Loading = styled.p`
-  color: ${({ theme }) => theme.muted}; text-align: center;`
 
 export const Kpis = styled.section`
   display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px;`

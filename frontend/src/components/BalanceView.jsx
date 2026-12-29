@@ -5,11 +5,13 @@ import { fmt } from '../utils/format.js'
 import Icon from './icons/Icon.jsx'
 import { Button } from './ui/Button.jsx'
 import { Chip } from './ui/Chip.jsx'
+import ErrorState from './ui/ErrorState.jsx'
+import PageSkeleton from './ui/PageSkeleton.jsx'
 import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import {
   AmtCell, AmountInput, BalForm, BalanceCard, BalanceGrid, BalanceTitle,
   BalanceTotal, ChartLegend, DelCell, DeleteButton, EmptyCell, LegendDot,
-  Loading, NameInput, NetWorth, NetWorthLabel, NetWorthSub, NetWorthValue,
+  NameInput, NetWorth, NetWorthLabel, NetWorthSub, NetWorthValue,
   RatioBar, RatioFill, SuggestionRow, SummaryTable, TotalRow,
 } from './BalanceView.styles.js'
 
@@ -89,14 +91,21 @@ function BalanceSection({ section, items, total, onAdd, onDelete, onError }) {
   )
 }
 
-export default function BalanceView({ balance, onAdd, onDelete, onError }) {
-  if (!balance) return <Loading>טוען…</Loading>
+export default function BalanceView({ balance, loading, error, onRetry, onAdd, onDelete, onError }) {
+  if (error && !balance) {
+    return <ErrorState title="לא הצלחנו לטעון את המאזן" message={error} onRetry={onRetry} />
+  }
+  if (!balance) return <PageSkeleton label="טוען את המאזן…" />
   const dataByKind = {
     asset: { items: balance.assets, total: balance.total_assets },
     liability: { items: balance.liabilities, total: balance.total_liabilities },
   }
   return (
     <>
+      {error && (
+        <ErrorState compact title="הרענון נכשל, מוצג המאזן האחרון"
+          message={error} onRetry={onRetry} />
+      )}
       <NetWorthCard balance={balance} />
       <BalanceGrid>
         {BALANCE_SECTIONS.map(section => (

@@ -62,7 +62,7 @@ export default function SettingsPage({ theme, onThemeChange, onExport, onDeleteI
         <ShortcutList>
           <li><Kbd>/</Kbd> קפיצה לחיפוש תנועות (בעמוד החודשי)</li>
           <li><Kbd>Esc</Kbd> סגירת חלון עריכה</li>
-          <li><Kbd><Icon name="chevron-left" size={14} /></Kbd> <Kbd><Icon name="chevron-right" size={14} /></Kbd> מעבר בין חודשים בכותרת</li>
+          <li><Kbd><Icon name="chevron-right" size={14} /></Kbd> חודש קודם · <Kbd><Icon name="chevron-left" size={14} /></Kbd> חודש הבא (בעמודים עם בורר חודש, כשלא מקלידים)</li>
         </ShortcutList>
       </Panel>
 

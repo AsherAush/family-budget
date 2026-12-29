@@ -11,7 +11,7 @@ import { Group, Item, ItemIcon, ItemLabel, ItemTotal, Nav } from './MonthlySideN
  * in view is highlighted via IntersectionObserver. On narrow screens it
  * turns into a horizontal sticky chip bar (see MonthlySideNav.styles.js).
  */
-export default function MonthlySideNav({ structure, catTotals }) {
+export default function MonthlySideNav({ structure, catTotals, hideTotals = false }) {
   const [active, setActive] = useState('sec-summary')
   const navRef = useRef(null)
   const itemRefs = useRef(new Map())
@@ -111,7 +111,7 @@ export default function MonthlySideNav({ structure, catTotals }) {
               <Icon name={entry.icon} size={18} />
             </ItemIcon>
             <ItemLabel>{entry.label}</ItemLabel>
-            {entry.total !== undefined && (
+            {entry.total !== undefined && !hideTotals && (
               <ItemTotal $active={active === entry.id}>{fmt(entry.total)}</ItemTotal>
             )}
           </Item>

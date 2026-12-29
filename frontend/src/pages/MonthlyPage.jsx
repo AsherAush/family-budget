@@ -6,34 +6,39 @@ import MonthlySummaryTable from '../components/MonthlySummaryTable.jsx'
 import TransactionsTable from '../components/TransactionsTable.jsx'
 import UploadPanel from '../components/UploadPanel.jsx'
 import Icon from '../components/icons/Icon.jsx'
+import ErrorState from '../components/ui/ErrorState.jsx'
+import PageSkeleton from '../components/ui/PageSkeleton.jsx'
 import {
-  CatGrid, CenterMuted, Content, Empty, KpiGrid, Layout, Overview, Panel,
-  Skeleton, SkeletonWrap, SummaryBlock,
+  Content, Empty, Layout, Overview, Panel, SummaryBlock,
 } from './MonthlyPage.styles.js'
-
-export function PageSkeleton({ label = 'טוען…' }) {
-  return (
-    <SkeletonWrap aria-label="טוען">
-      <KpiGrid>{[1, 2, 3, 4, 5].map(i => <Skeleton key={i} $height="104px" />)}</KpiGrid>
-      <Skeleton $height="240px" />
-      <CatGrid>{[1, 2, 3].map(i => <Skeleton key={i} $height="300px" />)}</CatGrid>
-      <CenterMuted>{label} <Icon name="sparkles" size={16} /></CenterMuted>
-    </SkeletonWrap>
-  )
-}
 
 /** Monthly page: KPIs, donut + summary, category grid, uploads, transactions. */
 export default function MonthlyPage({
   month, summary, structure, subTotals, catTotals, transactions, loading, budgets,
+  error, onRetry, budgetsError, budgetsLoading, onRetryExtras,
   onAddTransaction, onDeleteTransaction, onUpdateTransaction, onUpload, onError,
   onSetBudget, onDeleteBudget, onExport, notify,
 }) {
   return (
     <Layout>
-      <MonthlySideNav structure={structure} catTotals={catTotals} />
+      <MonthlySideNav structure={structure} catTotals={catTotals} hideTotals={!summary} />
       <Content>
-        {loading && !summary ? <PageSkeleton label="טוען את החודש שלך…" /> : (
+        {loading && !summary ? <PageSkeleton label="טוען את החודש שלך…" />
+        : error && !summary ? (
+          <ErrorState title="לא הצלחנו לטעון את החודש" message={error} onRetry={onRetry} />
+        ) : (
           <>
+            {error && (
+              <ErrorState compact title="הרענון נכשל, מוצגים הנתונים האחרונים של החודש"
+                message={error} onRetry={onRetry} />
+            )}
+            {budgetsError && (
+              <ErrorState compact title="התקציבים לא נטענו"
+                message={budgetsError} onRetry={onRetryExtras} />
+            )}
+            {!budgetsError && budgetsLoading && !budgets?.length && (
+              <p role="status" aria-busy="true">טוען תקציבים…</p>
+            )}
             <SummaryBlock id="sec-summary">
               <KpiRow summary={summary} />
               {summary && (
@@ -69,6 +74,7 @@ export default function MonthlyPage({
             <UploadPanel id="sec-uploads" onUpload={onUpload} notify={notify} />
             <TransactionsTable
               id="sec-transactions"
+              month={month}
               transactions={transactions}
               structure={structure}
               onDelete={onDeleteTransaction}

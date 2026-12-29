@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
-import { fmt, today } from '../../utils/format.js'
+import { dateInMonth, fmt } from '../../utils/format.js'
 import { CAT_ICONS, PALETTE } from '../../domain/constants.js'
 import { Button } from '../../components/ui/Button.jsx'
 import { useAsyncAction } from '../../hooks/useAsyncAction.js'
 import Select from '../../components/ui/Select.jsx'
 import { QuickForm, SelectWrap, AmountInput, NoteInput } from './QuickExpense.styles.js'
 
-/** Fast expense entry from the home screen. */
-export default function QuickExpense({ structure, onAdd, notify, onError, onClose }) {
+/** Fast expense entry from the home screen; dated in the viewed month. */
+export default function QuickExpense({ structure, month, onAdd, notify, onError, onClose }) {
   const cats = useMemo(() => Object.keys(structure.expense || {}), [structure])
   const [form, setForm] = useState({ category: '', subcategory: '', amount: '', note: '' })
   const { busy, run, isBusy } = useAsyncAction()
@@ -23,7 +23,7 @@ export default function QuickExpense({ structure, onAdd, notify, onError, onClos
     setForm({ ...form, amount: '', note: '' })
     try {
       await run(async () => {
-        await onAdd({ type: 'expense', category, subcategory, amount: Number(snapshot.amount), note: snapshot.note, date: today() })
+        await onAdd({ type: 'expense', category, subcategory, amount: Number(snapshot.amount), note: snapshot.note, date: dateInMonth(month) })
         notify('נוספה הוצאה: ' + (subcategory || category) + ' ' + fmt(snapshot.amount))
         onClose()
       })

@@ -1,6 +1,6 @@
 import styled, { keyframes } from 'styled-components'
 import { Card } from '../components/ui/Card.jsx'
-import { EmptyState, Muted } from '../components/ui/text.js'
+import { EmptyState } from '../components/ui/text.js'
 
 const revealUp = keyframes`
   from { opacity: 0; transform: translateY(8px); }
@@ -29,19 +29,3 @@ export const Panel = styled(Card)`
 
 export const Empty = styled(EmptyState).attrs({ as: 'p' })``
 
-export const SkeletonWrap = styled.div`display: grid; gap: 22px;`
-export const KpiGrid = styled.div`
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px;`
-export const CatGrid = styled.div`
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px;
-  @media (max-width: 640px) { grid-template-columns: 1fr; }`
-
-const pulse = keyframes`0%, 100% { opacity: 1; } 50% { opacity: .55; }`
-export const Skeleton = styled.div`
-  height: ${({ $height }) => $height};
-  border-radius: ${({ theme }) => theme.radius};
-  border: 1px solid ${({ theme }) => theme.border};
-  background: ${({ theme }) => theme.panel};
-  animation: ${pulse} 1.2s ease-in-out infinite;`
-
-export const CenterMuted = styled(Muted).attrs({ as: 'p' })`text-align: center;`

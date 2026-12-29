@@ -3,6 +3,7 @@ import { PALETTE } from '../../domain/constants.js'
 import { fmt } from '../../utils/format.js'
 import Icon from '../icons/Icon.jsx'
 import { Button } from '../ui/Button.jsx'
+import ErrorState from '../ui/ErrorState.jsx'
 import { EmptyState } from '../ui/text.js'
 import GoalCard from './GoalCard.jsx'
 import { useAsyncAction } from '../../hooks/useAsyncAction.js'
@@ -14,7 +15,7 @@ import {
 const EMPTY = { name: '', target_amount: '', saved_amount: '', target_date: '' }
 
 /** Savings goals section: goal cards + add-goal form. */
-export default function GoalsPanel({ goals, onAdd, onUpdate, onDelete, notify, onError }) {
+export default function GoalsPanel({ goals, loading, error, onRetry, onAdd, onUpdate, onDelete, notify, onError }) {
   const [form, setForm] = useState(EMPTY)
   const { busy, run, isBusy } = useAsyncAction()
   const patch = fields => setForm({ ...form, ...fields })
@@ -41,7 +42,16 @@ export default function GoalsPanel({ goals, onAdd, onUpdate, onDelete, notify, o
     <Panel>
       <PanelTitle><Icon name="piggy" /> יעדי חיסכון</PanelTitle>
       <Intro>מטרה, סכום, ותאריך אם יש — והטבעת מתמלאת ככל שמתקדמים.</Intro>
-      {goals?.length ? (
+      {error && !goals?.length ? (
+        <ErrorState title="לא הצלחנו לטעון את יעדי החיסכון" message={error} onRetry={onRetry} />
+      ) : loading && !goals?.length ? (
+        <EmptyState as="p" role="status" aria-busy="true">טוען יעדי חיסכון…</EmptyState>
+      ) : goals?.length ? (
+        <>
+        {error && (
+          <ErrorState compact title="הרענון נכשל, מוצגים היעדים האחרונים"
+            message={error} onRetry={onRetry} />
+        )}
         <Grid>
           {goals.map((goal, i) => (
             <GoalCard key={goal.id} goal={goal} color={PALETTE[i % PALETTE.length]}
@@ -49,6 +59,7 @@ export default function GoalsPanel({ goals, onAdd, onUpdate, onDelete, notify, o
               onDelete={onDelete} notify={notify} onError={onError} />
           ))}
         </Grid>
+        </>
       ) : (
         <EmptyState as="p"><Icon name="sprout" /> עדיין אין יעדי חיסכון. קבע את הראשון כאן למטה — חופשה, רכב, קרן חירום.</EmptyState>
       )}
