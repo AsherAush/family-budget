@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { tokenStorage } from '../api/client.js'
 
 const EMAIL_KEY = 'account-email'
+const NAME_KEY = 'account-name'
 
 /** Owns the session token; credential form state stays in LoginScreen. */
 
@@ -11,12 +12,16 @@ export function useAuth({ onError, onNotice } = {}) {
   // locally for the sidebar account row; sessions from before this
   // simply have no email to show until the next login.
   const [email, setEmail] = useState(() => localStorage.getItem(EMAIL_KEY) || '')
+  // Display name from Google sign-in; shown instead of the private email.
+  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) || '')
 
   const clearSession = useCallback(() => {
     tokenStorage.clear()
     localStorage.removeItem(EMAIL_KEY)
+    localStorage.removeItem(NAME_KEY)
     setToken('')
     setEmail('')
+    setName('')
   }, [])
 
   const authenticate = useCallback(async (authService, mode, email, password) => {
@@ -52,8 +57,31 @@ export function useAuth({ onError, onNotice } = {}) {
       localStorage.setItem(EMAIL_KEY, normalized)
       setEmail(normalized)
     }
+    if (data.name) {
+      localStorage.setItem(NAME_KEY, data.name)
+      setName(data.name)
+    }
   }, [onError])
 
-  return { token, email, authenticate, authenticateWithGoogle,
-           logout: clearSession, clearSession }
+  // Refresh identity from /auth/me (e.g. name stored by a Google
+  // sign-in on another device, or a session from before names existed).
+  const setIdentity = useCallback(identity => {
+    if (!identity) return
+    if (identity.email) {
+      const normalized = identity.email.trim().toLowerCase()
+      localStorage.setItem(EMAIL_KEY, normalized)
+      setEmail(normalized)
+    }
+    if (identity.name) {
+      localStorage.setItem(NAME_KEY, identity.name)
+      setName(identity.name)
+    }
+  }, [])
+
+  // What the account chip shows: Google name, else the email prefix
+  // (never the full private email).
+  const displayName = name || (email ? email.split('@')[0] : '')
+
+  return { token, email, name, displayName, setIdentity, authenticate,
+           authenticateWithGoogle, logout: clearSession, clearSession }
 }

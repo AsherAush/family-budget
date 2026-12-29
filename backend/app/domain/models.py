@@ -9,6 +9,8 @@ class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True)
     email = Column(String, unique=True, index=True, nullable=False)
+    # Display name (from Google sign-in); shown instead of the email.
+    name = Column(String, nullable=True)
     password_hash = Column(String, nullable=False)
     # approved | pending | blocked. Existing rows migrate to
     # approved; new registrations are created pending explicitly.

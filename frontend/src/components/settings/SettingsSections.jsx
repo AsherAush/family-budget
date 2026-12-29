@@ -14,13 +14,17 @@ import {
 } from './SettingsSections.styles.js'
 
 /** Account section: identity, logout, change password. */
-export function AccountSection({ email, onLogout, onChangePassword, notify }) {
+export function AccountSection({ email, displayName, onLogout, onChangePassword, notify }) {
   return (
     <Panel title="חשבון" icon="wallet">
       <AccountRow>
         <div>
-          <strong>{email ? <bdi dir="ltr">{email}</bdi> : 'החשבון שלי'}</strong>
-          <Muted as="p">הנתונים במערכת שייכים לחשבון הזה.</Muted>
+          <strong>{displayName || 'החשבון שלי'}</strong>
+          <Muted as="p">
+            {email
+              ? <>מחובר כ־<bdi dir="ltr">{email}</bdi>. הנתונים במערכת שייכים לחשבון הזה.</>
+              : 'הנתונים במערכת שייכים לחשבון הזה.'}
+          </Muted>
         </div>
         <Button type="button" onClick={onLogout}>
           <Icon name="log-out" size={16} /> יציאה מהחשבון

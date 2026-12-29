@@ -35,7 +35,7 @@ function SidebarItem({ pageKey, page, onNavigate }) {
  * duplication here or in the top bar. Hidden on mobile, where
  * MobileNav takes over.
  */
-export default function Sidebar({ page, onNavigate, onAddTransaction, email, onLogout }) {
+export default function Sidebar({ page, onNavigate, onAddTransaction, displayName, onLogout }) {
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSED_KEY) === '1')
   const toggle = () => {
@@ -94,10 +94,10 @@ export default function Sidebar({ page, onNavigate, onAddTransaction, email, onL
         </NavItem>
         <AccountRow className="sb-account">
           <Avatar aria-hidden="true">
-            {email ? email.charAt(0) : <Icon name="wallet" size={17} />}
+            {displayName ? displayName.charAt(0).toUpperCase() : <Icon name="wallet" size={17} />}
           </Avatar>
           <AccountText className="sb-hide">
-            <strong>{email ? <bdi dir="ltr">{email}</bdi> : 'החשבון שלי'}</strong>
+            <strong>{displayName || 'החשבון שלי'}</strong>
             <small>מחובר</small>
           </AccountText>
           <LogoutButton

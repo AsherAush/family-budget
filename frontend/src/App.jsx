@@ -69,11 +69,16 @@ export default function App() {
     setYear(next)
   }, [setYear])
 
-  const { token, email, authenticate, authenticateWithGoogle, logout, clearSession } = useAuth({ onError, onNotice: setAuthNotice })
+  const { token, email, displayName, setIdentity, authenticate, authenticateWithGoogle, logout, clearSession } = useAuth({ onError, onNotice: setAuthNotice })
   const services = useMemo(
     () => createServices(createApiClient({ token, onUnauthorized: clearSession })),
     [token, clearSession],
   )
+
+  useEffect(() => {
+    if (!token) return
+    services.authService.me().then(setIdentity).catch(() => {})
+  }, [token, services, setIdentity])
 
   const monthData = useMonthData(services, token, month)
   const extras = useMonthlyExtras(services, token, month)
@@ -198,7 +203,7 @@ export default function App() {
           page={page}
           onNavigate={handleNavigate}
           onAddTransaction={openAdd}
-          email={email}
+          displayName={displayName}
           onLogout={logout}
         />
         <ContentColumn>
@@ -229,6 +234,7 @@ export default function App() {
                 onError={onError}
                 actions={actions}
                 email={email}
+                displayName={displayName}
                 onLogout={logout}
               />
             </ErrorBoundary>
@@ -239,7 +245,7 @@ export default function App() {
         page={page}
         onNavigate={handleNavigate}
         onAddTransaction={openAdd}
-        email={email}
+        displayName={displayName}
         onLogout={logout}
       />
       {addOpen && (

@@ -78,7 +78,7 @@ export default function AdminUsersPanel({ authService, adminService, notify, onE
         <UserList>
           {users.map(user => (
             <UserItem key={user.id}>
-              <UserEmail><bdi dir="ltr">{user.email}</bdi></UserEmail>
+              <UserEmail>{user.name ? <>{user.name} · </> : null}<bdi dir="ltr">{user.email}</bdi></UserEmail>
               <UserMeta>
                 <StatusChip $status={user.status}>
                   {STATUS_LABEL[user.status] || user.status}

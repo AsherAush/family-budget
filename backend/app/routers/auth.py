@@ -48,7 +48,7 @@ def auth_config():
 @router.get("/auth/me")
 def me(user: User = Depends(current_user)):
     """Who am I: email, approval status, admin flag (Settings UI)."""
-    return {"id": user.id, "email": user.email,
+    return {"id": user.id, "email": user.email, "name": user.name,
             "status": user.status or "approved",
             "is_admin": is_admin(user)}
 
@@ -65,19 +65,25 @@ def google_login(body: GoogleLoginIn, session: Session = Depends(get_db)):
     if not client_id:
         raise HTTPException(503, "ההתחברות עם Google לא מוגדרת במערכת")
     try:
-        email = verify_google_credential(body.credential, client_id).strip().lower()
+        email, name = verify_google_credential(body.credential, client_id)
+        email = email.strip().lower()
     except GoogleAuthError:
         raise HTTPException(401, "ההתחברות עם Google נכשלה, נסה שוב")
     repo = UserRepository(session)
     user = repo.by_email(email)
     if not user:
         user = repo.add(User(
-            email=email,
+            email=email, name=name,
             password_hash=hash_password(secrets.token_urlsafe(32)),
             status=initial_status(session, email)))
+    elif name and user.name != name:
+        # Keep the display name fresh from Google on every sign-in,
+        # even while pending, so it is ready once approved.
+        user.name = name
+        session.commit()
     ensure_approved(session, user)  # new Google accounts wait for approval
     return {"access_token": make_token(user.id), "token_type": "bearer",
-            "email": user.email}
+            "email": user.email, "name": user.name}
 
 @router.post("/auth/change-password")
 def change_password(body: ChangePasswordIn, user: User = Depends(current_user),

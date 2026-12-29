@@ -138,7 +138,7 @@ def test_google_new_user_pending_then_approved(monkeypatch):
     email = unique_email("google")
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id")
     monkeypatch.setattr(auth_router, "verify_google_credential",
-                        lambda credential, client_id: email)
+                        lambda credential, client_id: (email, None))
     r = c.post('/auth/google', json={'credential': 'fake-id-token-123'})
     assert r.status_code == 403
     assert 'ממתין לאישור' in r.json()['detail']

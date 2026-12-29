@@ -26,7 +26,7 @@ def require_admin(user: User = Depends(current_user)) -> User:
 def _serialize(user: User) -> dict:
     return {
         "id": user.id,
-        "email": user.email,
+        "email": user.email, "name": user.name,
         "status": user.status or "approved",
         "is_admin": is_admin(user),
         "created_at": user.created_at.isoformat() if user.created_at else None,

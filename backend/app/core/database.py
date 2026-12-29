@@ -86,7 +86,7 @@ def init_db():
         "transactions": {"subcategory": "VARCHAR DEFAULT ''"},
         "users": {"reset_token_hash": "VARCHAR", "reset_expires_at": "TIMESTAMP",
                   "status": "VARCHAR DEFAULT 'approved'",
-                  "created_at": "TIMESTAMP"},
+                  "created_at": "TIMESTAMP", "name": "VARCHAR"},
     }
     insp = inspect(engine)
     for table, columns in wanted.items():

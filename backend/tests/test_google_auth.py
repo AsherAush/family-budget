@@ -59,7 +59,7 @@ def test_google_login_existing_user(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id")
     # Google returns the email with different casing: same account.
     monkeypatch.setattr(auth_router, "verify_google_credential",
-                        lambda credential, client_id: email.upper())
+                        lambda credential, client_id: (email.upper(), None))
     r = c.post('/auth/google', json={'credential': 'fake-id-token-123'})
     assert r.status_code == 200
     assert r.json()['email'] == email
@@ -71,7 +71,7 @@ def test_google_login_creates_new_user_once(monkeypatch):
     email = unique_email()
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id")
     monkeypatch.setattr(auth_router, "verify_google_credential",
-                        lambda credential, client_id: email)
+                        lambda credential, client_id: (email, None))
     # A brand-new Google account is pending: no token until approved,
     # and retrying does not create a duplicate user.
     first = c.post('/auth/google', json={'credential': 'fake-id-token-123'})
@@ -103,3 +103,23 @@ def test_google_login_unconfigured_and_invalid(monkeypatch):
     monkeypatch.setattr(auth_router, "verify_google_credential", reject)
     r = c.post('/auth/google', json={'credential': 'fake-id-token-123'})
     assert r.status_code == 401
+
+
+def test_google_name_stored_and_returned(monkeypatch):
+    email = unique_email()
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id")
+    monkeypatch.setattr(auth_router, "verify_google_credential",
+                        lambda credential, client_id: (email, "אשר לדוגמה"))
+    # Pending first, but the name is already stored.
+    assert c.post('/auth/google', json={'credential': 'fake-id-token-123'}).status_code == 403
+    approve_email(email)
+    r = c.post('/auth/google', json={'credential': 'fake-id-token-123'})
+    assert r.status_code == 200 and r.json()['name'] == "אשר לדוגמה"
+    headers = {'Authorization': 'Bearer ' + r.json()['access_token']}
+    me = c.get('/auth/me', headers=headers).json()
+    assert me['name'] == "אשר לדוגמה" and me['email'] == email
+    # A later Google sign-in refreshes the display name.
+    monkeypatch.setattr(auth_router, "verify_google_credential",
+                        lambda credential, client_id: (email, "שם חדש"))
+    r = c.post('/auth/google', json={'credential': 'fake-id-token-123'})
+    assert r.json()['name'] == "שם חדש"

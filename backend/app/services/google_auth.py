@@ -33,8 +33,12 @@ def configured_client_id() -> str:
     return settings.google_client_id
 
 
-def verify_google_credential(credential: str, client_id: str) -> str:
-    """Return the verified, normalized email or raise GoogleAuthError."""
+def verify_google_credential(credential: str, client_id: str):
+    """Return (verified normalized email, display name or None).
+
+    The name comes from the verified token's name claim and is only
+    used for display, never for identity decisions.
+    """
     try:
         response = httpx.get(TOKENINFO_URL, params={"id_token": credential},
                              timeout=10)
@@ -59,4 +63,5 @@ def verify_google_credential(credential: str, client_id: str) -> str:
     email = (claims.get("email") or "").strip().lower()
     if not email or "@" not in email:
         raise GoogleAuthError("no email")
-    return email
+    name = (claims.get("name") or claims.get("given_name") or "").strip()
+    return email, (name[:120] or None)

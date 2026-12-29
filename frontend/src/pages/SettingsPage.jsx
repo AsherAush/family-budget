@@ -12,7 +12,7 @@ import { SettingsStack } from './SettingsPage.styles.js'
  * No infrastructure copy in user-facing text.
  */
 export default function SettingsPage({
-  theme, onThemeChange, email, onLogout, onExport,
+  theme, onThemeChange, email, displayName, onLogout, onExport,
   onDeleteImported, onDeleteAll, onChangePassword,
   categoryRuleService, backupService, onRestored, onError, notify,
   authService, adminService,
@@ -27,7 +27,7 @@ export default function SettingsPage({
 
   return (
     <SettingsStack>
-      <AccountSection email={email} onLogout={onLogout}
+      <AccountSection email={email} displayName={displayName} onLogout={onLogout}
         onChangePassword={onChangePassword} notify={notify} />
       <AppearanceSection theme={theme} onThemeChange={onThemeChange} />
       {authService && adminService && (

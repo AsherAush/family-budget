@@ -26,7 +26,7 @@ function PageLoading() {
 /** Renders the active page, mapping the grouped props object to each page. */
 export default function PageRouter({
   page, month, year, monthData, extras, annualData, balanceData, goalsData, services,
-  theme, setTheme, navigate, notify, restoreDeleted, onError, actions, email, onLogout,
+  theme, setTheme, navigate, notify, restoreDeleted, onError, actions, email, displayName, onLogout,
 }) {
   const {
     handleUpload, withExtrasReload, handleGenerateRecurring,
@@ -177,6 +177,7 @@ export default function PageRouter({
           theme={theme}
           onThemeChange={setTheme}
           email={email}
+          displayName={displayName}
           onLogout={onLogout}
           onExport={() => services.exportService.downloadCsv()}
           onDeleteImported={handleDeleteImported}

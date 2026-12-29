@@ -28,10 +28,10 @@ function BarNavItem({ pageKey, page, onNavigate }) {
 /**
  * Mobile bottom navigation: בית · חודשי · [＋ הוספה] · תובנות · עוד.
  * "עוד" opens a sheet (shared Dialog: trap/Esc/focus-restore) with
- * the remaining destinations, account email and logout. Safe-area
+ * the remaining destinations, account name and logout. Safe-area
  * aware; active state is pill + bold, never color-only.
  */
-export default function MobileNav({ page, onNavigate, onAddTransaction, email, onLogout }) {
+export default function MobileNav({ page, onNavigate, onAddTransaction, displayName, onLogout }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const moreActive = MOBILE_MORE_KEYS.includes(page)
 
@@ -66,9 +66,9 @@ export default function MobileNav({ page, onNavigate, onAddTransaction, email, o
 
       {moreOpen && (
         <Dialog open onClose={() => setMoreOpen(false)} title="עוד" icon="more-horizontal">
-          {email && (
+          {displayName && (
             <MoreAccount>
-              מחובר כ־<bdi dir="ltr">{email}</bdi>
+              מחובר כ־{displayName}
             </MoreAccount>
           )}
           <MoreList>
