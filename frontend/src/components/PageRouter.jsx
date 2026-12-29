@@ -12,6 +12,7 @@ const RecurringPage = lazy(() => import('../pages/RecurringPage.jsx'))
 const BudgetsPage = lazy(() => import('../pages/BudgetsPage.jsx'))
 const GoalsPage = lazy(() => import('../pages/GoalsPage.jsx'))
 const SettingsPage = lazy(() => import('../pages/SettingsPage.jsx'))
+const GuidePage = lazy(() => import('../pages/GuidePage.jsx'))
 
 function PageLoading() {
   return (
@@ -182,10 +183,16 @@ export default function PageRouter({
           onDeleteAll={handleDeleteAll}
           onChangePassword={services.authService.changePassword}
           categoryRuleService={services.categoryRuleService}
+          backupService={services.backupService}
+          onRestored={() => {
+            monthData.reload(); extras.reload()
+            goalsData.reload(); balanceData.reload()
+          }}
           onError={onError}
           notify={notify}
         />
       )}
+      {page === 'guide' && <GuidePage />}
       </Suspense>
     </PageEnter>
   )

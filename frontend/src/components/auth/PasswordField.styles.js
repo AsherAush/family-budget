@@ -13,7 +13,10 @@ export const FieldLabel = styled.label`
 export const InputWrap = styled.div`position: relative;`
 export const PasswordInput = styled(Input)`
   width: 100%; min-height: 48px;
-  padding: 12px 16px; padding-inline-end: 52px;
+  /* Eye sits at inline-end (physical left in RTL); the LTR text
+     starts at the left too, so reserve physical left padding or
+     the text slides under the eye. */
+  padding: 12px 16px; padding-left: 52px; text-align: left;
   border-radius: ${({ theme }) => theme.radii.md};
 `
 export const EyeButton = styled.button`

@@ -6,6 +6,7 @@ import Icon from '../icons/Icon.jsx'
 import { Button } from '../ui/Button.jsx'
 import Panel from '../ui/Panel.jsx'
 import { Muted } from '../ui/text.js'
+import BackupPanel from './BackupPanel.jsx'
 import CategoryRulesPanel from './CategoryRulesPanel.jsx'
 import {
   AccountRow, Credit, Divider, Kbd, Preview, PreviewBar, PreviewLine,
@@ -85,7 +86,7 @@ export function AppearanceSection({ theme, onThemeChange }) {
 
 /** Data: CSV export (labeled scope), learned rules, danger zone. */
 export function DataSection({
-  exporting, onExportCsv, categoryRuleService,
+  exporting, onExportCsv, categoryRuleService, backupService, onRestored,
   onDeleteImported, onDeleteAll, onError, notify,
 }) {
   return (
@@ -101,6 +102,9 @@ export function DataSection({
           {exporting ? 'מייצא…' : <><Icon name="download" size={16} /> ייצוא כל התנועות ל־CSV</>}
         </Button>
       </div>
+      <Divider />
+      <BackupPanel backupService={backupService} notify={notify}
+        onError={onError} onRestored={onRestored} />
       <Divider />
       <CategoryRulesPanel categoryRuleService={categoryRuleService}
         notify={notify} onError={onError} />

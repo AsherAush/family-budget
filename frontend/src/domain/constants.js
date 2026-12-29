@@ -56,6 +56,7 @@ export const PAGES = [
   ['goals', 'piggy', 'יעדים'],
   ['balance', 'scale', 'מאזן'],
   ['settings', 'settings', 'הגדרות'],
+  ['guide', 'info', 'מדריך'],
 ]
 export const PAGE_KEYS = PAGES.map(([key]) => key)
 export const PAGE_META = Object.fromEntries(
@@ -70,7 +71,7 @@ export const NAV_GROUPS = [
 /** Mobile bottom bar shows home/monthly/add/insights; the rest live
     under "עוד" (More), in this order. */
 export const MOBILE_MORE_KEYS =
-  ['annual', 'recurring', 'budgets', 'goals', 'balance', 'settings']
+  ['annual', 'recurring', 'budgets', 'goals', 'balance', 'guide', 'settings']
 /** Pages where the month period picker is relevant. Annual uses the
     year mode; goals/balance/settings have no period. */
 export const MONTH_PAGES =

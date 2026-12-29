@@ -80,6 +80,7 @@ export default function Sidebar({ page, onNavigate, onAddTransaction, email, onL
       </NavScroll>
 
       <SidebarFoot>
+        <SidebarItem pageKey="guide" page={page} onNavigate={onNavigate} />
         <SidebarItem pageKey="settings" page={page} onNavigate={onNavigate} />
         <NavItem
           className="sb-item sb-toggle"

@@ -13,7 +13,7 @@ import { SettingsStack } from './SettingsPage.styles.js'
 export default function SettingsPage({
   theme, onThemeChange, email, onLogout, onExport,
   onDeleteImported, onDeleteAll, onChangePassword,
-  categoryRuleService, onError, notify,
+  categoryRuleService, backupService, onRestored, onError, notify,
 }) {
   const { busy: exporting, run, isBusy } = useAsyncAction()
   const exportCsv = async () => {
@@ -30,6 +30,7 @@ export default function SettingsPage({
       <AppearanceSection theme={theme} onThemeChange={onThemeChange} />
       <DataSection exporting={exporting} onExportCsv={exportCsv}
         categoryRuleService={categoryRuleService}
+        backupService={backupService} onRestored={onRestored}
         onDeleteImported={onDeleteImported} onDeleteAll={onDeleteAll}
         onError={onError} notify={notify} />
       <AboutSection />
