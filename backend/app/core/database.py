@@ -64,9 +64,18 @@ def _merge_duplicate_users(eng):
                         "COALESCE(budgets.subcategory, ''))"),
                         {"dup": dup, "keeper": keeper})
                 if "household_members" in insp.get_table_names():
+                    # Multi-workspace: keep the duplicate's memberships,
+                    # dropping only rows for a household the keeper is
+                    # already a member of (pair-unique conflict).
                     conn.execute(text(
-                        "DELETE FROM household_members WHERE user_id = :dup"),
-                        {"dup": dup})
+                        "DELETE FROM household_members WHERE user_id = :dup "
+                        "AND household_id IN (SELECT household_id FROM "
+                        "household_members WHERE user_id = :keeper)"),
+                        {"dup": dup, "keeper": keeper})
+                    conn.execute(text(
+                        "UPDATE household_members SET user_id = :keeper "
+                        "WHERE user_id = :dup"),
+                        {"dup": dup, "keeper": keeper})
                     conn.execute(text(
                         "UPDATE households SET owner_id = :keeper "
                         "WHERE owner_id = :dup"),
@@ -96,6 +105,7 @@ def init_db():
     Base.metadata.create_all(engine)
     # Tiny migrations for columns added after first release.
     wanted = {
+        "households": {"name": "VARCHAR"},
         "transactions": {"subcategory": "VARCHAR DEFAULT ''"},
         "users": {"reset_token_hash": "VARCHAR", "reset_expires_at": "TIMESTAMP",
                   "status": "VARCHAR DEFAULT 'approved'",
@@ -108,16 +118,91 @@ def init_db():
             if name not in existing:
                 with engine.begin() as conn:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+    # Pair-unique must replace single-user unique before the merge
+    # reassigns memberships to a keeper who already has some.
+    _migrate_household_member_unique(engine)
     _merge_duplicate_users(engine)
     _backfill_households(engine)
 
 
-def _backfill_households(eng):
-    """Every existing user gets a personal household as owner.
+def _migrate_household_member_unique(eng):
+    """Multi-workspace: unique (household_id, user_id) replaces the
+    old unique (user_id) that allowed one membership per user.
 
-    Idempotent, one transaction, advisory-locked on Postgres like
-    the duplicate-user merge. New tables come from create_all; this
-    only fills memberships for users who predate sharing.
+    Postgres: drop the old constraint, add a pair unique index.
+    SQLite cannot drop a constraint, so a table with a single-column
+    unique on user_id is recreated preserving every row/id.
+    Idempotent; advisory-locked on Postgres like the other migrations.
+    """
+    insp = inspect(eng)
+    if "household_members" not in insp.get_table_names():
+        return
+    if eng.dialect.name == "postgresql":
+        with eng.begin() as conn:
+            conn.execute(text("SELECT pg_advisory_xact_lock(727274)"))
+            conn.execute(text(
+                "ALTER TABLE household_members "
+                "DROP CONSTRAINT IF EXISTS uq_household_member_user"))
+            conn.execute(text(
+                "DROP INDEX IF EXISTS uq_household_member_user"))
+            conn.execute(text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS "
+                "uq_household_member_household_user "
+                "ON household_members (household_id, user_id)"))
+        return
+    unique_cols = [list(u["column_names"])
+                   for u in insp.get_unique_constraints("household_members")]
+    unique_cols += [list(i["column_names"])
+                    for i in insp.get_indexes("household_members")
+                    if i.get("unique")]
+    if ["household_id", "user_id"] in unique_cols and ["user_id"] not in unique_cols:
+        return  # already migrated (fresh create_all lands here)
+    columns = [c["name"] for c in insp.get_columns("household_members")]
+    common = [c for c in ("id", "household_id", "user_id", "role",
+                          "created_at") if c in columns]
+    cols = ", ".join(common)
+    with eng.begin() as conn:
+        if ["user_id"] in unique_cols:
+            conn.execute(text("DROP TABLE IF EXISTS household_members_new"))
+            conn.execute(text(
+                "CREATE TABLE household_members_new ("
+                "id INTEGER NOT NULL PRIMARY KEY, "
+                "household_id INTEGER NOT NULL "
+                "REFERENCES households (id), "
+                "user_id INTEGER NOT NULL REFERENCES users (id), "
+                "role VARCHAR NOT NULL, "
+                "created_at DATETIME, "
+                "CONSTRAINT uq_household_member_household_user "
+                "UNIQUE (household_id, user_id))"))
+            conn.execute(text(
+                f"INSERT INTO household_members_new ({cols}) "
+                f"SELECT {cols} FROM household_members"))
+            conn.execute(text("DROP TABLE household_members"))
+            conn.execute(text(
+                "ALTER TABLE household_members_new "
+                "RENAME TO household_members"))
+            conn.execute(text(
+                "CREATE INDEX IF NOT EXISTS ix_household_members_household_id "
+                "ON household_members (household_id)"))
+            conn.execute(text(
+                "CREATE INDEX IF NOT EXISTS ix_household_members_user_id "
+                "ON household_members (user_id)"))
+        else:
+            conn.execute(text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS "
+                "uq_household_member_household_user "
+                "ON household_members (household_id, user_id)"))
+
+
+def _backfill_households(eng):
+    """Every user has their own household + owner membership.
+
+    Covers users who predate sharing and members of someone else's
+    household who lack an own one (under the old single-membership
+    model joining moved their only membership row away). Also repairs
+    the owner membership of every household a user owns (e.g. one
+    reassigned by the duplicate-user merge). Idempotent, one
+    transaction, advisory-locked on Postgres like the other migrations.
     """
     insp = inspect(eng)
     if "households" not in insp.get_table_names():
@@ -125,22 +210,31 @@ def _backfill_households(eng):
     with eng.begin() as conn:
         if eng.dialect.name == "postgresql":
             conn.execute(text("SELECT pg_advisory_xact_lock(727273)"))
-        missing = conn.execute(text(
-            "SELECT u.id FROM users u LEFT JOIN household_members m "
-            "ON m.user_id = u.id WHERE m.id IS NULL ORDER BY u.id"
-        )).fetchall()
-        for (uid,) in missing:
-            house = conn.execute(text(
+        user_ids = [row[0] for row in conn.execute(
+            text("SELECT id FROM users ORDER BY id")).fetchall()]
+        for uid in user_ids:
+            owned = [row[0] for row in conn.execute(text(
                 "SELECT id FROM households WHERE owner_id = :uid "
-                "ORDER BY id LIMIT 1"), {"uid": uid}).fetchone()
-            if house is None:
+                "ORDER BY id"), {"uid": uid}).fetchall()]
+            if not owned:
                 conn.execute(text(
                     "INSERT INTO households (owner_id) VALUES (:uid)"),
                     {"uid": uid})
-                house = conn.execute(text(
+                owned = [row[0] for row in conn.execute(text(
                     "SELECT id FROM households WHERE owner_id = :uid "
-                    "ORDER BY id LIMIT 1"), {"uid": uid}).fetchone()
-            conn.execute(text(
-                "INSERT INTO household_members "
-                "(household_id, user_id, role) VALUES (:hid, :uid, 'owner')"),
-                {"hid": house[0], "uid": uid})
+                    "ORDER BY id"), {"uid": uid}).fetchall()]
+            for hid in owned:
+                member = conn.execute(text(
+                    "SELECT id, role FROM household_members "
+                    "WHERE household_id = :hid AND user_id = :uid"),
+                    {"hid": hid, "uid": uid}).fetchone()
+                if member is None:
+                    conn.execute(text(
+                        "INSERT INTO household_members "
+                        "(household_id, user_id, role) "
+                        "VALUES (:hid, :uid, 'owner')"),
+                        {"hid": hid, "uid": uid})
+                elif member[1] != "owner":
+                    conn.execute(text(
+                        "UPDATE household_members SET role = 'owner' "
+                        "WHERE id = :mid"), {"mid": member[0]})

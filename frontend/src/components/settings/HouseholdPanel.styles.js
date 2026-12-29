@@ -44,3 +44,12 @@ export const InviteForm = styled.form`
 export const EmailInput = styled(Input)`
   flex: 1; min-width: 220px; text-align: left;
 `
+export const NameForm = styled.form`
+  display: flex; gap: ${({ theme }) => theme.spacing[2]};
+  flex-wrap: wrap; margin-top: ${({ theme }) => theme.spacing[3]};
+  align-items: stretch;
+  button { min-height: 44px; }
+`
+export const NameInput = styled(Input)`
+  flex: 1; min-width: 200px;
+`

@@ -27,6 +27,7 @@ function PageLoading() {
 export default function PageRouter({
   page, month, year, monthData, extras, annualData, balanceData, goalsData, services,
   theme, setTheme, navigate, notify, restoreDeleted, onError, actions, email, displayName, onLogout,
+  households, activeHouseholdId, activeHousehold, onSelectHousehold, refreshHouseholds,
 }) {
   const {
     handleUpload, withExtrasReload, handleGenerateRecurring,
@@ -187,6 +188,11 @@ export default function PageRouter({
           authService={services.authService}
           adminService={services.adminService}
           householdService={services.householdService}
+          households={households}
+          activeHouseholdId={activeHouseholdId}
+          activeHousehold={activeHousehold}
+          onSelectHousehold={onSelectHousehold}
+          refreshHouseholds={refreshHouseholds}
           backupService={services.backupService}
           onRestored={() => {
             monthData.reload(); extras.reload()

@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from ..core.database import get_db
 from ..core.security import current_user
 from ..domain.models import User
-from ..domain.schemas import HouseholdInviteIn, HouseholdRoleIn
+from ..domain.schemas import (HouseholdInviteIn, HouseholdNameIn,
+                              HouseholdRoleIn)
 from ..services import household as svc
 
 router = APIRouter(tags=["household"])
@@ -23,9 +24,24 @@ def _owner(user: User) -> User:
     return user
 
 
+@router.get("/households")
+def list_households(user: User = Depends(current_user),
+                    session: Session = Depends(get_db)):
+    """Workspaces for the switcher; stale header falls back (recovery)."""
+    return svc.households_payload(session, user)
+
+
 @router.get("/household")
 def get_household(user: User = Depends(current_user),
                   session: Session = Depends(get_db)):
+    return svc.household_state(session, user)
+
+
+@router.patch("/household/name")
+def rename_household(body: HouseholdNameIn,
+                     user: User = Depends(current_user),
+                     session: Session = Depends(get_db)):
+    svc.rename_household(session, _owner(user), body.name)
     return svc.household_state(session, user)
 
 

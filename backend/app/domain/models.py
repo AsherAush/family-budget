@@ -105,17 +105,21 @@ class Household(Base):
     __tablename__ = "households"
     id = Column(Integer, primary_key=True)
     owner_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    # Custom display name set by the owner; None = default label.
+    name = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=True)
 
 class HouseholdMember(Base):
-    """Membership of one user in exactly one household at a time.
+    """Membership of one user in one household; a user may belong to
+    several households at once (their own personal one plus shared
+    ones) and switches the active workspace per request.
 
-    role: owner | editor | viewer. A user's personal household (owned
-    by them) is kept while they belong to someone else's, so leaving
-    or being removed returns them to their own data untouched.
+    role: owner | editor | viewer (per household).
     """
     __tablename__ = "household_members"
-    __table_args__ = (UniqueConstraint("user_id", name="uq_household_member_user"),)
+    __table_args__ = (UniqueConstraint(
+        "household_id", "user_id",
+        name="uq_household_member_household_user"),)
     id = Column(Integer, primary_key=True)
     household_id = Column(Integer, ForeignKey("households.id"), index=True, nullable=False)
     user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)

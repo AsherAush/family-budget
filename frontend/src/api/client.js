@@ -20,12 +20,22 @@ async function parseError(response, fallback) {
 /**
  * Single HTTP boundary for the app: base URL, auth header,
  * 401 handling and error parsing live here and nowhere else.
+ * `householdId` selects the active workspace (own vs shared):
+ * when set it rides on every authenticated request/download as
+ * X-Household-Id; when unset the backend default applies (shared
+ * if invited, else own). Callers cannot override either header.
  */
-export function createApiClient({ token = '', onUnauthorized } = {}) {
+export function createApiClient({ token = '', householdId, onUnauthorized } = {}) {
+  const authHeaders = {
+    Authorization: 'Bearer ' + token,
+    ...(householdId != null && householdId !== ''
+      ? { 'X-Household-Id': String(householdId) } : {}),
+  }
+
   async function request(path, opts = {}) {
     const response = await fetch(API_BASE + path, {
       ...opts,
-      headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + token },
+      headers: { ...(opts.headers || {}), ...authHeaders },
     })
     if (response.status === 401) onUnauthorized?.()
     if (!response.ok) throw await parseError(response, 'שגיאה')
@@ -43,9 +53,7 @@ export function createApiClient({ token = '', onUnauthorized } = {}) {
   }
 
   async function download(path, filename) {
-    const response = await fetch(API_BASE + path, {
-      headers: { Authorization: 'Bearer ' + token },
-    })
+    const response = await fetch(API_BASE + path, { headers: authHeaders })
     if (response.status === 401) onUnauthorized?.()
     if (!response.ok) throw await parseError(response, 'שגיאה בייצוא')
     const blob = await response.blob()

@@ -1,51 +1,75 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FALLBACK_STRUCTURE } from '../domain/constants.js'
 
+// Workspace ids arrive as numbers from the server and strings from
+// localStorage; compare them type-insensitively.
+const sameWorkspace = (a, b) => String(a ?? '') === String(b ?? '')
+const EMPTY = { month: null, workspace: undefined, txs: [], summary: null }
+
 /**
  * Monthly view data: transactions, summary, category structure.
- * Data is tagged with the month it belongs to and only exposed while
- * that month is the viewed one, so a previous month can never render
- * under a new month's heading. A request-sequence guard drops
- * out-of-order responses. Load failures land in `error` (with
- * `reload` as the retry) instead of masquerading as an empty month;
- * reload itself never throws, so a failed refresh after a successful
- * mutation does not make the mutation look failed.
+ * Data is tagged with the month AND workspace (household) it belongs
+ * to and only exposed while both are the viewed ones, so neither a
+ * previous month nor the previous workspace can render under the new
+ * heading while loading. A request-sequence guard drops out-of-order
+ * responses, and a stale reload closure (mutation finishing after a
+ * month/workspace switch) is a no-op instead of clobbering the new
+ * load. Load failures land in `error` (with `reload` as the retry)
+ * instead of masquerading as an empty month; reload itself never
+ * throws, so a failed refresh after a successful mutation does not
+ * make the mutation look failed.
  */
-export function useMonthData(services, token, month) {
-  const [data, setData] = useState({ month: null, txs: [], summary: null })
-  const [structure, setStructure] = useState(FALLBACK_STRUCTURE)
+export function useMonthData(services, token, month, workspaceKey) {
+  const [data, setData] = useState(EMPTY)
+  const [structureState, setStructureState] =
+    useState({ workspace: undefined, value: FALLBACK_STRUCTURE })
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [errorState, setErrorState] = useState({ workspace: undefined, message: '' })
   const seqRef = useRef(0)
+  const currentRef = useRef({ month, workspaceKey })
+  currentRef.current = { month, workspaceKey }
 
   const reload = useCallback(async () => {
+    // A closure from before a month/workspace switch must not fetch
+    // (or invalidate) the current load.
+    if (currentRef.current.month !== month
+        || !sameWorkspace(currentRef.current.workspaceKey, workspaceKey)) {
+      return false
+    }
     const seq = ++seqRef.current
     if (!token) {
-      setData({ month: null, txs: [], summary: null })
-      setError('')
+      setData(EMPTY)
+      setErrorState({ workspace: workspaceKey, message: '' })
       setLoading(false)
       return false
     }
     setLoading(true)
-    setError('')
+    setErrorState({ workspace: workspaceKey, message: '' })
     try {
       const [transactions, monthSummary] = await Promise.all([
         services.transactionService.list(month),
         services.transactionService.summary(month),
       ])
       if (seq !== seqRef.current) return false
-      setData({ month, txs: transactions || [], summary: monthSummary })
+      setData({
+        month, workspace: workspaceKey,
+        txs: transactions || [], summary: monthSummary,
+      })
       return true
     } catch (e) {
       if (seq !== seqRef.current) return false
-      // Keep same-month data if we have it; never keep another month's.
-      setData(prev => (prev.month === month ? prev : { month: null, txs: [], summary: null }))
-      setError(e.message || 'שגיאה בטעינת החודש')
+      // Keep same month+workspace data if we have it; never another's.
+      setData(prev => (prev.month === month
+        && sameWorkspace(prev.workspace, workspaceKey) ? prev : EMPTY))
+      setErrorState({
+        workspace: workspaceKey,
+        message: e.message || 'שגיאה בטעינת החודש',
+      })
       return false
     } finally {
       if (seq === seqRef.current) setLoading(false)
     }
-  }, [services, token, month])
+  }, [services, token, month, workspaceKey])
 
   useEffect(() => { reload() }, [reload])
 
@@ -53,10 +77,14 @@ export function useMonthData(services, token, month) {
     if (!token) return
     let cancelled = false
     services.structureService.get()
-      .then(st => { if (!cancelled && st && st.expense) setStructure(st) })
+      .then(st => {
+        if (!cancelled && st && st.expense) {
+          setStructureState({ workspace: workspaceKey, value: st })
+        }
+      })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [services, token])
+  }, [services, token, workspaceKey])
 
   const addTransaction = useCallback(async transaction => {
     await services.transactionService.create(transaction)
@@ -74,10 +102,15 @@ export function useMonthData(services, token, month) {
   }, [services, reload])
 
   const isCurrent = data.month === month
+    && sameWorkspace(data.workspace, workspaceKey)
   const txs = isCurrent ? data.txs : []
   const summary = isCurrent ? data.summary : null
-  // While a new month loads (or after it failed) there is no summary:
-  // pages show skeleton/error, never the previous month.
+  const structure = sameWorkspace(structureState.workspace, workspaceKey)
+    ? structureState.value : FALLBACK_STRUCTURE
+  const error = sameWorkspace(errorState.workspace, workspaceKey)
+    ? errorState.message : ''
+  // While a new month/workspace loads (or after it failed) there is
+  // no summary: pages show skeleton/error, never the previous data.
   const effectiveLoading = loading || (!summary && !error && !!token)
 
   const subTotals = useMemo(() => {

@@ -117,8 +117,12 @@ export function createServices(client) {
   }
 
   // Family household sharing: invite by email, roles, accept/leave.
+  // `list` is every workspace the user can switch between (own +
+  // shared); the rest act on the ACTIVE household (X-Household-Id).
   const householdService = {
+    list: () => client.request('/households'),
     get: () => client.request('/household'),
+    rename: name => client.request('/household/name', jsonPatch({ name })),
     invite: (email, role) =>
       client.request('/household/invites', jsonPost({ email, role })),
     revokeInvite: id =>

@@ -1,4 +1,5 @@
 """Password hashing, JWT issuing, current-user dependency."""
+import re
 from datetime import datetime, timedelta
 import bcrypt
 from fastapi import Depends, HTTPException, Request
@@ -33,14 +34,25 @@ def current_user(request: Request, token: str = Depends(oauth2_scheme), session:
     # token issued before they were blocked.
     from ..services.approval import ensure_approved
     ensure_approved(session, user)
-    # Household sharing: data endpoints scope by user.data_owner_id
-    # (the household owner), and a viewer member cannot write data.
-    # Own-account and household actions stay allowed for viewers.
+    # Household sharing: the X-Household-Id header selects the active
+    # workspace (validated against memberships, else 403); data
+    # endpoints scope by user.data_owner_id (the active household's
+    # owner), and a viewer in the active household cannot write data
+    # there. Own-account and household actions stay allowed for
+    # viewers. Recovery endpoints fall back to the default household
+    # on a stale/invalid header instead of 403, so a client removed
+    # from a household can still list its workspaces / accept invites.
     from ..services.household import VIEWER_MESSAGE, attach_context
-    attach_context(session, user)
     path = request.url.path
     if path.startswith("/api/"):
         path = path[4:]
+    fallback = (
+        (request.method == "GET" and path in ("/households", "/auth/me"))
+        or re.fullmatch(r"/household/invites/\d+/(accept|decline)", path)
+        is not None)
+    attach_context(session, user,
+                   request.headers.get("x-household-id"),
+                   fallback=fallback)
     if (user.household_role == "viewer"
             and request.method in ("POST", "PUT", "PATCH", "DELETE")
             and not path.startswith(("/auth/", "/household"))):

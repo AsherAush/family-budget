@@ -1,9 +1,10 @@
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 
 export const Bar = styled.header`
   position: sticky; top: 0;
   z-index: ${({ theme }) => theme.zIndex.header};
   display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap;
   gap: ${({ theme }) => theme.spacing[4]};
   min-height: 68px;
   padding: 10px 24px;
@@ -41,6 +42,13 @@ export const PageTitle = styled.h1`
 export const BarActions = styled.div`
   display: flex; align-items: center; gap: ${({ theme }) => theme.spacing[3]};
   flex: none;
+  /* With a workspace switcher, mobile gets a second full-width row
+     (switcher + period picker) instead of squeezing the title. */
+  ${({ $fullRow, theme }) => $fullRow && css`
+    @media ${theme.media.md} {
+      flex: 1 1 100%; justify-content: space-between;
+    }
+  `}
 `
 
 /** Reserves the period picker's height on period-less pages so the

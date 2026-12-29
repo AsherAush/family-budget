@@ -55,6 +55,7 @@ export const BrandText = styled.span`
     color: ${({ theme }) => theme.muted};
     font-size: ${({ theme }) => theme.typography.caption.size};
     font-weight: 600; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
   }
 `
 
@@ -68,9 +69,10 @@ export const AddButton = styled.button`
   font-weight: 700; cursor: pointer;
   box-shadow: ${({ theme }) => theme.shadowSm};
   transition: background ${({ theme }) => theme.motion.fast} ${({ theme }) => theme.motion.easing};
-  &:hover {
+  &:hover:not(:disabled) {
     background: color-mix(in srgb, ${({ theme }) => theme.accentStrong} 88%, #000);
   }
+  &:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
   .icon { margin: 0; }
 `
 

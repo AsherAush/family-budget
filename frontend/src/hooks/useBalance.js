@@ -1,40 +1,52 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+const sameWorkspace = (a, b) => String(a ?? '') === String(b ?? '')
+
 /**
  * Balance sheet (assets vs liabilities), loaded lazily per tab.
- * Sequence-guarded; failures land in `error` with `reload` as retry
- * instead of an endless "טוען…". Reload never throws, so a failed
- * refresh after a successful add/delete keeps the mutation honest.
+ * Data and error are tagged with their workspace (household) and
+ * only exposed for it, so switching workspace never shows the
+ * previous balance while loading. Sequence-guarded, and a stale
+ * reload closure (mutation finishing after a switch) is a no-op;
+ * failures land in `error` with `reload` as retry instead of an
+ * endless "טוען…". Reload never throws, so a failed refresh after a
+ * successful add/delete keeps the mutation honest.
  */
-export function useBalance(services, token, active) {
-  const [balance, setBalance] = useState(null)
+export function useBalance(services, token, active, workspaceKey) {
+  const [data, setData] = useState({ workspace: undefined, balance: null })
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [errorState, setErrorState] = useState({ workspace: undefined, message: '' })
   const seqRef = useRef(0)
+  const currentRef = useRef(workspaceKey)
+  currentRef.current = workspaceKey
 
   const reload = useCallback(async () => {
+    if (!sameWorkspace(currentRef.current, workspaceKey)) return false
     const seq = ++seqRef.current
     if (!token) {
-      setBalance(null)
-      setError('')
+      setData({ workspace: workspaceKey, balance: null })
+      setErrorState({ workspace: workspaceKey, message: '' })
       setLoading(false)
       return false
     }
     setLoading(true)
-    setError('')
+    setErrorState({ workspace: workspaceKey, message: '' })
     try {
-      const data = await services.balanceService.get()
+      const balance = await services.balanceService.get()
       if (seq !== seqRef.current) return false
-      setBalance(data)
+      setData({ workspace: workspaceKey, balance })
       return true
     } catch (e) {
       if (seq !== seqRef.current) return false
-      setError(e.message || 'שגיאה בטעינת המאזן')
+      setErrorState({
+        workspace: workspaceKey,
+        message: e.message || 'שגיאה בטעינת המאזן',
+      })
       return false
     } finally {
       if (seq === seqRef.current) setLoading(false)
     }
-  }, [services, token])
+  }, [services, token, workspaceKey])
 
   useEffect(() => {
     if (!token || !active) return
@@ -51,6 +63,10 @@ export function useBalance(services, token, active) {
     await reload()
   }, [services, reload])
 
+  const balance = sameWorkspace(data.workspace, workspaceKey)
+    ? data.balance : null
+  const error = sameWorkspace(errorState.workspace, workspaceKey)
+    ? errorState.message : ''
   const effectiveLoading = loading || (active && !!token && !balance && !error)
 
   return { balance, loading: effectiveLoading, error, addItem, deleteItem, reload }

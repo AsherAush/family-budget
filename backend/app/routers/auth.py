@@ -12,7 +12,7 @@ from ..domain.schemas import (ChangePasswordIn, ForgotPasswordIn, GoogleLoginIn,
 from ..repositories.repositories import UserRepository
 from ..services.approval import (PENDING_MESSAGE, ensure_approved,
                                  initial_status, is_admin)
-from ..services.household import join_invited_household
+from ..services.household import households_payload, join_invited_household
 from ..services.google_auth import (GoogleAuthError, configured_client_id,
                                     verify_google_credential)
 
@@ -48,12 +48,18 @@ def auth_config():
     return {"google_client_id": configured_client_id() or None}
 
 @router.get("/auth/me")
-def me(user: User = Depends(current_user)):
-    """Who am I: email, approval status, admin flag (Settings UI)."""
+def me(user: User = Depends(current_user),
+       session: Session = Depends(get_db)):
+    """Who am I: email, approval status, admin flag, workspaces.
+
+    Stale X-Household-Id falls back to the default household here
+    (recovery), so the client can always re-sync its switcher.
+    """
     return {"id": user.id, "email": user.email, "name": user.name,
             "status": user.status or "approved",
             "is_admin": is_admin(user),
-            "household_role": user.household_role}
+            "household_role": user.household_role,
+            **households_payload(session, user)}
 
 
 @router.post("/auth/google")

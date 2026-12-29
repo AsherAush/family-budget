@@ -31,7 +31,7 @@ function BarNavItem({ pageKey, page, onNavigate }) {
  * the remaining destinations, account name and logout. Safe-area
  * aware; active state is pill + bold, never color-only.
  */
-export default function MobileNav({ page, onNavigate, onAddTransaction, displayName, onLogout }) {
+export default function MobileNav({ page, onNavigate, onAddTransaction, displayName, onLogout, isViewer }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const moreActive = MOBILE_MORE_KEYS.includes(page)
 
@@ -46,10 +46,15 @@ export default function MobileNav({ page, onNavigate, onAddTransaction, displayN
         <BarNavItem pageKey={PRIMARY[0]} page={page} onNavigate={onNavigate} />
         <BarNavItem pageKey={PRIMARY[1]} page={page} onNavigate={onNavigate} />
         <CenterWrap>
-          <CenterButton onClick={onAddTransaction} aria-label="הוספת תנועה">
+          <CenterButton
+            onClick={onAddTransaction}
+            disabled={isViewer}
+            aria-label="הוספת תנועה"
+            title={isViewer ? 'צפייה בלבד — אי אפשר להוסיף תנועות' : undefined}
+          >
             <Icon name="plus" size={26} />
           </CenterButton>
-          <CenterLabel aria-hidden="true">הוספה</CenterLabel>
+          <CenterLabel $muted={isViewer} aria-hidden="true">הוספה</CenterLabel>
         </CenterWrap>
         <BarNavItem pageKey={PRIMARY[2]} page={page} onNavigate={onNavigate} />
         <BarItem

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NAV_GROUPS, PAGE_META } from '../../domain/constants.js'
 import Icon from '../icons/Icon.jsx'
+import HouseholdSwitcher from './HouseholdSwitcher.jsx'
 import {
   AccountRow, AccountText, AddButton, Aside, Avatar, Brand, BrandText,
   GroupLabel, LogoMark, LogoutButton, NavItem, NavItemLabel, NavScroll,
@@ -28,14 +29,19 @@ function SidebarItem({ pageKey, page, onNavigate }) {
 }
 
 /**
- * Desktop right-hand (RTL start) sidebar: brand, prominent global
- * add, grouped navigation, settings + account + logout at the foot.
+ * Desktop right-hand (RTL start) sidebar: brand (subtitle = active
+ * workspace name), workspace switcher when the user has more than
+ * one household, prominent global add (disabled for viewers),
+ * grouped navigation, settings + account + logout at the foot.
  * Collapses to an icon rail (toggle persisted; tablet range
  * auto-collapses in CSS). Theme lives in Settings only — no picker
  * duplication here or in the top bar. Hidden on mobile, where
  * MobileNav takes over.
  */
-export default function Sidebar({ page, onNavigate, onAddTransaction, displayName, onLogout }) {
+export default function Sidebar({
+  page, onNavigate, onAddTransaction, displayName, onLogout,
+  households, activeHouseholdId, activeHousehold, onSelectHousehold, isViewer,
+}) {
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSED_KEY) === '1')
   const toggle = () => {
@@ -52,15 +58,27 @@ export default function Sidebar({ page, onNavigate, onAddTransaction, displayNam
         <LogoMark aria-hidden="true"><Icon name="home" size={21} /></LogoMark>
         <BrandText className="sb-hide">
           <strong>התקציב שלנו</strong>
-          <small>תקציב משפחתי</small>
+          <small>
+            {activeHousehold?.name && activeHousehold.name !== 'התקציב שלנו'
+              ? activeHousehold.name : 'תקציב משפחתי'}
+          </small>
         </BrandText>
       </Brand>
+
+      <HouseholdSwitcher
+        className="sb-hide"
+        households={households}
+        activeId={activeHouseholdId}
+        activeHousehold={activeHousehold}
+        onSelect={onSelectHousehold}
+      />
 
       <AddButton
         className="sb-add"
         onClick={onAddTransaction}
+        disabled={isViewer}
         aria-label="הוספת תנועה"
-        title="הוספת תנועה"
+        title={isViewer ? 'צפייה בלבד — אי אפשר להוסיף תנועות' : 'הוספת תנועה'}
       >
         <Icon name="plus" size={20} />
         <span className="sb-hide">הוספת תנועה</span>

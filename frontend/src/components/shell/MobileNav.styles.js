@@ -54,13 +54,15 @@ export const CenterButton = styled.button`
   box-shadow: ${({ theme }) => theme.shadowMd};
   cursor: pointer;
   .icon { margin: 0; }
-  &:hover {
+  &:hover:not(:disabled) {
     background: color-mix(in srgb, ${({ theme }) => theme.accentStrong} 88%, #000);
   }
+  &:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
 `
 export const CenterLabel = styled.span`
   font-size: ${({ theme }) => theme.typography.label.size};
-  font-weight: 700; line-height: 1.3; color: ${({ theme }) => theme.accent};
+  font-weight: 700; line-height: 1.3;
+  color: ${({ theme, $muted }) => ($muted ? theme.muted : theme.accent)};
   margin-top: 1px;
 `
 

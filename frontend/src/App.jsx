@@ -18,6 +18,7 @@ import { useAuth } from './hooks/useAuth.js'
 import { useBalance } from './hooks/useBalance.js'
 import { useBudgetActions } from './hooks/useBudgetActions.js'
 import { useGoals } from './hooks/useGoals.js'
+import { useHouseholds } from './hooks/useHouseholds.js'
 import { useMonthData } from './hooks/useMonthData.js'
 import { useMonthlyExtras } from './hooks/useMonthlyExtras.js'
 import { usePageNavigation } from './hooks/usePageNavigation.js'
@@ -34,6 +35,11 @@ import { Main, SkipLink } from './components/ui/layout.js'
  * Shell: right RTL sidebar (desktop) / bottom nav (mobile), minimal
  * top bar with the page h1 + period picker, global add-transaction
  * dialog. Theme is chosen in Settings only.
+ * Workspaces: a user can belong to their own household and a shared
+ * one; useHouseholds owns the active id, which feeds the API
+ * client's X-Household-Id header. Switching recreates `services`, so
+ * every data hook reloads, and each hook tags its data with the
+ * workspace so the previous one never renders under the new name.
  * Load failures live in the data hooks (ErrorState + retry per page);
  * the global banner is only for action errors, is dismissible, and
  * clears on navigation, period change, or a success toast.
@@ -70,21 +76,41 @@ export default function App() {
   }, [setYear])
 
   const { token, email, displayName, setIdentity, authenticate, authenticateWithGoogle, logout, clearSession } = useAuth({ onError, onNotice: setAuthNotice })
-  const services = useMemo(
+  // Token-only services: identity + the households list itself must
+  // not depend on (or retrigger with) the active workspace.
+  const baseServices = useMemo(
     () => createServices(createApiClient({ token, onUnauthorized: clearSession })),
     [token, clearSession],
+  )
+  const {
+    households, activeId: householdId, activeHousehold, isViewer,
+    select: selectHousehold, refresh: refreshHouseholds,
+  } = useHouseholds({ token, email, householdService: baseServices.householdService })
+  const services = useMemo(
+    () => createServices(createApiClient({
+      token, householdId, onUnauthorized: clearSession,
+    })),
+    [token, householdId, clearSession],
   )
 
   useEffect(() => {
     if (!token) return
-    services.authService.me().then(setIdentity).catch(() => {})
-  }, [token, services, setIdentity])
+    baseServices.authService.me().then(setIdentity).catch(() => {})
+  }, [token, baseServices, setIdentity])
 
-  const monthData = useMonthData(services, token, month)
-  const extras = useMonthlyExtras(services, token, month)
-  const annualData = useAnnual(services, token, page === 'annual', year)
-  const balanceData = useBalance(services, token, page === 'balance')
-  const goalsData = useGoals(services, token)
+  // Switching workspace: drop the action banner and any open add
+  // dialog (its categories belong to the previous workspace).
+  const handleSelectHousehold = useCallback(id => {
+    setErr('')
+    setAddOpen(false)
+    selectHousehold(id)
+  }, [selectHousehold])
+
+  const monthData = useMonthData(services, token, month, householdId)
+  const extras = useMonthlyExtras(services, token, month, householdId)
+  const annualData = useAnnual(services, token, page === 'annual', year, householdId)
+  const balanceData = useBalance(services, token, page === 'balance', householdId)
+  const goalsData = useGoals(services, token, householdId)
   const actions = useBudgetActions({
     services, monthData, extras, reloadAnnual: annualData.reload, balanceData,
   })
@@ -193,7 +219,9 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
 
-  const openAdd = () => { setErr(''); setAddOpen(true) }
+  // Viewers cannot write; the shell add buttons are disabled too,
+  // this guards every other path to the dialog.
+  const openAdd = () => { if (isViewer) return; setErr(''); setAddOpen(true) }
 
   return (
     <AppThemeProvider themeKey={resolvedTheme}>
@@ -205,6 +233,11 @@ export default function App() {
           onAddTransaction={openAdd}
           displayName={displayName}
           onLogout={logout}
+          households={households}
+          activeHouseholdId={householdId}
+          activeHousehold={activeHousehold}
+          onSelectHousehold={handleSelectHousehold}
+          isViewer={isViewer}
         />
         <ContentColumn>
           <TopBar
@@ -213,6 +246,10 @@ export default function App() {
             onMonthChange={handleMonthChange}
             year={year}
             onYearChange={handleYearChange}
+            households={households}
+            activeHouseholdId={householdId}
+            activeHousehold={activeHousehold}
+            onSelectHousehold={handleSelectHousehold}
           />
           <Main id="main-content" tabIndex={-1}>
             <ErrorBoundary key={page}>
@@ -236,6 +273,11 @@ export default function App() {
                 email={email}
                 displayName={displayName}
                 onLogout={logout}
+                households={households}
+                activeHouseholdId={householdId}
+                activeHousehold={activeHousehold}
+                onSelectHousehold={handleSelectHousehold}
+                refreshHouseholds={refreshHouseholds}
               />
             </ErrorBoundary>
           </Main>
@@ -247,6 +289,7 @@ export default function App() {
         onAddTransaction={openAdd}
         displayName={displayName}
         onLogout={logout}
+        isViewer={isViewer}
       />
       {addOpen && (
         <AddTransactionDialog

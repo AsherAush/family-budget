@@ -17,6 +17,8 @@ export default function SettingsPage({
   onDeleteImported, onDeleteAll, onChangePassword,
   categoryRuleService, backupService, onRestored, onError, notify,
   authService, adminService, householdService,
+  households, activeHouseholdId, activeHousehold, onSelectHousehold,
+  refreshHouseholds,
 }) {
   const { busy: exporting, run, isBusy } = useAsyncAction()
   const exportCsv = async () => {
@@ -33,6 +35,11 @@ export default function SettingsPage({
       <AppearanceSection theme={theme} onThemeChange={onThemeChange} />
       {householdService && (
         <HouseholdPanel householdService={householdService}
+          households={households}
+          activeHouseholdId={activeHouseholdId}
+          activeHousehold={activeHousehold}
+          onSelectHousehold={onSelectHousehold}
+          refreshHouseholds={refreshHouseholds}
           onDataChanged={onRestored} notify={notify} onError={onError} />
       )}
       {authService && adminService && (

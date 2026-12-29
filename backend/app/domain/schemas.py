@@ -1,7 +1,7 @@
 from typing import Literal
 """API input schemas and output serializers."""
 from datetime import date as date_type
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from .models import CategoryRule, Transaction
 
 class RegisterIn(BaseModel):
@@ -86,3 +86,12 @@ class HouseholdInviteIn(BaseModel):
 
 class HouseholdRoleIn(BaseModel):
     role: Literal["editor", "viewer"]
+
+
+class HouseholdNameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _trim(cls, value):
+        return value.strip() if isinstance(value, str) else value
