@@ -32,7 +32,3 @@ export const Notice = styled.p`
   background: ${({ theme }) => theme.accentSoft};
   border: 1px solid color-mix(in srgb, ${({ theme }) => theme.accent} 30%, transparent);
 `
-export const SuccessText = styled.p`
-  margin: 0; color: ${({ theme }) => theme.income}; font-weight: 600;
-  line-height: 1.7;
-`

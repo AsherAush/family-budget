@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createApiClient } from './api/client.js'
 import { createServices } from './api/services.js'
+import AdminPendingBanner from './components/AdminPendingBanner.jsx'
 import GlobalErrorBanner from './components/GlobalErrorBanner.jsx'
 import LoginScreen from './components/LoginScreen.jsx'
 import ResetPasswordScreen from './components/auth/ResetPasswordScreen.jsx'
@@ -49,6 +50,7 @@ import { Main, SkipLink } from './components/ui/layout.js'
 export default function App() {
   const [err, setErr] = useState('')
   const [authNotice, setAuthNotice] = useState('')
+  const [pendingCount, setPendingCount] = useState(0)
   const [addOpen, setAddOpen] = useState(false)
   const [resetToken, setResetToken] = useState(
     () => new URLSearchParams(window.location.search).get('reset_token') || '')
@@ -96,10 +98,15 @@ export default function App() {
     [token, householdId, clearSession],
   )
 
+  // Refresh identity + admin pending-approval count on login and on
+  // every navigation, so the banner clears right after approving.
   useEffect(() => {
-    if (!token) return
-    baseServices.authService.me().then(setIdentity).catch(() => {})
-  }, [token, baseServices, setIdentity])
+    if (!token) { setPendingCount(0); return }
+    baseServices.authService.me().then(me => {
+      setIdentity(me)
+      setPendingCount(me.is_admin ? (me.pending_count || 0) : 0)
+    }).catch(() => {})
+  }, [token, baseServices, setIdentity, page])
 
   // Switching workspace: drop the action banner and any open add
   // dialog (its categories belong to the previous workspace).
@@ -307,6 +314,8 @@ export default function App() {
         />
       )}
       <GuidedTour open={tourOpen} onClose={closeTour} navigate={handleNavigate} currentPage={page} />
+      <AdminPendingBanner count={page === 'settings' ? 0 : pendingCount}
+        onOpenSettings={() => handleNavigate('settings')} />
       <GlobalErrorBanner message={err} onDismiss={() => setErr('')} />
       <Toasts toasts={toasts} onDismiss={dismiss} onPause={pause} onResume={resume} />
     </AppThemeProvider>

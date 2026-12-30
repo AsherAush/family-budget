@@ -13,6 +13,7 @@ from ..core.security import current_user
 from ..domain.models import User
 from ..repositories.repositories import UserRepository
 from ..services.approval import is_admin
+from ..services.approval_notifications import notify_user_decision
 from ..services.household import delete_user_household_rows
 
 router = APIRouter(tags=["admin"])
@@ -56,8 +57,11 @@ def list_users(admin: User = Depends(require_admin),
 def approve_user(user_id: int, admin: User = Depends(require_admin),
                  session: Session = Depends(get_db)):
     target = _target(session, user_id, admin)
+    changed = target.status != "approved"
     target.status = "approved"
     session.commit()
+    if changed:
+        notify_user_decision(target.email, target.name, "approved")
     return _serialize(target)
 
 
@@ -69,8 +73,10 @@ def reject_user(user_id: int, admin: User = Depends(require_admin),
     if target.status != "pending":
         raise HTTPException(400, "אפשר לדחות רק חשבון שממתין לאישור; "
                                  "חשבון פעיל אפשר לחסום")
+    email, name = target.email, target.name
     delete_user_household_rows(session, target)
     UserRepository(session).delete(target)
+    notify_user_decision(email, name, "rejected")
     return {"ok": True}
 
 
@@ -78,8 +84,11 @@ def reject_user(user_id: int, admin: User = Depends(require_admin),
 def block_user(user_id: int, admin: User = Depends(require_admin),
                session: Session = Depends(get_db)):
     target = _target(session, user_id, admin)
+    changed = target.status != "blocked"
     target.status = "blocked"
     session.commit()
+    if changed:
+        notify_user_decision(target.email, target.name, "blocked")
     return _serialize(target)
 
 
@@ -87,6 +96,9 @@ def block_user(user_id: int, admin: User = Depends(require_admin),
 def unblock_user(user_id: int, admin: User = Depends(require_admin),
                  session: Session = Depends(get_db)):
     target = _target(session, user_id, admin)
+    changed = target.status != "approved"
     target.status = "approved"
     session.commit()
+    if changed:
+        notify_user_decision(target.email, target.name, "unblocked")
     return _serialize(target)

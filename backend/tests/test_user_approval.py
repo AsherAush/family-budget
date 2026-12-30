@@ -166,3 +166,51 @@ def test_existing_approved_user_unaffected(monkeypatch):
     session.commit()
     session.close()
     assert login(email).status_code == 200
+
+
+def test_approval_notifications(monkeypatch):
+    """New pending -> admin email; decision -> user email; pending_count."""
+    from app.routers import admin as admin_router
+    sent = []
+    monkeypatch.setattr(
+        "app.services.approval_notifications.send_email",
+        lambda to, subject, body, attachment=None:
+            sent.append((to, subject, body)) or True)
+    monkeypatch.setenv("APP_BASE_URL", "https://example.com")
+    admin_email, admin_h = make_admin(monkeypatch)
+
+    email = unique_email("notify")
+    r = register(email)
+    assert r.json()['status'] == 'pending'
+    assert 'הפרטים התקבלו בהצלחה' in r.json()['message']
+    # Admin got the alert, with the new user's email + settings link.
+    assert len(sent) == 1 and sent[0][0] == admin_email
+    assert email in sent[0][2] and '#settings' in sent[0][2]
+    # In-app banner data: pending_count for admin only.
+    assert c.get('/auth/me', headers=admin_h).json()['pending_count'] >= 1
+
+    uid = [u for u in c.get('/admin/users', headers=admin_h).json()
+           if u['email'] == email][0]['id']
+    c.post(f'/admin/users/{uid}/approve', headers=admin_h)
+    assert sent[-1][0] == email and 'אושר' in sent[-1][1]
+    assert 'https://example.com' in sent[-1][2]
+    # Double approve (double-submit) does not email again.
+    n = len(sent)
+    c.post(f'/admin/users/{uid}/approve', headers=admin_h)
+    assert len(sent) == n
+
+    # Reject + block/unblock emails.
+    email2 = unique_email("notify2")
+    register(email2)
+    uid2 = [u for u in c.get('/admin/users', headers=admin_h).json()
+            if u['email'] == email2][0]['id']
+    c.post(f'/admin/users/{uid2}/reject', headers=admin_h)
+    assert sent[-1][0] == email2 and 'לא אושר' in sent[-1][2]
+
+    c.post(f'/admin/users/{uid}/block', headers=admin_h)
+    assert sent[-1][0] == email and 'נחסם' in sent[-1][1]
+    c.post(f'/admin/users/{uid}/unblock', headers=admin_h)
+    assert sent[-1][0] == email and 'שוחרר' in sent[-1][1]
+    # Non-admin pending_count is 0.
+    h = {'Authorization': 'Bearer ' + login(email).json()['access_token']}
+    assert c.get('/auth/me', headers=h).json()['pending_count'] == 0

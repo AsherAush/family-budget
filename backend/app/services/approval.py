@@ -18,8 +18,10 @@ from ..core.config import settings
 from ..domain.models import User
 from ..repositories.repositories import UserRepository
 
-PENDING_MESSAGE = ("החשבון נוצר וממתין לאישור מנהל המערכת. "
-                   "אחרי האישור אפשר יהיה להיכנס עם אותו אימייל וסיסמה.")
+PENDING_MESSAGE = ("תודה שנרשמת! הפרטים התקבלו בהצלחה. "
+                   "החשבון ממתין לאישור מנהל המערכת, "
+                   "ואחרי האישור תקבל עדכון במייל ותוכל להיכנס "
+                   "עם אותו אימייל וסיסמה.")
 BLOCKED_MESSAGE = "החשבון הזה חסום. פנה למנהל המערכת."
 
 

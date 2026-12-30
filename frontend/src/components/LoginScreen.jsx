@@ -4,7 +4,7 @@ import AuthBrand from './auth/AuthBrand.jsx'
 import ForgotPasswordForm from './auth/ForgotPasswordForm.jsx'
 import GoogleSignInButton from './auth/GoogleSignInButton.jsx'
 import PasswordField from './auth/PasswordField.jsx'
-import { SuccessText } from './auth/AuthForms.styles.js'
+import { Notice } from './auth/AuthForms.styles.js'
 import Icon from './icons/Icon.jsx'
 import { Button } from './ui/Button.jsx'
 import { ErrorText } from './ui/text.js'
@@ -99,7 +99,7 @@ export default function LoginScreen({ error, notice, onAuthenticate, onForgotPas
             <GoogleSignInButton loadConfig={loadAuthConfig}
               onGoogleLogin={onGoogleLogin} themeKey={themeKey}
               onError={setLocalError} />
-            {notice && <SuccessText role="status">{notice}</SuccessText>}
+            {notice && <Notice role="status">{notice}</Notice>}
             {(localError || error) && (
               <ErrorText role="alert">{localError || error}</ErrorText>
             )}
