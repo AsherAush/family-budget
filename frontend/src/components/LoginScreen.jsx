@@ -3,13 +3,14 @@ import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import AuthBrand from './auth/AuthBrand.jsx'
 import ForgotPasswordForm from './auth/ForgotPasswordForm.jsx'
 import GoogleSignInButton from './auth/GoogleSignInButton.jsx'
+import LandingIntro from './auth/LandingIntro.jsx'
 import PasswordField from './auth/PasswordField.jsx'
 import { Notice } from './auth/AuthForms.styles.js'
 import Icon from './icons/Icon.jsx'
 import { Button } from './ui/Button.jsx'
 import { ErrorText } from './ui/text.js'
 import {
-  Field, FieldHint, FieldLabel, LoginCard, LoginForm, LoginInput,
+  Field, FieldHint, FieldLabel, Layout, LoginCard, LoginForm, LoginInput,
   Screen, Tab, Tabs,
 } from './LoginScreen.styles.js'
 
@@ -46,6 +47,8 @@ export default function LoginScreen({ error, notice, onAuthenticate, onForgotPas
 
   return (
     <Screen>
+      <Layout>
+      <LandingIntro />
       <LoginCard as="div">
         <AuthBrand />
         {mode === 'forgot' ? (
@@ -87,7 +90,7 @@ export default function LoginScreen({ error, notice, onAuthenticate, onForgotPas
               <Button $variant="primary" $big $loading={busy} disabled={busy}>
                 {busy
                   ? (isRegister ? 'נרשם…' : 'נכנס…')
-                  : <><Icon name={isRegister ? 'plus' : 'check'} size={17} /> {isRegister ? 'יצירת חשבון' : 'כניסה'}</>}
+                  : <><Icon name={isRegister ? 'plus' : 'check'} size={17} /> {isRegister ? 'הרשמה ובקשת אישור' : 'כניסה למערכת'}</>}
               </Button>
               {!isRegister && (
                 <Button type="button" $variant="ghost" disabled={busy}
@@ -106,6 +109,7 @@ export default function LoginScreen({ error, notice, onAuthenticate, onForgotPas
           </>
         )}
       </LoginCard>
+      </Layout>
     </Screen>
   )
 }

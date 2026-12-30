@@ -10,6 +10,19 @@ export const Screen = styled.div`
     radial-gradient(560px 320px at 85% -5%, ${({ theme }) => theme.accentSoft}, transparent 70%),
     ${({ theme }) => theme.bg};
 `
+export const Layout = styled.main`
+  width: min(1080px, 100%);
+  display: grid; gap: ${({ theme }) => theme.spacing[6]};
+  align-items: center; justify-items: center;
+  grid-template-areas: "card" "intro";
+  > :first-child { grid-area: intro; }
+  > :last-child { grid-area: card; }
+  @media (min-width: 900px) {
+    grid-template-columns: 1.15fr 420px;
+    grid-template-areas: "intro card";
+    justify-items: stretch;
+  }
+`
 export const LoginCard = styled(Card)`
   width: min(420px, 100%); text-align: center;
   padding: ${({ theme }) => theme.spacing[8]} ${({ theme }) => theme.spacing[6]};
