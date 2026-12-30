@@ -101,6 +101,7 @@ export function createServices(client) {
     get: () => client.request('/reminders'),
     save: settings => client.request('/reminders', { method: 'PUT',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) }),
+    sendMonthEmail: month => client.request('/reports/month/email', jsonPost({ month })),
   }
 
   const backupService = {

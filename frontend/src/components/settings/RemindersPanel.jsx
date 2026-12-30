@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAsyncAction } from '../../hooks/useAsyncAction.js'
 import { Button } from '../ui/Button.jsx'
 import { Muted } from '../ui/text.js'
+import MonthEmailPanel from './MonthEmailPanel.jsx'
 import { Row, TimeInput, Wrap } from './RemindersPanel.styles.js'
 
 const ITEMS = [
@@ -62,6 +63,8 @@ export default function RemindersPanel({ reminderService, notify, onError }) {
         disabled={busy} onClick={save}>
         {busy ? 'שומר…' : 'שמירת תזכורות'}
       </Button>
+      <MonthEmailPanel reminderService={reminderService}
+        notify={notify} onError={onError} />
     </Wrap>
   )
 }
