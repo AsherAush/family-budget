@@ -34,7 +34,7 @@ class FakeSMTP:
 
 def _setup(monkeypatch, **env):
     FakeSMTP.instances = []
-    for key in ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"):
+    for key in ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM", "BREVO_API_KEY", "BREVO_SENDER_EMAIL", "BREVO_SENDER_NAME"):
         monkeypatch.delenv(key, raising=False)
     for key, value in env.items():
         monkeypatch.setenv(key, value)
@@ -71,4 +71,61 @@ def test_smtp_failure_returns_false_not_raise(monkeypatch):
             raise mailer.smtplib.SMTPAuthenticationError(535, b"bad credentials")
 
     monkeypatch.setattr(mailer.smtplib, "SMTP", Boom)
+    assert mailer.send_email("to@example.com", "hi", "body") is False
+
+
+class FakeResponse:
+    def __init__(self, status_code, text=""):
+        self.status_code = status_code
+        self.text = text
+
+
+def _setup_brevo(monkeypatch, status=201):
+    _setup(monkeypatch)
+    for key in ("BREVO_API_KEY", "BREVO_SENDER_EMAIL", "BREVO_SENDER_NAME"):
+        monkeypatch.delenv(key, raising=False)
+    calls = []
+    def fake_post(url, json=None, headers=None, timeout=None):
+        calls.append((url, json, headers))
+        return FakeResponse(status, '{"messageId":"x"}' if status < 300 else '{"code":"unauthorized"}')
+    monkeypatch.setattr(mailer.httpx, "post", fake_post)
+    return calls
+
+
+def test_brevo_preferred_over_smtp_with_attachment(monkeypatch):
+    calls = _setup_brevo(monkeypatch)
+    monkeypatch.setenv("BREVO_API_KEY", " xkeysib-test ")
+    monkeypatch.setenv("SMTP_FROM", "sender@example.com")
+    monkeypatch.setenv("SMTP_HOST", "smtp.gmail.com")  # must NOT be used
+    ok = mailer.send_email("to@example.com", "גיבוי", "body",
+                           ("backup.json", b'{"a":1}', "json"))
+    assert ok is True
+    assert FakeSMTP.instances == []
+    url, payload, headers = calls[0]
+    assert url == "https://api.brevo.com/v3/smtp/email"
+    assert headers["api-key"] == "xkeysib-test"
+    assert payload["sender"]["email"] == "sender@example.com"
+    assert payload["to"] == [{"email": "to@example.com"}]
+    assert payload["textContent"] == "body"
+    import base64
+    assert base64.b64decode(payload["attachment"][0]["content"]) == b'{"a":1}'
+    assert payload["attachment"][0]["name"] == "backup.json"
+    assert mailer.email_configured() is True
+
+
+def test_brevo_sender_email_overrides_and_failure_returns_false(monkeypatch):
+    calls = _setup_brevo(monkeypatch, status=401)
+    monkeypatch.setenv("BREVO_API_KEY", "xkeysib-test")
+    monkeypatch.setenv("BREVO_SENDER_EMAIL", "verified@example.com")
+    monkeypatch.setenv("SMTP_FROM", "other@example.com")
+    assert mailer.send_email("to@example.com", "hi", "body") is False
+    assert calls[0][1]["sender"]["email"] == "verified@example.com"
+    assert "attachment" not in calls[0][1]
+
+
+def test_brevo_key_without_sender_not_configured(monkeypatch):
+    _setup_brevo(monkeypatch)
+    monkeypatch.setenv("BREVO_API_KEY", "xkeysib-test")
+    assert mailer.brevo_configured() is False
+    assert mailer.email_configured() is False
     assert mailer.send_email("to@example.com", "hi", "body") is False

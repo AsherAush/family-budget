@@ -1,4 +1,10 @@
-"""SMTP delivery, env-configured, graceful no-op when unconfigured."""
+"""Email delivery, env-configured, graceful no-op when unconfigured.
+
+Preferred: Brevo HTTPS API (BREVO_API_KEY) — works on hosts that block
+outbound SMTP ports, e.g. Render's free tier ("Network is unreachable"
+on smtp.gmail.com:587). Fallback: classic SMTP (SMTP_HOST) for local use.
+"""
+import base64
 import logging
 import os
 import re
@@ -6,7 +12,11 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 
+import httpx
+
 logger = logging.getLogger(__name__)
+
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 
 
 def _env(name):
@@ -23,14 +33,76 @@ def _smtp_password():
     return re.sub(r"\s+", "", _env("SMTP_PASSWORD"))
 
 
+def _sender_email():
+    return _env("BREVO_SENDER_EMAIL") or _env("SMTP_FROM") or _env("SMTP_USER")
+
+
+def brevo_configured():
+    return bool(_env("BREVO_API_KEY") and _sender_email())
+
+
 def smtp_configured():
-    return bool(_env("SMTP_HOST"))
+    """True when any email route is configured (Brevo API or SMTP).
+
+    Name kept for existing callers/frontend field; prefer email_configured().
+    """
+    return brevo_configured() or bool(_env("SMTP_HOST"))
+
+
+def email_configured():
+    return smtp_configured()
 
 
 def send_email(to_email, subject, body, attachment=None):
     """attachment: (filename, bytes, subtype) optional. Returns True if sent."""
+    if not to_email:
+        return False
+    if brevo_configured():
+        return _send_brevo(to_email.strip(), subject, body, attachment)
+    return _send_smtp(to_email.strip(), subject, body, attachment)
+
+
+def _send_brevo(to_email, subject, body, attachment=None):
+    payload = {
+        "sender": {
+            "email": _sender_email(),
+            "name": _env("BREVO_SENDER_NAME") or "התקציב שלנו",
+        },
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "textContent": body,
+    }
+    if attachment:
+        filename, data, _subtype = attachment
+        payload["attachment"] = [{
+            "name": filename,
+            "content": base64.b64encode(data).decode("ascii"),
+        }]
+    try:
+        response = httpx.post(
+            BREVO_API_URL,
+            json=payload,
+            headers={
+                "api-key": _env("BREVO_API_KEY"),
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            timeout=20,
+        )
+    except Exception as exc:  # log the reason, never the api key
+        logger.error("Brevo send failed: %s: %s", type(exc).__name__, exc)
+        return False
+    if response.status_code in (200, 201, 202):
+        return True
+    # Brevo error body has code/message (e.g. sender not verified); no secrets.
+    logger.error("Brevo send failed: HTTP %s: %s",
+                 response.status_code, response.text[:500])
+    return False
+
+
+def _send_smtp(to_email, subject, body, attachment=None):
     host = _env("SMTP_HOST")
-    if not host or not to_email:
+    if not host:
         return False
     user = _env("SMTP_USER")
     msg = EmailMessage()
@@ -38,7 +110,7 @@ def send_email(to_email, subject, body, attachment=None):
     # Gmail rejects/rewrites a From that is not the authenticated account,
     # so fall back to SMTP_USER when SMTP_FROM is unset.
     msg["From"] = _env("SMTP_FROM") or user or "no-reply@localhost"
-    msg["To"] = to_email.strip()
+    msg["To"] = to_email
     msg.set_content(body)
     if attachment:
         filename, data, subtype = attachment

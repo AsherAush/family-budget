@@ -48,7 +48,7 @@ def put_reminders(body: ReminderIn, user: User = Depends(current_user),
 @router.post("/backup/email")
 def backup_to_email(user: User = Depends(current_user), session: Session = Depends(get_db)):
     if not smtp_configured():
-        raise HTTPException(503, "שליחת מייל עדיין לא הוגדרה בשרת (SMTP)")
+        raise HTTPException(503, "שליחת מייל עדיין לא הוגדרה בשרת")
     try:
         ok = send_backup_email(session, user, user.data_owner_id)
     except Exception:

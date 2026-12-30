@@ -13,7 +13,13 @@ services:
         sync: false # paste the Supabase CLOUD_DATABASE_URL value here
       - key: JWT_SECRET
         generateValue: true
-      # Optional password-reset email (fill later, or leave empty)
+      # Email (reminders/backup/reset): Render free blocks outbound SMTP,
+      # so use Brevo HTTPS API. BREVO_API_KEY + verified sender in SMTP_FROM.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false # optional; defaults to SMTP_FROM / SMTP_USER
+      # SMTP fallback (local use only; blocked on Render free)
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
