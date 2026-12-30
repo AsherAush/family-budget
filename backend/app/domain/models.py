@@ -172,3 +172,18 @@ class ReminderLog(Base):
     kind = Column(String, nullable=False)
     period_key = Column(String, nullable=False)
     sent_at = Column(DateTime, default=datetime.utcnow, nullable=True)
+
+class CustomReminder(Base):
+    """User-created email reminder (plain text or month data)."""
+    __tablename__ = "custom_reminders"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    text = Column(String, default="", nullable=False)
+    kind = Column(String, default="plain", nullable=False)  # plain|month_current|month_previous
+    schedule = Column(String, default="weekly", nullable=False)  # weekly|monthly|once
+    weekday = Column(Integer, nullable=True)       # Mon=0..Sun=6 (weekly)
+    day_of_month = Column(Integer, nullable=True)  # 1..31, clamped (monthly)
+    once_date = Column(Date, nullable=True)        # one-time date
+    time = Column(String, default="09:00", nullable=False)
+    enabled = Column(Integer, default=1, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=True)

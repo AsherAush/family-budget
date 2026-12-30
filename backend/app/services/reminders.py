@@ -10,10 +10,11 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from ..domain.models import (Budget, RecurringRule, ReminderLog,
+from ..domain.models import (Budget, CustomReminder, RecurringRule, ReminderLog,
                              ReminderSettings, Transaction, User)
 from .backup import export_backup
 from .mailer import email_configured, send_email
+from .month_email import month_email_payload
 
 TZ = ZoneInfo("Asia/Jerusalem")
 FIELDS = ("daily_enabled","daily_time","friday_enabled","friday_time",
@@ -100,6 +101,49 @@ def notify_income(session, user, tx):
         "נכנסה הכנסה 💰",
         f"נרשמה הכנסה של {_money(tx.amount)} ({tx.subcategory or tx.category}) בתאריך {tx.date.isoformat()}.\n{_base()}")
 
+def custom_due(reminder, today):
+    """Period key if this custom reminder should fire today, else None.
+
+    One-time reminders also fire late (catch-up after Render sleep);
+    weekly/monthly only on their day, monthly clamped to month end.
+    """
+    if reminder.schedule == "once":
+        if reminder.once_date and today >= reminder.once_date:
+            return reminder.once_date.isoformat()
+        return None
+    if reminder.schedule == "weekly":
+        return today.isoformat() if today.weekday() == reminder.weekday else None
+    if reminder.schedule == "monthly":
+        last = monthrange(today.year, today.month)[1]
+        day = min(reminder.day_of_month or 1, last)
+        return today.isoformat() if today.day == day else None
+    return None
+
+def _run_custom(session, user, now, today):
+    sent = 0
+    rows = (session.query(CustomReminder)
+            .filter_by(user_id=user.id, enabled=1).all())
+    for r in rows:
+        period = custom_due(r, today)
+        if not period or not _due(now, r.time):
+            continue
+        kind = f"custom-{r.id}"
+        if r.kind in ("month_current", "month_previous"):
+            month = today.isoformat()[:7]
+            if r.kind == "month_previous":
+                month = (today.replace(day=1) - timedelta(days=1)).isoformat()[:7]
+            subject, body, attachment = month_email_payload(session, user.id, month)
+            if r.text.strip():
+                body = r.text.strip() + "\n\n" + body
+            sent += _send(session, user, kind, period, subject, body, attachment)
+        else:
+            text = r.text.strip() or "תזכורת מהתקציב שלנו"
+            sent += _send(session, user, kind, period,
+                          "תזכורת — התקציב שלנו",
+                          text + (f"\n{_base()}" if _base() else ""))
+    return sent
+
+
 def run_once(session, now=None):
     """Check every approved user; send whatever is due. Returns sent count."""
     now = now or datetime.now(TZ)
@@ -108,6 +152,7 @@ def run_once(session, now=None):
         return 0
     users = session.query(User).filter(User.status == "approved").all()
     for user in users:
+        sent += _run_custom(session, user, now, today)
         s = session.query(ReminderSettings).filter_by(user_id=user.id).first()
         if not s:
             continue

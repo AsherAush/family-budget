@@ -102,6 +102,13 @@ export function createServices(client) {
     save: settings => client.request('/reminders', { method: 'PUT',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) }),
     sendMonthEmail: month => client.request('/reports/month/email', jsonPost({ month })),
+    listCustom: () => client.request('/reminders/custom'),
+    createCustom: body => client.request('/reminders/custom', jsonPost(body)),
+    updateCustom: (id, body) => client.request('/reminders/custom/' + id,
+      { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body) }),
+    deleteCustom: id => client.request('/reminders/custom/' + id,
+      { method: 'DELETE' }),
   }
 
   const backupService = {

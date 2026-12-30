@@ -35,8 +35,8 @@ def _csv_bytes(rows):
     return ("﻿" + buf.getvalue()).encode("utf-8")
 
 
-def send_month_email(session, user, owner_id, month):
-    """month: 'YYYY-MM' (validated by caller). Returns True if sent."""
+def month_email_payload(session, owner_id, month):
+    """(subject, body, attachment) for a month; caller sends it."""
     rows = sorted(
         (t for t in session.query(Transaction).filter_by(user_id=owner_id).all()
          if t.date.isoformat().startswith(month)),
@@ -59,6 +59,11 @@ def send_month_email(session, user, owner_id, month):
     lines += ["", "מצורף קובץ CSV עם כל תנועות החודש."]
     if base:
         lines.append(base)
-    return send_email(
-        user.email, f"נתוני חודש {label} — התקציב שלנו", "\n".join(lines),
-        (f"family-budget-{month}.csv", _csv_bytes(rows), "csv"))
+    return (f"נתוני חודש {label} — התקציב שלנו", "\n".join(lines),
+            (f"family-budget-{month}.csv", _csv_bytes(rows), "csv"))
+
+
+def send_month_email(session, user, owner_id, month):
+    """month: 'YYYY-MM' (validated by caller). Returns True if sent."""
+    subject, body, attachment = month_email_payload(session, owner_id, month)
+    return send_email(user.email, subject, body, attachment)
