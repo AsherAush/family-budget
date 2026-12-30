@@ -1,7 +1,8 @@
-"""Password reset tokens + optional SMTP delivery."""
-import hashlib, os, secrets, smtplib
+"""Password reset tokens + optional SMTP delivery (via services.mailer)."""
+import hashlib, os, secrets
 from datetime import datetime, timedelta
-from email.message import EmailMessage
+
+from .mailer import send_email, smtp_configured
 
 def make_token():
     token = secrets.token_urlsafe(32)
@@ -14,19 +15,11 @@ def token_matches(token, stored_hash, expires_at):
 
 def send_reset_email(to_email, token):
     """Send via SMTP if configured in env; returns True if sent."""
-    host = os.getenv("SMTP_HOST")
-    if not host:
+    if not smtp_configured():
         return False
-    base = os.getenv("APP_BASE_URL", "http://localhost:5173")
-    msg = EmailMessage()
-    msg["Subject"] = "איפוס סיסמה - תקציב משפחתי"
-    msg["From"] = os.getenv("SMTP_FROM", os.getenv("SMTP_USER", "no-reply@localhost"))
-    msg["To"] = to_email
-    msg.set_content(f"לאיפוס הסיסמה לחץ על הקישור (תקף לשעה):\n{base}/?reset_token={token}\n")
-    port = int(os.getenv("SMTP_PORT", "587"))
-    with smtplib.SMTP(host, port, timeout=15) as smtp:
-        smtp.starttls()
-        if os.getenv("SMTP_USER"):
-            smtp.login(os.getenv("SMTP_USER"), os.getenv("SMTP_PASSWORD", ""))
-        smtp.send_message(msg)
-    return True
+    base = (os.getenv("APP_BASE_URL") or "http://localhost:5173").strip().rstrip("/")
+    return send_email(
+        to_email,
+        "איפוס סיסמה - תקציב משפחתי",
+        f"לאיפוס הסיסמה לחץ על הקישור (תקף לשעה):\n{base}/?reset_token={token}\n",
+    )
