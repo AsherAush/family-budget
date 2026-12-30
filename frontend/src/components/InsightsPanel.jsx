@@ -1,4 +1,4 @@
-import { monthLabel } from '../utils/format.js'
+import { fmt, monthLabel } from '../utils/format.js'
 import Icon from './icons/Icon.jsx'
 import { Button } from './ui/Button.jsx'
 import TrendChart from './insights/TrendChart.jsx'
@@ -44,6 +44,13 @@ export default function InsightsPanel({ insights, summary, month, onNavigate }) 
         <ForecastCard insights={insights} onNavigate={onNavigate} />
         <HighlightsCard insights={insights} onNavigate={onNavigate} />
       </InsightGrid>
+      {insights.comparison && insights.previous_month && (
+        <p role="status">
+          מול {prevLabel}: הכנסות {fmt(insights.comparison.current.income)} (היו {fmt(insights.comparison.previous.income)}) ·
+          הוצאות {fmt(insights.comparison.current.expense)} (היו {fmt(insights.comparison.previous.expense)}) ·
+          נטו {fmt(insights.comparison.net_current)} ({insights.comparison.net_change >= 0 ? '+' : ''}{fmt(insights.comparison.net_change)})
+        </p>
+      )}
       <TrendChart trend={insights.monthly_trend} weekday={insights.weekday_expense} />
       <MoversPanel movers={insights.category_movers} prevLabel={prevLabel}
         onNavigate={onNavigate} />

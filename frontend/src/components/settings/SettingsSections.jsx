@@ -90,7 +90,7 @@ export function AppearanceSection({ theme, onThemeChange }) {
 
 /** Data: CSV export (labeled scope), learned rules, danger zone. */
 export function DataSection({
-  exporting, onExportCsv, categoryRuleService, backupService, onRestored,
+  exporting, onExportCsv, categoryRuleService, backupService, importService, onRestored,
   onDeleteImported, onDeleteAll, onError, notify,
 }) {
   return (
@@ -107,7 +107,7 @@ export function DataSection({
         </Button>
       </div>
       <Divider />
-      <BackupPanel backupService={backupService} notify={notify}
+      <BackupPanel backupService={backupService} importService={importService} notify={notify}
         onError={onError} onRestored={onRestored} />
       <Divider />
       <CategoryRulesPanel categoryRuleService={categoryRuleService}

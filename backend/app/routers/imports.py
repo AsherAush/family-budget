@@ -17,6 +17,19 @@ async def import_bank(file: UploadFile = File(...), user: User = Depends(current
                                 CategoryRuleService(CategoryRuleRepository(session)))
     return service.import_file(user.data_owner_id, file.filename or "", await read_limited(file))
 
+@router.post("/import/excel")
+async def import_excel(year: int | None = None, file: UploadFile = File(...),
+                       user: User = Depends(current_user),
+                       session: Session = Depends(get_db)):
+    from datetime import date as _date
+    from ..services.excel_import import import_tradingil
+    try:
+        return import_tradingil(session, user.data_owner_id,
+                                await read_limited(file), year or _date.today().year)
+    except Exception:
+        session.rollback()
+        raise HTTPException(422, "לא הצלחתי לקרוא את קובץ האקסל")
+
 @router.post("/import/invoice")
 async def import_invoice(file: UploadFile = File(...), user: User = Depends(current_user),
                          session: Session = Depends(get_db)):

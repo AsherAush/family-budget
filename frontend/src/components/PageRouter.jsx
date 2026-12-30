@@ -45,6 +45,7 @@ export default function PageRouter({
           budgets={extras.budgets}
           goals={goalsData.goals}
           transactions={monthData.txs}
+          transactionService={services.transactionService}
           structure={monthData.structure}
           month={month}
           loading={monthData.loading}
@@ -73,6 +74,7 @@ export default function PageRouter({
           subTotals={monthData.subTotals}
           catTotals={monthData.catTotals}
           transactions={monthData.txs}
+          transactionService={services.transactionService}
           loading={monthData.loading}
           error={monthData.error}
           onRetry={monthData.reload}
@@ -195,6 +197,9 @@ export default function PageRouter({
           onSelectHousehold={onSelectHousehold}
           refreshHouseholds={refreshHouseholds}
           backupService={services.backupService}
+          reminderService={services.reminderService}
+          importService={services.importService}
+          transactionService={services.transactionService}
           onRestored={() => {
             monthData.reload(); extras.reload()
             goalsData.reload(); balanceData.reload()

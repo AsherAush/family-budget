@@ -5,7 +5,7 @@ import { fmt, formatDate } from '../../utils/format.js'
 import { notifyUndo, transactionSnapshot } from '../../hooks/useUndoDelete.js'
 import { ActionsCell, AmtCell, DeleteButton, DuplicateButton, EditButton, MutedCell } from './TransactionRow.styles.js'
 
-export default function TransactionRow({ t, onEdit, onDelete, onRestore, onDuplicate, notify, onError }) {
+export default function TransactionRow({ t, onEdit, onDelete, onRestore, onDuplicate, notify, onError, selected, onToggleSelect }) {
   const [duplicating, setDuplicating] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const inFlight = useRef(false)
@@ -34,6 +34,11 @@ export default function TransactionRow({ t, onEdit, onDelete, onRestore, onDupli
   }
   return (
     <tr>
+      {onToggleSelect && (
+        <td><input type="checkbox" checked={!!selected}
+          aria-label={'בחירת תנועה ' + t.category}
+          onChange={() => onToggleSelect(t.id)} /></td>
+      )}
       <MutedCell><time dateTime={t.date}>{formatDate(t.date)}</time></MutedCell>
       <td><CategoryIcon category={t.category} /> {t.category}{t.subcategory ? ' · ' + t.subcategory : ''}</td>
       <MutedCell>{t.note || ''}</MutedCell>

@@ -54,6 +54,13 @@ def insights(rows, month):
                      key=lambda t: -t.amount)[:5]
     return {
         "month": month, "previous_month": prev,
+        "comparison": {
+            "current": {k: round(v,2) for k,v in cur.items()},
+            "previous": {k: round(v,2) for k,v in prv.items()},
+            "net_current": round(cur["income"]-cur["expense"]-cur["saving"],2),
+            "net_previous": round(prv["income"]-prv["expense"]-prv["saving"],2),
+            "net_change": round((cur["income"]-cur["expense"]-cur["saving"])-(prv["income"]-prv["expense"]-prv["saving"]),2),
+        },
         "income_change_pct": pct(cur["income"], prv["income"]),
         "expense_change_pct": pct(cur["expense"], prv["expense"]),
         "saving_rate": round(cur["saving"] / cur["income"] * 100) if cur["income"] else 0,

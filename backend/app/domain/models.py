@@ -144,3 +144,31 @@ class HouseholdInvite(Base):
     status = Column(String, nullable=False, default="pending")
     invited_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=True)
+
+class ReminderSettings(Base):
+    """Per-user email reminder preferences (one row per user)."""
+    __tablename__ = "reminder_settings"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, unique=True, nullable=False)
+    daily_enabled = Column(Integer, default=0, nullable=False)
+    daily_time = Column(String, default="20:00", nullable=False)
+    friday_enabled = Column(Integer, default=1, nullable=False)
+    friday_time = Column(String, default="10:00", nullable=False)
+    budget_alert_enabled = Column(Integer, default=1, nullable=False)
+    recurring_alert_enabled = Column(Integer, default=1, nullable=False)
+    monthly_summary_enabled = Column(Integer, default=1, nullable=False)
+    income_alert_enabled = Column(Integer, default=0, nullable=False)
+    backup_enabled = Column(Integer, default=0, nullable=False)
+    backup_weekday = Column(Integer, default=4, nullable=False)  # Mon=0..Sun=6, Fri=4
+    backup_time = Column(String, default="09:00", nullable=False)
+
+class ReminderLog(Base):
+    """Idempotency ledger: one send per user/type/period key."""
+    __tablename__ = "reminder_logs"
+    __table_args__ = (UniqueConstraint("user_id", "kind", "period_key",
+                                       name="uq_reminder_log"),)
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    kind = Column(String, nullable=False)
+    period_key = Column(String, nullable=False)
+    sent_at = Column(DateTime, default=datetime.utcnow, nullable=True)

@@ -65,6 +65,19 @@ def match_rules(rules, description: str | None):
                 contains = rule
     if contains is not None:
         return contains.type, contains.category, contains.subcategory or ""
+    # Fuzzy: most pattern tokens present in text (branch numbers etc.
+    # stripped), so "שופרסל דיל 123" learns from "שופרסל דיל".
+    text_tokens = {t for t in text.split() if not t.isdigit()}
+    best, best_score = None, 0.0
+    for rule in rules:
+        tokens = {t for t in rule.pattern.split() if not t.isdigit()}
+        if len(tokens) < 2:
+            continue  # single short token: exact/contains only
+        score = len(tokens & text_tokens) / len(tokens)
+        if score > best_score:
+            best, best_score = rule, score
+    if best is not None and best_score >= 0.6:
+        return best.type, best.category, best.subcategory or ""
     return None
 
 

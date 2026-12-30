@@ -99,6 +99,13 @@ export default function GoalCard({ goal, color, onAddMoney, onUpdate, onDelete, 
               ? <><Icon name="trophy" size={15} /> היעד הושג</>
               : 'נשאר עוד ' + fmt(goal.remaining)}
           </Remaining>
+          {!done && (goal.eta_months || goal.monthly_needed) && (
+            <SubNote>
+              {goal.eta_months ? 'בקצב החיסכון הנוכחי: כ־' + goal.eta_months + ' חודשים' : ''}
+              {goal.monthly_needed ? ' · צריך כ־' + fmt(goal.monthly_needed) + ' בחודש' : ''}
+              {goal.on_track === true ? ' · במסלול ✓' : goal.on_track === false ? ' · לא במסלול' : ''}
+            </SubNote>
+          )}
           {goal.target_date && (
             <SubNote>
               <Icon name="calendar" size={13} /> עד {formatDate(goal.target_date, { year: true })}

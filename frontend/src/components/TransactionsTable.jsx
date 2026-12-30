@@ -20,12 +20,40 @@ import { Actions, TableScroll, TxTable } from './TransactionsTable.styles.js'
  */
 export default function TransactionsTable({
   id, month, transactions, structure, onDelete, onRestore, onUpdate, onDuplicate,
-  onExport, onAddClick, notify, onError,
+  onExport, onAddClick, notify, onError, transactionService,
 }) {
   const {
     query, setQuery, typeFilter, setTypeFilter, sort, setSort, visible, visibleTotal,
   } = useTransactionFilter(transactions)
   const [editing, setEditing] = useState(null)
+  const [allMonths, setAllMonths] = useState(false)
+  const [globalRows, setGlobalRows] = useState(null)
+  const [selected, setSelected] = useState(() => new Set())
+  const { busy: bulkBusy, run: runBulk, isBusy: bulkIsBusy } = useAsyncAction()
+  const shown = allMonths && globalRows ? globalRows : visible
+  const toggleSelect = id => setSelected(prev => {
+    const next = new Set(prev)
+    next.has(id) ? next.delete(id) : next.add(id)
+    return next
+  })
+  const searchEverywhere = async () => {
+    if (!query.trim() || !transactionService) return
+    try {
+      setGlobalRows(await transactionService.searchAll(query.trim()))
+      setAllMonths(true); setSelected(new Set())
+    } catch (e) { onError(e.message) }
+  }
+  const bulkDelete = async () => {
+    if (!selected.size || bulkIsBusy()) return
+    try {
+      await runBulk(async () => {
+        const res = await transactionService.bulkDelete([...selected])
+        notify('נמחקו ' + res.deleted + ' תנועות')
+        setGlobalRows(rows => rows?.filter(t => !selected.has(t.id)) ?? rows)
+        setSelected(new Set())
+      })
+    } catch (e) { onError(e.message) }
+  }
   const { busy: exporting, run: runExport, isBusy: exportBusy } = useAsyncAction()
 
   const duplicate = async t => {
@@ -74,6 +102,19 @@ export default function TransactionsTable({
         </Actions>
       )}
     >
+      <Actions>
+        <Button type="button" $variant="soft" disabled={!query.trim()}
+          onClick={searchEverywhere}>חיפוש בכל החודשים</Button>
+        {allMonths && (
+          <Button type="button" onClick={() => { setAllMonths(false); setGlobalRows(null); setSelected(new Set()) }}>
+            חזרה לחודש הנצפה</Button>
+        )}
+        {selected.size > 0 && (
+          <Button type="button" $variant="danger" disabled={bulkBusy}
+            $loading={bulkBusy} onClick={bulkDelete}>
+            מחיקת {selected.size} תנועות שנבחרו</Button>
+        )}
+      </Actions>
       <TransactionSearchBar
         searchRef={searchRef}
         query={query} setQuery={setQuery}
@@ -82,7 +123,7 @@ export default function TransactionsTable({
         visibleCount={visible.length} totalCount={transactions.length}
         visibleTotal={visibleTotal}
       />
-      {visible.length > 0 && (
+      {shown.length > 0 && (
         <TableScroll>
           <TxTable>
             <caption className="visually-hidden-caption">
@@ -90,6 +131,7 @@ export default function TransactionsTable({
             </caption>
             <thead>
               <tr>
+                <th scope="col"><span className="visually-hidden-caption">בחירה</span></th>
                 <th scope="col">תאריך</th>
                 <th scope="col">קטגוריה</th>
                 <th scope="col">הערה</th>
@@ -98,7 +140,7 @@ export default function TransactionsTable({
               </tr>
             </thead>
             <tbody>
-              {visible.map(t => (
+              {shown.map(t => (
                 <TransactionRow
                   key={t.id}
                   t={t}
@@ -108,6 +150,7 @@ export default function TransactionsTable({
                   notify={notify}
                   onError={onError}
                   onDuplicate={onDuplicate ? duplicate : undefined}
+                  selected={selected.has(t.id)} onToggleSelect={toggleSelect}
                 />
               ))}
             </tbody>
@@ -127,7 +170,7 @@ export default function TransactionsTable({
           )}
         />
       )}
-      {transactions.length > 0 && !visible.length && (
+      {transactions.length > 0 && !shown.length && !allMonths && (
         <EmptyState
           compact
           icon="search"

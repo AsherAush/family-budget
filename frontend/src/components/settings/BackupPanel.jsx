@@ -17,7 +17,7 @@ const SECTION_LABELS = {
  * dedupe on the server); replace wipes current data first and
  * therefore asks for explicit confirmation.
  */
-export default function BackupPanel({ backupService, notify, onError, onRestored }) {
+export default function BackupPanel({ backupService, importService, notify, onError, onRestored }) {
   const [mode, setMode] = useState('merge')
   const [result, setResult] = useState(null)
   const fileRef = useRef(null)
@@ -90,6 +90,29 @@ export default function BackupPanel({ backupService, notify, onError, onRestored
           aria-label="בחירת קובץ גיבוי" disabled={busy}
           onChange={e => { restore(e.target.files?.[0]); e.target.value = '' }} />
       </BackupActions>
+      <BackupActions>
+        <Button type="button" disabled={busy} onClick={async () => {
+          if (isBusy()) return
+          try { await run(async () => { await backupService.emailNow(); notify('הגיבוי נשלח למייל שלך') }) }
+          catch (e) { onError(e.message) }
+        }}>שליחת גיבוי למייל עכשיו</Button>
+      </BackupActions>
+      {importService && (
+        <div>
+          <h3>ייבוא מהאקסל הישן</h3>
+          <Muted as="p">קובץ התקציב הישן (לשוניות חודשים): הסכומים ייכנסו כתנועות לשנה הנוכחית, בלי כפילויות.</Muted>
+          <input type="file" accept=".xlsx" aria-label="בחירת קובץ אקסל ישן" disabled={busy}
+            onChange={async e => {
+              const file = e.target.files?.[0]; e.target.value = ''
+              if (!file || isBusy()) return
+              try { await run(async () => {
+                const res = await importService.excel(file, new Date().getFullYear())
+                notify('יובאו ' + res.imported + ' תנועות מהאקסל' + (res.skipped ? ', דולגו ' + res.skipped + ' כפילויות' : ''))
+                onRestored?.()
+              }) } catch (err) { onError(err.message) }
+            }} />
+        </div>
+      )}
       {result && (
         <ResultBox role="status">
           {Object.entries(result.counts).map(([section, counts]) => (

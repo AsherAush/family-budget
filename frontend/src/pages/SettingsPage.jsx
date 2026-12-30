@@ -3,6 +3,8 @@ import {
 } from '../components/settings/SettingsSections.jsx'
 import AdminUsersPanel from '../components/settings/AdminUsersPanel.jsx'
 import HouseholdPanel from '../components/settings/HouseholdPanel.jsx'
+import RemindersPanel from '../components/settings/RemindersPanel.jsx'
+import Panel from '../components/ui/Panel.jsx'
 import { useAsyncAction } from '../hooks/useAsyncAction.js'
 import { SettingsStack } from './SettingsPage.styles.js'
 
@@ -18,7 +20,7 @@ export default function SettingsPage({
   categoryRuleService, backupService, onRestored, onError, notify,
   authService, adminService, householdService,
   households, activeHouseholdId, activeHousehold, onSelectHousehold,
-  refreshHouseholds, onStartTour,
+  refreshHouseholds, onStartTour, reminderService, importService,
 }) {
   const { busy: exporting, run, isBusy } = useAsyncAction()
   const exportCsv = async () => {
@@ -46,9 +48,15 @@ export default function SettingsPage({
         <AdminUsersPanel authService={authService} adminService={adminService}
           notify={notify} onError={onError} />
       )}
+      {reminderService && (
+        <Panel title="תזכורות" icon="zap">
+          <RemindersPanel reminderService={reminderService}
+            notify={notify} onError={onError} />
+        </Panel>
+      )}
       <DataSection exporting={exporting} onExportCsv={exportCsv}
         categoryRuleService={categoryRuleService}
-        backupService={backupService} onRestored={onRestored}
+        backupService={backupService} importService={importService} onRestored={onRestored}
         onDeleteImported={onDeleteImported} onDeleteAll={onDeleteAll}
         onError={onError} notify={notify} />
       <AboutSection onStartTour={onStartTour} />

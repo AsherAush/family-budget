@@ -30,6 +30,8 @@ export function createServices(client) {
 
   const transactionService = {
     list: month => client.request('/transactions?month=' + month),
+    searchAll: q => client.request('/transactions?q=' + encodeURIComponent(q)),
+    bulkDelete: ids => client.request('/transactions/bulk-delete', jsonPost({ ids })),
     create: transaction => client.request('/transactions', jsonPost(transaction)),
     remove: id => client.request('/transactions/' + id, { method: 'DELETE' }),
     update: (id, patch) => client.request('/transactions/' + id, jsonPatch(patch)),
@@ -49,6 +51,7 @@ export function createServices(client) {
     },
     bankStatement: file => importService.upload('/import/bank-csv', file),
     invoice: file => importService.upload('/import/invoice', file),
+    excel: (file, year) => importService.upload('/import/excel?year=' + year, file),
   }
 
   const annualService = {
@@ -94,7 +97,14 @@ export function createServices(client) {
     downloadCsv: () => client.download('/export.csv', 'family-budget.csv'),
   }
 
+  const reminderService = {
+    get: () => client.request('/reminders'),
+    save: settings => client.request('/reminders', { method: 'PUT',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) }),
+  }
+
   const backupService = {
+    emailNow: () => client.request('/backup/email', { method: 'POST' }),
     download: () => client.download('/backup/export', 'family-budget-backup.json'),
     restore: (mode, backup) =>
       client.request('/backup/import', jsonPost({ mode, backup })),
@@ -139,5 +149,5 @@ export function createServices(client) {
     leave: () => client.request('/household/leave', { method: 'POST' }),
   }
 
-  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, goalService, exportService, backupService, categoryRuleService, adminService, householdService }
+  return { authService, transactionService, structureService, importService, annualService, balanceService, dataService, budgetService, recurringService, insightsService, goalService, exportService, backupService, reminderService, categoryRuleService, adminService, householdService }
 }

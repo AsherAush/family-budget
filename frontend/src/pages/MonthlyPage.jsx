@@ -32,7 +32,7 @@ export default function MonthlyPage({
   error, onRetry, budgetsError, budgetsLoading, onRetryExtras,
   onAddTransaction, onDeleteTransaction, onRestoreTransaction,
   onUpdateTransaction, onUpload, onError,
-  onSetBudget, onDeleteBudget, onRestoreBudget, onExport, notify,
+  onSetBudget, onDeleteBudget, onRestoreBudget, onExport, notify, transactionService,
 }) {
   const [addOpen, setAddOpen] = useState(false)
   const openAdd = () => setAddOpen(true)
@@ -121,6 +121,7 @@ export default function MonthlyPage({
               onAddClick={openAdd}
               notify={notify}
               onError={onError}
+              transactionService={transactionService}
             />
           </>
         )}

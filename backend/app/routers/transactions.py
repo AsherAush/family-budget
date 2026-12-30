@@ -1,5 +1,6 @@
 """Transactions, structure, monthly summary endpoints."""
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
+import threading
 from sqlalchemy.orm import Session
 from ..core.database import get_db
 from ..core.security import current_user
@@ -18,12 +19,29 @@ def structure():
     return STRUCTURE
 
 @router.get("/transactions")
-def list_transactions(month: str | None = None, user: User = Depends(current_user),
+def list_transactions(month: str | None = None, q: str | None = None,
+                      user: User = Depends(current_user),
                       session: Session = Depends(get_db)):
+    """month filters one month; q searches ALL months (note/category/
+    subcategory/amount). Both may combine."""
     rows = TransactionRepository(session).list_for_user(user.data_owner_id)
     if month:
         rows = [t for t in rows if t.date.isoformat().startswith(month)]
+    if q:
+        needle = q.strip().lower()
+        rows = [t for t in rows if needle in " ".join(
+            [t.note or "", t.category, t.subcategory or "", str(t.amount)]).lower()]
+        rows.sort(key=lambda t: t.date, reverse=True)
     return [transaction_out(t) for t in rows]
+
+@router.post("/transactions/bulk-delete")
+def bulk_delete(ids: list[int] = Body(..., embed=True),
+                user: User = Depends(current_user),
+                session: Session = Depends(get_db)):
+    repo = TransactionRepository(session)
+    deleted = sum(1 for tx_id in ids[:500]
+                  if repo.delete_owned(tx_id, user.data_owner_id))
+    return {"deleted": deleted}
 
 @router.get("/categorize/suggest")
 def categorize_suggest(q: str = "", user: User = Depends(current_user),
@@ -46,6 +64,18 @@ def create_transaction(body: TransactionIn, user: User = Depends(current_user),
     if (tx.note or "").strip():
         CategoryRuleService(CategoryRuleRepository(session)).learn(
             user.data_owner_id, tx.note, tx.type, tx.category, tx.subcategory)
+    if tx.type == "income":
+        from ..core.database import SessionLocal
+        from ..services.reminders import notify_income
+        def _notify(user_id=user.id, tx_id=tx.id):
+            sess = SessionLocal()
+            try:
+                u = sess.query(User).get(user_id)
+                t = sess.query(Transaction).get(tx_id)
+                if u and t: notify_income(sess, u, t)
+            except Exception: pass
+            finally: sess.close()
+        threading.Thread(target=_notify, daemon=True).start()
     return transaction_out(tx)
 
 @router.delete("/transactions/{tx_id}")
