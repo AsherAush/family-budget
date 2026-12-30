@@ -60,6 +60,10 @@ class ChangePasswordIn(BaseModel):
     current_password: str
     new_password: str = Field(min_length=8)
 
+class DeleteAccountIn(BaseModel):
+    email: EmailStr
+    confirmation: str
+
 class ForgotPasswordIn(BaseModel):
     email: str
 

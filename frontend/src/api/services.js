@@ -11,6 +11,8 @@ export function createServices(client) {
     changePassword: (currentPassword, newPassword) =>
       client.request('/auth/change-password',
         jsonPost({ current_password: currentPassword, new_password: newPassword })),
+    deleteAccount: (email, confirmation) =>
+      client.request('/auth/delete-account', jsonPost({ email, confirmation })),
     config: () => client.publicRequest('/auth/config'),
     me: () => client.request('/auth/me'),
     googleLogin: credential =>

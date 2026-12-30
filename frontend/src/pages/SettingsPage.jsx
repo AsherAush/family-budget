@@ -2,6 +2,7 @@ import {
   AboutSection, AccountSection, AppearanceSection, DataSection,
 } from '../components/settings/SettingsSections.jsx'
 import AdminUsersPanel from '../components/settings/AdminUsersPanel.jsx'
+import DeleteAccountPanel from '../components/settings/DeleteAccountPanel.jsx'
 import HouseholdPanel from '../components/settings/HouseholdPanel.jsx'
 import RemindersPanel from '../components/settings/RemindersPanel.jsx'
 import Panel from '../components/ui/Panel.jsx'
@@ -59,6 +60,10 @@ export default function SettingsPage({
         backupService={backupService} importService={importService} onRestored={onRestored}
         onDeleteImported={onDeleteImported} onDeleteAll={onDeleteAll}
         onError={onError} notify={notify} />
+      {authService && (
+        <DeleteAccountPanel authService={authService} email={email}
+          onLogout={onLogout} onError={onError} />
+      )}
       <AboutSection onStartTour={onStartTour} />
     </SettingsStack>
   )

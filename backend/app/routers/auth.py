@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session
 from ..core.database import get_db
 from ..core.security import current_user, hash_password, make_token, verify_password
 from ..domain.models import User
-from ..domain.schemas import (ChangePasswordIn, ForgotPasswordIn, GoogleLoginIn,
+from ..domain.schemas import (ChangePasswordIn, DeleteAccountIn,
+                              ForgotPasswordIn, GoogleLoginIn,
                               RegisterIn, ResetPasswordIn)
+from ..services.account_deletion import AccountDeletionError, delete_account
 from ..repositories.repositories import UserRepository
 from ..services.approval import (PENDING_MESSAGE, ensure_approved,
                                  initial_status, is_admin)
@@ -113,6 +115,24 @@ def change_password(body: ChangePasswordIn, user: User = Depends(current_user),
     user.password_hash = hash_password(body.new_password)
     session.commit()
     return {"ok": True}
+
+@router.post("/auth/delete-account")
+def delete_own_account(body: DeleteAccountIn,
+                       user: User = Depends(current_user),
+                       session: Session = Depends(get_db)):
+    """Permanently delete own account and everything it owns.
+
+    Strong confirmation: own email + the word מחק. Works for Google
+    accounts too (no usable password to check).
+    """
+    if body.confirmation.strip() != "מחק" or \
+            body.email.strip().lower() != user.email.lower():
+        raise HTTPException(400, "האישור לא תואם. כתוב את האימייל שלך ואת המילה מחק.")
+    try:
+        delete_account(session, user)
+    except AccountDeletionError as exc:
+        raise HTTPException(400, str(exc))
+    return {"ok": True, "deleted": True}
 
 @router.post("/auth/forgot-password")
 def forgot_password(body: ForgotPasswordIn, session: Session = Depends(get_db)):
