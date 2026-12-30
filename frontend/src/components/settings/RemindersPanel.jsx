@@ -41,7 +41,7 @@ export default function RemindersPanel({ reminderService, notify, onError }) {
       <h3>תזכורות במייל</h3>
       <Muted as="p">
         התזכורות נשלחות למייל של החשבון שלך, לפי מה שתבחר כאן.
-        {!settings.smtp_configured &&
+        {!settings.email_configured &&
           ' שים לב: שליחת מייל עדיין לא הוגדרה בשרת, אז עד להגדרה התזכורות לא יישלחו בפועל.'}
       </Muted>
       {ITEMS.map(([key, label, timeKey]) => (

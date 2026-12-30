@@ -21,7 +21,7 @@ def _session():
     from app.core.database import SessionLocal, init_db
     init_db(); return SessionLocal()
 
-def test_reminder_idempotent_and_smtp_noop(monkeypatch):
+def test_reminder_idempotent_and_email_noop(monkeypatch):
     db_session = _session()
     user = _user(db_session)
     db_session.add(ReminderSettings(user_id=user.id, daily_enabled=1, daily_time="08:00",
@@ -29,11 +29,11 @@ def test_reminder_idempotent_and_smtp_noop(monkeypatch):
                                     recurring_alert_enabled=0, monthly_summary_enabled=0))
     db_session.commit()
     now = datetime(2026, 12, 30, 9, 0, tzinfo=ZoneInfo("Asia/Jerusalem"))
-    # No SMTP -> no-op, nothing claimed
-    monkeypatch.delenv("SMTP_HOST", raising=False)
+    # No email configured -> no-op, nothing claimed
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
     assert reminders.run_once(db_session, now) == 0
     sent = []
-    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
     monkeypatch.setattr(reminders, "send_email",
                         lambda *a, **k: sent.append(a) or True)
     assert reminders.run_once(db_session, now) == 1

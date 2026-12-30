@@ -106,7 +106,7 @@ def change_password(body: ChangePasswordIn, user: User = Depends(current_user),
 
 @router.post("/auth/forgot-password")
 def forgot_password(body: ForgotPasswordIn, session: Session = Depends(get_db)):
-    """Always generic response. Emails reset link if SMTP configured."""
+    """Always generic response. Emails reset link if email is configured."""
     from ..services.password_reset import make_token as make_reset, send_reset_email
     user = UserRepository(session).by_email(body.email)
     sent = False

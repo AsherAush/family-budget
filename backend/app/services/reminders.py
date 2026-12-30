@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from ..domain.models import (Budget, RecurringRule, ReminderLog,
                              ReminderSettings, Transaction, User)
 from .backup import export_backup
-from .mailer import send_email, smtp_configured
+from .mailer import email_configured, send_email
 
 TZ = ZoneInfo("Asia/Jerusalem")
 FIELDS = ("daily_enabled","daily_time","friday_enabled","friday_time",
@@ -33,7 +33,7 @@ def settings_out(row):
     for f in FIELDS:
         if f.endswith("_enabled"):
             out[f] = bool(out[f])
-    out["smtp_configured"] = smtp_configured()
+    out["email_configured"] = email_configured()
     return out
 
 def _due(now, hhmm):
@@ -69,7 +69,7 @@ def _claim(session, user_id, kind, period):
         session.rollback(); return False
 
 def _send(session, user, kind, period, subject, body, attachment=None):
-    if not smtp_configured():
+    if not email_configured():
         return False
     if not _claim(session, user.id, kind, period):
         return False
@@ -104,7 +104,7 @@ def run_once(session, now=None):
     """Check every approved user; send whatever is due. Returns sent count."""
     now = now or datetime.now(TZ)
     today = now.date(); sent = 0
-    if not smtp_configured():
+    if not email_configured():
         return 0
     users = session.query(User).filter(User.status == "approved").all()
     for user in users:
@@ -153,7 +153,7 @@ def run_once(session, now=None):
             sent += _send(session, user, "monthly", prev, f"סיכום חודש {prev}",
                 f"הכנסות {_money(tot['income'])}, הוצאות {_money(tot['expense'])}, חיסכון {_money(tot['saving'])}, נטו {_money(net)}.\n{_base()}")
         if s.backup_enabled and today.weekday() == s.backup_weekday and _due(now, s.backup_time):
-            if smtp_configured() and _claim(session, user.id, "backup", day):
+            if email_configured() and _claim(session, user.id, "backup", day):
                 try:
                     if send_backup_email(session, user, owner): sent += 1
                     else: raise RuntimeError

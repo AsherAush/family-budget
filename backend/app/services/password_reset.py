@@ -1,8 +1,8 @@
-"""Password reset tokens + optional SMTP delivery (via services.mailer)."""
+"""Password reset tokens + optional email delivery (via services.mailer)."""
 import hashlib, os, secrets
 from datetime import datetime, timedelta
 
-from .mailer import send_email, smtp_configured
+from .mailer import email_configured, send_email
 
 def make_token():
     token = secrets.token_urlsafe(32)
@@ -14,8 +14,8 @@ def token_matches(token, stored_hash, expires_at):
     return secrets.compare_digest(hashlib.sha256(token.encode()).hexdigest(), stored_hash)
 
 def send_reset_email(to_email, token):
-    """Send via SMTP if configured in env; returns True if sent."""
-    if not smtp_configured():
+    """Send via Resend if configured in env; returns True if sent."""
+    if not email_configured():
         return False
     base = (os.getenv("APP_BASE_URL") or "http://localhost:5173").strip().rstrip("/")
     return send_email(
